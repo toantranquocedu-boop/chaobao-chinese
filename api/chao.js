@@ -78,14 +78,17 @@ function extractJsonObject(rawText) {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
-async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
+async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5, preferredModel = '') {
   let lastErr = '';
   const baseUrl = DEEPSEEK_BASE_URL.includes('api.deepseek.com')
     ? 'https://api.deepseek.com'
     : DEEPSEEK_BASE_URL;
   const endpoint = `${baseUrl}/chat/completions`;
+  const modelList = preferredModel && DEEPSEEK_MODELS.includes(preferredModel)
+    ? [preferredModel, ...DEEPSEEK_MODELS.filter((m) => m !== preferredModel)]
+    : DEEPSEEK_MODELS;
 
-  for (const model of DEEPSEEK_MODELS) {
+  for (const model of modelList) {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -123,7 +126,21 @@ async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
   throw new Error(lastErr || 'viettel_deepseek_failed');
 }
 
-async function callAiWithFallback(geminiKey, deepseekKey, promptText, temperature = 0.5) {
+async function callAiWithFallback(geminiKey, deepseekKey, promptText, temperature = 0.5, preferredModel = 'auto') {
+  const pref = String(preferredModel || 'auto').trim();
+  const preferViettel = pref && pref !== 'auto' && pref !== 'gemini';
+
+  if (preferViettel && deepseekKey) {
+    try {
+      return await callDeepSeekFallback(deepseekKey, promptText, temperature, pref);
+    } catch (viettelErr) {
+      if (geminiKey) {
+        return await callGeminiFast(geminiKey, promptText, temperature);
+      }
+      throw viettelErr;
+    }
+  }
+
   let geminiErr = null;
   if (geminiKey) {
     try {
@@ -230,6 +247,7 @@ CHỈ trả về JSON đúng cấu trúc:
 
     const userText = String(body.userText || '').trim().slice(0, 600);
     const hskLevel = String(body.hskLevel || 'HSK 2→3').trim().slice(0, 24);
+    const preferredModel = String(body.preferredModel || 'auto').trim().slice(0, 48);
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
     if (!userText) {
@@ -266,7 +284,7 @@ Trả JSON ngắn gọn để phản hồi siêu nhanh:
 Lịch sử: ${recentHistory || '(mới)'}
 Bé nói: ${userText}`;
 
-    const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, systemPrompt, 0.5);
+    const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, systemPrompt, 0.5, preferredModel);
     if (!parsed || !parsed.hanzi) {
       return res.status(502).json({ error: 'invalid_ai_json' });
     }
