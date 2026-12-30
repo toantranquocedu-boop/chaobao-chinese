@@ -1,0 +1,306 @@
+import type { UserProgress, UserSettings } from '../types/learning';
+
+const STORAGE_KEY = 'chaobao-chinese-progress-v1';
+
+export function getTodayKey(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getYesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  childName: 'Khôi Nguyên',
+  avatar: 'panda',
+  showPinyinDefault: true,
+  showTranslationDefault: true,
+  speechRate: 0.88,
+  soundFx: true,
+  dailyGoalMin: 10,
+  geminiApiKey: '',
+  aiVoiceAutoSpeak: true,
+  passcodeEnabled: true,
+  passcode: '2026',
+};
+
+export function createInitialProgress(): UserProgress {
+  return {
+    xp: 0,
+    stars: 0,
+    coins: 50,
+    streakDays: 0,
+    lastStudyDate: '',
+    todayMinutes: 0,
+    todayDate: getTodayKey(),
+    completedLessons: {},
+    srs: {},
+    mistakeVocabIds: [],
+    chaoCompletedIds: [],
+    chaoTurnsCount: 0,
+    readStoryIds: [],
+    unlockedCardIds: ['panda-hero', 'flag-vn'],
+    claimedChestIds: [],
+    dailyLessonsCount: 0,
+    dailyChaoTurns: 0,
+    claimedQuestIds: [],
+    settings: { ...DEFAULT_SETTINGS },
+  };
+}
+
+export function loadProgress(): UserProgress {
+  if (typeof window === 'undefined') return createInitialProgress();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialProgress();
+    const parsed = JSON.parse(raw) as Partial<UserProgress>;
+    const today = getTodayKey();
+    const sameDay = parsed.todayDate === today;
+    const rawName = parsed.settings?.childName?.trim();
+    // Migrate previous default placeholder "Bé An" to Khôi Nguyên
+    const childName = !rawName || rawName === 'Bé An' ? 'Khôi Nguyên' : rawName;
+    return {
+      ...createInitialProgress(),
+      ...parsed,
+      todayDate: today,
+      todayMinutes: sameDay ? (parsed.todayMinutes ?? 0) : 0,
+      completedLessons: parsed.completedLessons ?? {},
+      srs: parsed.srs ?? {},
+      mistakeVocabIds: Array.isArray(parsed.mistakeVocabIds) ? parsed.mistakeVocabIds : [],
+      chaoCompletedIds: Array.isArray(parsed.chaoCompletedIds) ? parsed.chaoCompletedIds : [],
+      chaoTurnsCount: parsed.chaoTurnsCount ?? 0,
+      readStoryIds: Array.isArray(parsed.readStoryIds) ? parsed.readStoryIds : [],
+      coins: typeof parsed.coins === 'number' ? parsed.coins : 50,
+      unlockedCardIds:
+        Array.isArray(parsed.unlockedCardIds) && parsed.unlockedCardIds.length > 0
+          ? Array.from(new Set([...parsed.unlockedCardIds, 'flag-vn']))
+          : ['panda-hero', 'flag-vn'],
+      claimedChestIds: Array.isArray(parsed.claimedChestIds) ? parsed.claimedChestIds : [],
+      dailyLessonsCount: sameDay ? (parsed.dailyLessonsCount ?? 0) : 0,
+      dailyChaoTurns: sameDay ? (parsed.dailyChaoTurns ?? 0) : 0,
+      claimedQuestIds: sameDay && Array.isArray(parsed.claimedQuestIds) ? parsed.claimedQuestIds : [],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...(parsed.settings ?? {}),
+        childName,
+      },
+    };
+  } catch {
+    return createInitialProgress();
+  }
+}
+
+export function saveProgress(progress: UserProgress): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Storage quota or private mode
+  }
+}
+
+export function touchStreak(progress: UserProgress, addMinutes = 0): UserProgress {
+  const today = getTodayKey();
+  const yesterday = getYesterdayKey();
+  let streak = progress.streakDays;
+  if (progress.lastStudyDate === today) {
+    streak = Math.max(1, streak);
+  } else if (progress.lastStudyDate === yesterday) {
+    streak += 1;
+  } else {
+    streak = 1;
+  }
+  const todayMinutes =
+    progress.todayDate === today ? progress.todayMinutes + addMinutes : addMinutes;
+  return {
+    ...progress,
+    streakDays: streak,
+    lastStudyDate: today,
+    todayDate: today,
+    todayMinutes: Math.round(todayMinutes * 10) / 10,
+  };
+}
+
+export function scheduleSrsReview(
+  current: UserProgress,
+  vocabId: string,
+  quality: 'again' | 'good' | 'easy'
+): UserProgress {
+  const now = Date.now();
+  const prev = current.srs[vocabId] ?? {
+    vocabId,
+    level: 0,
+    nextReviewAt: now,
+    seenCount: 0,
+    mistakeCount: 0,
+    lastReviewedAt: now,
+  };
+
+  let nextLevel = prev.level;
+  let intervalMs = 1000 * 60 * 10;
+  let mistakeCount = prev.mistakeCount;
+  let mistakes = [...current.mistakeVocabIds];
+
+  if (quality === 'again') {
+    nextLevel = 0;
+    intervalMs = 1000 * 60 * 2;
+    mistakeCount += 1;
+    if (!mistakes.includes(vocabId)) mistakes.push(vocabId);
+  } else if (quality === 'good') {
+    nextLevel = Math.min(4, prev.level + 1);
+    const days = [0.25, 1, 3, 7, 14][nextLevel];
+    intervalMs = 1000 * 60 * 60 * 24 * days;
+    mistakes = mistakes.filter((id) => id !== vocabId);
+  } else {
+    nextLevel = Math.min(4, prev.level + 2);
+    const days = [1, 3, 7, 14, 30][nextLevel];
+    intervalMs = 1000 * 60 * 60 * 24 * days;
+    mistakes = mistakes.filter((id) => id !== vocabId);
+  }
+
+  return {
+    ...current,
+    srs: {
+      ...current.srs,
+      [vocabId]: {
+        vocabId,
+        level: nextLevel,
+        nextReviewAt: now + intervalMs,
+        seenCount: prev.seenCount + 1,
+        mistakeCount,
+        lastReviewedAt: now,
+      },
+    },
+    mistakeVocabIds: mistakes,
+  };
+}
+
+function toBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(b64url: string): string {
+  const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+  const bin = atob(b64 + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodeProgressSyncCode(progress: UserProgress): string {
+  const payload = {
+    ...progress,
+    settings: {
+      ...progress.settings,
+      geminiApiKey: '', // Never put local API key inside shareable sync code/URL
+    },
+  };
+  return 'CB1:' + toBase64Url(JSON.stringify(payload));
+}
+
+export function decodeProgressSyncCode(raw: string): UserProgress | null {
+  try {
+    let token = raw.trim();
+    if (!token) return null;
+    const hashIdx = token.indexOf('#sync=');
+    if (hashIdx !== -1) {
+      token = decodeURIComponent(token.slice(hashIdx + 6).split('&')[0]);
+    }
+    if (token.startsWith('CB1:')) {
+      token = token.slice(4);
+    }
+    const jsonText = token.startsWith('{') ? token : fromBase64Url(token);
+    const parsed = JSON.parse(jsonText) as Partial<UserProgress>;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.unlockedCardIds)) {
+      return null;
+    }
+    const base = createInitialProgress();
+    return {
+      ...base,
+      ...parsed,
+      completedLessons: parsed.completedLessons ?? {},
+      srs: parsed.srs ?? {},
+      mistakeVocabIds: Array.isArray(parsed.mistakeVocabIds) ? parsed.mistakeVocabIds : [],
+      chaoCompletedIds: Array.isArray(parsed.chaoCompletedIds) ? parsed.chaoCompletedIds : [],
+      readStoryIds: Array.isArray(parsed.readStoryIds) ? parsed.readStoryIds : [],
+      unlockedCardIds: Array.from(new Set([...parsed.unlockedCardIds, 'flag-vn', 'panda-hero'])),
+      claimedChestIds: Array.isArray(parsed.claimedChestIds) ? parsed.claimedChestIds : [],
+      dailyLessonsCount: parsed.dailyLessonsCount ?? 0,
+      dailyChaoTurns: parsed.dailyChaoTurns ?? 0,
+      claimedQuestIds: Array.isArray(parsed.claimedQuestIds) ? parsed.claimedQuestIds : [],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...(parsed.settings ?? {}),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function mergeProgress(current: UserProgress, incoming: UserProgress): UserProgress {
+  const mergedLessons: UserProgress['completedLessons'] = { ...current.completedLessons };
+  for (const [id, rec] of Object.entries(incoming.completedLessons)) {
+    const prev = mergedLessons[id];
+    mergedLessons[id] = prev
+      ? {
+          score: Math.max(prev.score, rec.score),
+          stars: Math.max(prev.stars, rec.stars),
+          completedAt: Math.max(prev.completedAt, rec.completedAt),
+        }
+      : rec;
+  }
+
+  const mergedSrs: UserProgress['srs'] = { ...current.srs };
+  for (const [id, rec] of Object.entries(incoming.srs)) {
+    const prev = mergedSrs[id];
+    mergedSrs[id] = !prev || rec.lastReviewedAt >= prev.lastReviewedAt ? rec : prev;
+  }
+
+  return {
+    ...current,
+    xp: Math.max(current.xp, incoming.xp),
+    stars: Math.max(current.stars, incoming.stars),
+    coins: Math.max(current.coins, incoming.coins),
+    streakDays: Math.max(current.streakDays, incoming.streakDays),
+    lastStudyDate:
+      current.lastStudyDate >= incoming.lastStudyDate ? current.lastStudyDate : incoming.lastStudyDate,
+    todayDate: getTodayKey(),
+    todayMinutes: Math.max(current.todayMinutes, incoming.todayMinutes),
+    dailyLessonsCount: Math.max(current.dailyLessonsCount ?? 0, incoming.dailyLessonsCount ?? 0),
+    dailyChaoTurns: Math.max(current.dailyChaoTurns ?? 0, incoming.dailyChaoTurns ?? 0),
+    claimedQuestIds: Array.from(new Set([...(current.claimedQuestIds ?? []), ...(incoming.claimedQuestIds ?? [])])),
+    completedLessons: mergedLessons,
+    srs: mergedSrs,
+    mistakeVocabIds: Array.from(new Set([...current.mistakeVocabIds, ...incoming.mistakeVocabIds])),
+    chaoCompletedIds: Array.from(new Set([...current.chaoCompletedIds, ...incoming.chaoCompletedIds])),
+    chaoTurnsCount: Math.max(current.chaoTurnsCount, incoming.chaoTurnsCount),
+    readStoryIds: Array.from(new Set([...current.readStoryIds, ...incoming.readStoryIds])),
+    unlockedCardIds: Array.from(new Set([...current.unlockedCardIds, ...incoming.unlockedCardIds])),
+    claimedChestIds: Array.from(new Set([...current.claimedChestIds, ...incoming.claimedChestIds])),
+    placementLevel: incoming.placementLevel ?? current.placementLevel,
+    placementScore: Math.max(current.placementScore ?? 0, incoming.placementScore ?? 0) || undefined,
+    settings: {
+      ...current.settings,
+      ...incoming.settings,
+      geminiApiKey: current.settings.geminiApiKey || incoming.settings.geminiApiKey || '',
+    },
+  };
+}

@@ -1,0 +1,18 @@
+{
+  "name": "ChaoBao — Bé Học Tiếng Trung",
+  "short_name": "ChaoBao",
+  "description": "Ứng dụng học tiếng Trung tương tác kiểu SuperChinese dành cho bé Khôi Nguyên: 12 chủ đề HSK 1–3, Pinyin 4 thanh điệu, AI Chao gọi thoại, thẻ quà 3D.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#3730a3",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/cards/panda-hero.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
