@@ -58,11 +58,9 @@ const DEEPSEEK_BASE_URL = (
   process.env.DEEPSEEK_BASE_URL || 'https://viettelai.vn/model-as-a-service/v1'
 ).replace(/\/+$/, '');
 const DEEPSEEK_MODELS = [
-  'deepseek-v4-flash',
-  'deepseek-flash',
   'DeepSeek-V4-Flash',
-  'deepseek-chat',
-  'VAI-1.3',
+  'Qwen3-32B-FP8',
+  'Qwen3.8-27B',
 ];
 
 function extractJsonObject(rawText) {
