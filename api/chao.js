@@ -54,10 +54,69 @@ async function callGeminiFast(apiKey, promptText, temperature = 0.7) {
   throw new Error(lastErr || 'all_models_failed');
 }
 
+const DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-chat'];
+
+async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
+  let lastErr = '';
+  for (const model of DEEPSEEK_MODELS) {
+    try {
+      const res = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: 'You are a helpful AI tutor. Always reply with valid JSON only.' },
+            { role: 'user', content: promptText },
+          ],
+          response_format: { type: 'json_object' },
+          temperature,
+          max_tokens: 450,
+        }),
+      });
+      if (!res.ok) {
+        const errSnippet = await res.text().catch(() => '');
+        lastErr = `${model}:${res.status}:${errSnippet.slice(0, 80)}`;
+        continue;
+      }
+      const data = await res.json();
+      const rawText = data?.choices?.[0]?.message?.content || '';
+      if (!rawText) {
+        lastErr = `${model}:empty`;
+        continue;
+      }
+      return { model, parsed: JSON.parse(rawText) };
+    } catch (err) {
+      lastErr = `${model}:${err instanceof Error ? err.message : 'err'}`;
+    }
+  }
+  throw new Error(lastErr || 'deepseek_failed');
+}
+
+async function callAiWithFallback(geminiKey, deepseekKey, promptText, temperature = 0.5) {
+  let geminiErr = null;
+  if (geminiKey) {
+    try {
+      return await callGeminiFast(geminiKey, promptText, temperature);
+    } catch (err) {
+      geminiErr = err;
+    }
+  }
+  if (deepseekKey) {
+    return await callDeepSeekFallback(deepseekKey, promptText, temperature);
+  }
+  throw geminiErr || new Error('no_ai_key_configured');
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
 
   if (req.method === 'GET') {
     if (req.query?.models === '1' && apiKey) {
@@ -70,14 +129,16 @@ export default async function handler(req, res) {
           .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
           .map((m) => String(m.name || '').replace(/^models\//, ''))
           .slice(0, 25);
-        return res.status(200).json({ ok: true, configured: true, models: names });
+        return res.status(200).json({ ok: true, configured: true, deepseekConfigured: Boolean(deepseekKey), models: names });
       } catch {
-        return res.status(200).json({ ok: true, configured: true, models: [] });
+        return res.status(200).json({ ok: true, configured: true, deepseekConfigured: Boolean(deepseekKey), models: [] });
       }
     }
     return res.status(200).json({
       ok: true,
-      configured: Boolean(apiKey),
+      configured: Boolean(apiKey || deepseekKey),
+      geminiConfigured: Boolean(apiKey),
+      deepseekConfigured: Boolean(deepseekKey),
     });
   }
 
@@ -85,10 +146,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  if (!apiKey) {
+  if (!apiKey && !deepseekKey) {
     return res.status(503).json({
       error: 'not_configured',
-      message: 'GEMINI_API_KEY is not set on Vercel yet.',
+      message: 'Neither GEMINI_API_KEY nor DEEPSEEK_API_KEY is set on Vercel yet.',
     });
   }
 
@@ -125,7 +186,7 @@ CHỈ trả về JSON đúng cấu trúc:
   "speakPinyin": "Pinyin câu đó",
   "speakMeaning": "Nghĩa tiếng Việt câu đó"
 }`;
-      const { model, parsed } = await callGeminiFast(apiKey, lessonPrompt, 0.75);
+      const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, lessonPrompt, 0.75);
       return res.status(200).json({ ...parsed, source: 'gemini', modelUsed: model });
     }
 
@@ -167,7 +228,7 @@ Trả JSON ngắn gọn để phản hồi siêu nhanh:
 Lịch sử: ${recentHistory || '(mới)'}
 Bé nói: ${userText}`;
 
-    const { model, parsed } = await callGeminiFast(apiKey, systemPrompt, 0.5);
+    const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, systemPrompt, 0.5);
     if (!parsed || !parsed.hanzi) {
       return res.status(502).json({ error: 'invalid_ai_json' });
     }
