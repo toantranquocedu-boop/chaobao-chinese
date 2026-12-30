@@ -54,13 +54,42 @@ async function callGeminiFast(apiKey, promptText, temperature = 0.7) {
   throw new Error(lastErr || 'all_models_failed');
 }
 
-const DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-chat'];
+const DEEPSEEK_BASE_URL = (
+  process.env.DEEPSEEK_BASE_URL || 'https://viettelai.vn/model-as-a-service/v1'
+).replace(/\/+$/, '');
+const DEEPSEEK_MODELS = [
+  'deepseek-v4-flash',
+  'deepseek-flash',
+  'DeepSeek-V4-Flash',
+  'deepseek-chat',
+  'VAI-1.3',
+];
+
+function extractJsonObject(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('no_json_object');
+  }
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
 
 async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
   let lastErr = '';
+  const baseUrl = DEEPSEEK_BASE_URL.includes('api.deepseek.com')
+    ? 'https://api.deepseek.com'
+    : DEEPSEEK_BASE_URL;
+  const endpoint = `${baseUrl}/chat/completions`;
+
   for (const model of DEEPSEEK_MODELS) {
     try {
-      const res = await fetch('https://api.deepseek.com/chat/completions', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -73,7 +102,6 @@ async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
             { role: 'system', content: 'You are a helpful AI tutor. Always reply with valid JSON only.' },
             { role: 'user', content: promptText },
           ],
-          response_format: { type: 'json_object' },
           temperature,
           max_tokens: 450,
         }),
@@ -89,12 +117,12 @@ async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5) {
         lastErr = `${model}:empty`;
         continue;
       }
-      return { model, parsed: JSON.parse(rawText) };
+      return { model, parsed: extractJsonObject(rawText) };
     } catch (err) {
       lastErr = `${model}:${err instanceof Error ? err.message : 'err'}`;
     }
   }
-  throw new Error(lastErr || 'deepseek_failed');
+  throw new Error(lastErr || 'viettel_deepseek_failed');
 }
 
 async function callAiWithFallback(geminiKey, deepseekKey, promptText, temperature = 0.5) {
@@ -116,9 +144,21 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
+  const deepseekKey = (process.env.VIETTEL_AI_API_KEY || process.env.DEEPSEEK_API_KEY || '').trim();
 
   if (req.method === 'GET') {
+    if (req.query?.viettelModels === '1' && deepseekKey) {
+      try {
+        const vr = await fetch(`${DEEPSEEK_BASE_URL}/models`, {
+          headers: { Authorization: `Bearer ${deepseekKey}` },
+          signal: AbortSignal.timeout(10000),
+        });
+        const vt = await vr.text();
+        return res.status(200).json({ ok: vr.ok, status: vr.status, body: vt.slice(0, 1500) });
+      } catch (err) {
+        return res.status(200).json({ ok: false, error: err instanceof Error ? err.message : 'err' });
+      }
+    }
     if (req.query?.models === '1' && apiKey) {
       try {
         const mr = await fetch(
