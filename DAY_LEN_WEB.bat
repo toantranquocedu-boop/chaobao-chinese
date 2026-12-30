@@ -5,7 +5,7 @@ cd /d "%~dp0"
 set "GIT_SSH_COMMAND=C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes"
 
 echo ========================================================
-echo   DANG CAP NHAT WEB: chaobao-chinese.vercel.app
+echo   DANG CAP NHAT WEB: tiengtrungkhoinguyen.vercel.app
 echo ========================================================
 echo.
 
@@ -31,7 +31,7 @@ echo.
 
 echo ========================================================
 echo   XONG! Web da cap nhat tai:
-echo   https://chaobao-chinese.vercel.app
+echo   https://tiengtrungkhoinguyen.vercel.app
 echo ========================================================
 pause
 exit /b 0
