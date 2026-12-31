@@ -54,126 +54,12 @@ async function callGeminiFast(apiKey, promptText, temperature = 0.7) {
   throw new Error(lastErr || 'all_models_failed');
 }
 
-const DEEPSEEK_BASE_URL = (
-  process.env.DEEPSEEK_BASE_URL || 'https://viettelai.vn/model-as-a-service/v1'
-).replace(/\/+$/, '');
-const DEEPSEEK_MODELS = [
-  'DeepSeek-V4-Flash',
-  'Qwen3-32B-FP8',
-  'Qwen3.8-27B',
-];
-
-function extractJsonObject(rawText) {
-  const cleaned = String(rawText || '')
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('no_json_object');
-  }
-  return JSON.parse(cleaned.slice(start, end + 1));
-}
-
-async function callDeepSeekFallback(apiKey, promptText, temperature = 0.5, preferredModel = '') {
-  let lastErr = '';
-  const baseUrl = DEEPSEEK_BASE_URL.includes('api.deepseek.com')
-    ? 'https://api.deepseek.com'
-    : DEEPSEEK_BASE_URL;
-  const endpoint = `${baseUrl}/chat/completions`;
-  const modelList = preferredModel && DEEPSEEK_MODELS.includes(preferredModel)
-    ? [preferredModel, ...DEEPSEEK_MODELS.filter((m) => m !== preferredModel)]
-    : DEEPSEEK_MODELS;
-
-  for (const model of modelList) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        signal: AbortSignal.timeout(15000),
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: 'You are a helpful AI tutor. Always reply with valid JSON only.' },
-            { role: 'user', content: promptText },
-          ],
-          temperature,
-          max_tokens: 450,
-        }),
-      });
-      if (!res.ok) {
-        const errSnippet = await res.text().catch(() => '');
-        lastErr = `${model}:${res.status}:${errSnippet.slice(0, 80)}`;
-        continue;
-      }
-      const data = await res.json();
-      const rawText = data?.choices?.[0]?.message?.content || '';
-      if (!rawText) {
-        lastErr = `${model}:empty`;
-        continue;
-      }
-      return { model, parsed: extractJsonObject(rawText) };
-    } catch (err) {
-      lastErr = `${model}:${err instanceof Error ? err.message : 'err'}`;
-    }
-  }
-  throw new Error(lastErr || 'viettel_deepseek_failed');
-}
-
-async function callAiWithFallback(geminiKey, deepseekKey, promptText, temperature = 0.5, preferredModel = 'auto') {
-  const pref = String(preferredModel || 'auto').trim();
-  const preferViettel = pref && pref !== 'auto' && pref !== 'gemini';
-
-  if (preferViettel && deepseekKey) {
-    try {
-      return await callDeepSeekFallback(deepseekKey, promptText, temperature, pref);
-    } catch (viettelErr) {
-      if (geminiKey) {
-        return await callGeminiFast(geminiKey, promptText, temperature);
-      }
-      throw viettelErr;
-    }
-  }
-
-  let geminiErr = null;
-  if (geminiKey) {
-    try {
-      return await callGeminiFast(geminiKey, promptText, temperature);
-    } catch (err) {
-      geminiErr = err;
-    }
-  }
-  if (deepseekKey) {
-    return await callDeepSeekFallback(deepseekKey, promptText, temperature);
-  }
-  throw geminiErr || new Error('no_ai_key_configured');
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const deepseekKey = (process.env.VIETTEL_AI_API_KEY || process.env.DEEPSEEK_API_KEY || '').trim();
 
   if (req.method === 'GET') {
-    if (req.query?.viettelModels === '1' && deepseekKey) {
-      try {
-        const vr = await fetch(`${DEEPSEEK_BASE_URL}/models`, {
-          headers: { Authorization: `Bearer ${deepseekKey}` },
-          signal: AbortSignal.timeout(10000),
-        });
-        const vt = await vr.text();
-        return res.status(200).json({ ok: vr.ok, status: vr.status, body: vt.slice(0, 1500) });
-      } catch (err) {
-        return res.status(200).json({ ok: false, error: err instanceof Error ? err.message : 'err' });
-      }
-    }
     if (req.query?.models === '1' && apiKey) {
       try {
         const mr = await fetch(
@@ -184,16 +70,14 @@ export default async function handler(req, res) {
           .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
           .map((m) => String(m.name || '').replace(/^models\//, ''))
           .slice(0, 25);
-        return res.status(200).json({ ok: true, configured: true, deepseekConfigured: Boolean(deepseekKey), models: names });
+        return res.status(200).json({ ok: true, configured: true, models: names });
       } catch {
-        return res.status(200).json({ ok: true, configured: true, deepseekConfigured: Boolean(deepseekKey), models: [] });
+        return res.status(200).json({ ok: true, configured: true, models: [] });
       }
     }
     return res.status(200).json({
       ok: true,
-      configured: Boolean(apiKey || deepseekKey),
-      geminiConfigured: Boolean(apiKey),
-      deepseekConfigured: Boolean(deepseekKey),
+      configured: Boolean(apiKey),
     });
   }
 
@@ -201,10 +85,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  if (!apiKey && !deepseekKey) {
+  if (!apiKey) {
     return res.status(503).json({
       error: 'not_configured',
-      message: 'Neither GEMINI_API_KEY nor DEEPSEEK_API_KEY is set on Vercel yet.',
+      message: 'GEMINI_API_KEY is not set on Vercel yet.',
     });
   }
 
@@ -241,13 +125,12 @@ CHỈ trả về JSON đúng cấu trúc:
   "speakPinyin": "Pinyin câu đó",
   "speakMeaning": "Nghĩa tiếng Việt câu đó"
 }`;
-      const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, lessonPrompt, 0.75);
+      const { model, parsed } = await callGeminiFast(apiKey, lessonPrompt, 0.75);
       return res.status(200).json({ ...parsed, source: 'gemini', modelUsed: model });
     }
 
     const userText = String(body.userText || '').trim().slice(0, 600);
     const hskLevel = String(body.hskLevel || 'HSK 2→3').trim().slice(0, 24);
-    const preferredModel = String(body.preferredModel || 'auto').trim().slice(0, 48);
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
     if (!userText) {
@@ -284,7 +167,7 @@ Trả JSON ngắn gọn để phản hồi siêu nhanh:
 Lịch sử: ${recentHistory || '(mới)'}
 Bé nói: ${userText}`;
 
-    const { model, parsed } = await callAiWithFallback(apiKey, deepseekKey, systemPrompt, 0.5, preferredModel);
+    const { model, parsed } = await callGeminiFast(apiKey, systemPrompt, 0.5);
     if (!parsed || !parsed.hanzi) {
       return res.status(502).json({ error: 'invalid_ai_json' });
     }

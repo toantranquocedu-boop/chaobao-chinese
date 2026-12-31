@@ -1,5 +1,6 @@
 import type { VocabItem } from '../types/learning';
 import { HSK2_BOOST_VOCAB } from './hsk2Boost';
+import { HSK23_NEW_VOCAB } from './hsk23Expansion';
 import { HSK3_BOOST_VOCAB } from './hsk3Boost';
 import { HSK45_VOCAB } from './hsk45Vocab';
 
@@ -117,6 +118,7 @@ export const VOCAB_LIST: VocabItem[] = [
   ...BASE_VOCAB,
   ...HSK2_BOOST_VOCAB,
   ...HSK3_BOOST_VOCAB,
+  ...HSK23_NEW_VOCAB,
   ...HSK45_VOCAB,
 ];
 

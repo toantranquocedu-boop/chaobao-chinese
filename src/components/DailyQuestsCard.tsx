@@ -64,10 +64,10 @@ export function DailyQuestsCard({
       className="card"
       aria-label="Nhiệm vụ hàng ngày tặng thẻ"
       style={{
-        marginBottom: 18,
+        marginBottom: 14,
         padding: 18,
-        border: '2px solid #fbbf24',
-        background: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #eef2ff 100%)',
+        border: '2px solid rgba(255, 184, 77, 0.45)',
+        background: 'linear-gradient(135deg, rgba(255, 176, 32, 0.14) 0%, var(--surface) 60%, rgba(73, 192, 248, 0.1) 100%)',
       }}
     >
       <div
@@ -81,8 +81,8 @@ export function DailyQuestsCard({
         }}
       >
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#92400e', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={18} color="#d97706" /> Nhiệm vụ hàng ngày ({doneCount}/{quests.length})
+          <h2 style={{ margin: 0, fontSize: '1.06rem', fontWeight: 800, color: '#FFD166', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Sparkles size={18} color="#FFB84D" /> Nhiệm vụ hàng ngày ({doneCount}/{quests.length})
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
             Làm xong 3 nhiệm vụ → Mở miễn phí <strong>1 Rương Thẻ Quà</strong> + <strong>+20 Xu</strong>!
@@ -93,7 +93,7 @@ export function DailyQuestsCard({
           type="button"
           className={`btn btn-sm ${chestReady ? 'btn-sun' : 'btn-soft'}`}
           disabled={!chestReady && !chestClaimed}
-          style={chestClaimed ? { color: 'var(--jade-dark)', borderColor: '#86efac' } : undefined}
+          style={chestClaimed ? { color: '#58CC02', borderColor: 'rgba(88, 204, 2, 0.5)' } : undefined}
           onClick={onClaimDailyCardChest}
         >
           {chestClaimed ? (
@@ -127,8 +127,8 @@ export function DailyQuestsCard({
                 gap: 12,
                 padding: '10px 12px',
                 borderRadius: 14,
-                background: isClaimed ? '#f0fdf4' : '#ffffff',
-                border: `1.5px solid ${isClaimed ? '#86efac' : isDone ? '#fbbf24' : 'var(--border)'}`,
+                background: isClaimed ? 'rgba(88, 204, 2, 0.12)' : 'var(--surface-soft)',
+                border: `1.5px solid ${isClaimed ? 'rgba(88, 204, 2, 0.45)' : isDone ? '#FFB84D' : 'var(--border)'}`,
                 flexWrap: 'wrap',
               }}
             >
@@ -138,7 +138,7 @@ export function DailyQuestsCard({
               <div style={{ flex: 1, minWidth: 160 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                   <strong style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>{q.title}</strong>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: isDone ? 'var(--jade-dark)' : 'var(--ink-muted)' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: isDone ? '#58CC02' : 'var(--ink-muted)' }}>
                     {q.cur}/{q.target}
                   </span>
                 </div>
@@ -153,7 +153,7 @@ export function DailyQuestsCard({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {isClaimed ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 800, color: 'var(--jade-dark)' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 800, color: '#58CC02' }}>
                     <CheckCircle2 size={15} /> Đã nhận
                   </span>
                 ) : isDone ? (

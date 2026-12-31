@@ -164,15 +164,6 @@ export function ChaoChat({
   const hasGeminiKey = hasLocalKey || cloudGeminiActive;
   const [mode, setMode] = useState<ChaoMode>('chat');
   const [hskTarget, setHskTarget] = useState<'HSK 1' | 'HSK 2' | 'HSK 2→3' | 'HSK 4–5'>('HSK 2→3');
-  const [preferredModel, setPreferredModel] = useState<'auto' | 'DeepSeek-V4-Flash' | 'Qwen3-32B-FP8' | 'gemini'>(() => {
-    try {
-      const saved = window.localStorage.getItem('chaobao-ai-model-v1');
-      if (saved === 'DeepSeek-V4-Flash' || saved === 'Qwen3-32B-FP8' || saved === 'gemini') return saved;
-    } catch {
-      // ignore
-    }
-    return 'auto';
-  });
   const [hideChatPinyin, setHideChatPinyin] = useState(false);
   const [peekedMsgIds, setPeekedMsgIds] = useState<string[]>([]);
 
@@ -488,7 +479,6 @@ export function ChaoChat({
       childName,
       history,
       hskLevel: hskTarget,
-      preferredModel,
       apiKey: progress.settings.geminiApiKey,
     });
 
@@ -718,36 +708,6 @@ export function ChaoChat({
         >
           {hideChatPinyin ? '🙈 Đang ẩn Pinyin (chạm để xem)' : '👁 Hiện Pinyin'}
         </button>
-      </div>
-
-      {/* AI Model Selector (supports single Viettel AI key or Gemini+Viettel failover) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--ink-muted)' }}>
-          Model AI:
-        </span>
-        {([
-          ['auto', '⚡ Tự động'],
-          ['DeepSeek-V4-Flash', '🧠 DeepSeek V4 Flash'],
-          ['Qwen3-32B-FP8', '🇨🇳 Qwen3-32B'],
-          ['gemini', '✨ Gemini Flash'],
-        ] as const).map(([val, label]) => (
-          <button
-            key={val}
-            type="button"
-            className="toggle-chip"
-            aria-pressed={preferredModel === val}
-            onClick={() => {
-              setPreferredModel(val);
-              try {
-                window.localStorage.setItem('chaobao-ai-model-v1', val);
-              } catch {
-                // ignore
-              }
-            }}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {/* Mode Tabs */}

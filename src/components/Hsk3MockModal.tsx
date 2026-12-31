@@ -102,6 +102,99 @@ const HSK3_QUESTIONS: MockQuestion[] = [
     explainVi: '"如果..." là "Nếu như..." đặt điều kiện cho ngày mai!',
     hasAudio: true,
   },
+  {
+    part: 'Câu chữ 把 · HSK 3',
+    prompt: 'Điền giới từ thích hợp vào câu sau:',
+    hanzi: '我已经 ___ 今天的作业全部写完了！',
+    pinyin: 'Wǒ yǐjīng ___ jīntiān de zuòyè quánbù xiěwán le!',
+    options: ['把 (bǎ)', '比 (bǐ)', '离 (lí)'],
+    correct: 0,
+    explainVi: 'Câu chữ 把 dùng khi tác động lên một đồ vật/nhiệm vụ cụ thể có kết quả rõ ràng (写完).',
+  },
+  {
+    part: 'Phân biệt 还是 / 或者 · HSK 3',
+    prompt: 'Chọn từ đúng cho câu hỏi lựa chọn:',
+    hanzi: '请问你想喝牛奶 ___ 喝果汁？',
+    pinyin: 'Qǐngwèn nǐ xiǎng hē niúnǎi ___ hē guǒzhī?',
+    options: ['还是 (háishi)', '或者 (huòzhě)', '所以 (suǒyǐ)'],
+    correct: 0,
+    explainVi: 'Trong câu HỎI lựa chọn có dấu "?", luôn dùng 还是 (không dùng 或者).',
+    hasAudio: true,
+  },
+  {
+    part: 'Phân biệt 还是 / 或者 · HSK 3',
+    prompt: 'Chọn từ đúng cho câu kể gợi ý:',
+    hanzi: '周末我们去图书馆看书 ___ 去公园踢球都可以。',
+    pinyin: 'Zhōumò wǒmen qù túshūguǎn kànshū ___ qù gōngyuán tīqiú dōu kěyǐ.',
+    options: ['或者 (huòzhě)', '还是 (háishi)', '但是 (dànshì)'],
+    correct: 0,
+    explainVi: 'Trong câu kể khẳng định ("đều được"), luôn dùng 或者!',
+  },
+  {
+    part: 'Khoảng cách · HSK 2-3',
+    prompt: 'Điền giới từ chỉ khoảng cách giữa 2 địa điểm:',
+    hanzi: '我家 ___ 学校很近，走路只要十分钟。',
+    pinyin: 'Wǒ jiā ___ xuéxiào hěn jìn, zǒulù zhǐ yào shí fēnzhōng.',
+    options: ['离 (lí)', '把 (bǎ)', '在 (zài)'],
+    correct: 0,
+    explainVi: 'Mẫu câu chuẩn: A + 离 + B + 很近/很远 (A cách B rất gần/xa).',
+    hasAudio: true,
+  },
+  {
+    part: 'Mua sắm · HSK 2',
+    prompt: 'Nghe đoạn hỏi giá và chọn đáp án đúng:',
+    hanzi: '苹果十块，西瓜十五块，一共二十五块钱。',
+    pinyin: 'Píngguǒ shí kuài, xīguā shíwǔ kuài, yígòng èrshíwǔ kuài qián.',
+    options: [
+      'Tổng cộng hết 25 tệ cho táo và dưa hấu',
+      'Quả dưa hấu giá 25 tệ',
+      'Chỉ mua táo hết 15 tệ',
+    ],
+    correct: 0,
+    explainVi: '一共 (yígòng) = tổng cộng (10 + 15 = 25 tệ).',
+    hasAudio: true,
+  },
+  {
+    part: 'Sức khỏe · HSK 2',
+    prompt: 'Câu khuyên nhủ nào nói đúng tự nhiên bằng tiếng Trung?',
+    hanzi: '弟弟生病了，医生让他按时 ___，多休息。',
+    pinyin: 'Dìdi shēngbìng le, yīshēng ràng tā ànshí ___, duō xiūxi.',
+    options: ['吃药 (uống thuốc)', '喝药 (không chuẩn)', '买药 (mua thuốc)'],
+    correct: 0,
+    explainVi: 'Tiếng Trung nói "吃药" (chīyào) cho hành động uống thuốc.',
+  },
+  {
+    part: 'Phó từ · HSK 3',
+    prompt: 'Chọn từ mang nghĩa "cuối cùng cũng đã làm được":',
+    hanzi: '练习了两个月，我 ___ 学会写所有 HSK3 汉字了！',
+    pinyin: 'Liànxí le liǎng gè yuè, wǒ ___ xuéhuì xiě suǒyǒu HSK3 Hànzì le!',
+    options: ['终于 (zhōngyú)', '或者 (huòzhě)', '刚才 (gāngcái)'],
+    correct: 0,
+    explainVi: '"终于...了" diễn tả niềm vui khi đạt được kết quả sau quá trình cố gắng.',
+    hasAudio: true,
+  },
+  {
+    part: 'Đọc đoạn ngắn · HSK 3',
+    prompt: 'Đọc đoạn văn sau: Bạn nhỏ giải quyết việc khó nhớ chữ Hán bằng cách nào?',
+    hanzi: '以前我觉得汉字很难，后来老师告诉我一个好办法：每天复习十分钟，一边读一边写。现在我觉得容易多了！',
+    pinyin: 'Yǐqián wǒ juéde Hànzì hěn nán, hòulái lǎoshī gàosu wǒ yí gè hǎo bànfǎ: měitiān fùxí shí fēnzhōng, yìbiān dú yìbiān xiě. Xiànzài wǒ juéde róngyì duō le!',
+    options: [
+      'Ôn tập 10 phút mỗi ngày, vừa đọc vừa viết',
+      'Chỉ nghe nhạc và không viết chữ Hán',
+      'Học 1 lần duy nhất mỗi tháng',
+    ],
+    correct: 0,
+    explainVi: '"好办法" là "cách hay": 每天复习十分钟，一边读一边写.',
+  },
+  {
+    part: 'Quy tắc bắt buộc · HSK 3',
+    prompt: 'Điền từ nhấn mạnh nghĩa "bắt buộc phải":',
+    hanzi: '过马路的时候，我们 ___ 先看红绿灯。',
+    pinyin: 'Guò mǎlù de shíhou, wǒmen ___ xiān kàn hónglǜdēng.',
+    options: ['必须 (bìxū)', '一样 (yíyàng)', '便宜 (piányi)'],
+    correct: 0,
+    explainVi: '"必须" (bìxū) nhấn mạnh quy tắc an toàn bắt buộc phải tuân theo.',
+  },
 ];
 
 export function Hsk3MockModal({
@@ -174,7 +267,7 @@ export function Hsk3MockModal({
       }}
     >
       <div className="dialog-head">
-        <h1 id="hsk3-mock-title">🎯 Đề Thi Thử HSK 3 Mini</h1>
+        <h1 id="hsk3-mock-title">Đề Thi Thử HSK 2–3 ({HSK3_QUESTIONS.length} câu)</h1>
         <button
           type="button"
           className="btn btn-ghost btn-icon"
@@ -190,22 +283,22 @@ export function Hsk3MockModal({
           <div style={{ textAlign: 'center' }}>
             <ChaoMascot size={110} mood="cheer" />
             <h2 style={{ margin: '10px 0 6px' }}>
-              Điểm HSK 3: {score}/{HSK3_QUESTIONS.length} ({pct}%)
+              Điểm HSK 2–3: {score}/{HSK3_QUESTIONS.length} ({pct}%)
             </h2>
             <p style={{ margin: '0 0 18px', color: 'var(--ink-muted)' }}>
               {pct >= 80
-                ? `${childName} sẵn sàng chinh phục HSK 3 rồi đấy! Quá đỉnh!`
-                : `${childName} làm rất tốt! Ôn thêm 3 chủ đề HSK 3 mới (因为/所以, 比, 先/然后) là chắc chắn bứt phá!`}
+                ? `${childName} sẵn sàng chinh phục HSK 2–3 rồi đấy! Quá đỉnh!`
+                : `${childName} làm rất tốt! Luyện thêm các cửa HSK 2–3 mới (把, 还是/或者, 因为/所以, 比) để bứt phá nhé!`}
             </p>
             <button
               type="button"
               className="btn btn-sun btn-lg"
               onClick={() => {
-                onComplete(40, 30);
+                onComplete(80, 50);
                 dialogRef.current?.close();
               }}
             >
-              <Sparkles size={18} /> Nhận +40 XP &amp; +30 Xu vàng!
+              <Sparkles size={18} /> Nhận +80 XP &amp; +50 Xu vàng!
             </button>
           </div>
         ) : (
@@ -223,7 +316,7 @@ export function Hsk3MockModal({
             <h2 style={{ margin: '14px 0 10px', fontSize: '1.08rem' }}>{q.prompt}</h2>
 
             {q.hanzi !== '?' && (
-              <div className="card" style={{ textAlign: 'center', padding: 16, background: '#f8faff', marginBottom: 14 }}>
+              <div className="card" style={{ textAlign: 'center', padding: 16, background: 'var(--surface-soft)', marginBottom: 14 }}>
                 <div className="hanzi" style={{ fontSize: '1.52rem', fontWeight: 800, lineHeight: 1.45 }}>
                   {q.hanzi}
                 </div>

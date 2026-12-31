@@ -81,6 +81,24 @@ export type Exercise =
       pinyin: string;
       meaning: string;
       hint: string;
+    }
+  | {
+      id: string;
+      type: 'fill-blank';
+      promptVi: string;
+      sentenceBefore: string;
+      sentenceAfter: string;
+      sentencePinyin: string;
+      sentenceMeaning: string;
+      options: { hanzi: string; pinyin: string; meaning: string }[];
+      correctIndex: number;
+      explanationVi: string;
+    }
+  | {
+      id: string;
+      type: 'match-pairs';
+      promptVi: string;
+      pairs: { id: string; hanzi: string; pinyin: string; meaning: string }[];
     };
 
 export interface LessonData {
@@ -121,6 +139,17 @@ export interface SrsEntry {
   lastReviewedAt: number;
 }
 
+export type SeasonId = 'winter' | 'tet' | 'midautumn' | 'summer';
+
+export type WearableSlot = 'hat' | 'outfit' | 'bottom' | 'accessory';
+
+export interface EquippedCostume {
+  hat?: string;
+  outfit?: string;
+  bottom?: string;
+  accessory?: string;
+}
+
 export interface UserSettings {
   childName: string;
   avatar: AvatarId;
@@ -133,10 +162,14 @@ export interface UserSettings {
   aiVoiceAutoSpeak: boolean;
   passcodeEnabled: boolean;
   passcode: string;
+  lessonsPerPiece: 1 | 2 | 3 | 4;
+  activeSeason: SeasonId;
+  duplicateThreshold: 3 | 5 | 8;
 }
 
 export interface UserProgress {
   xp: number;
+  spendableXp: number;
   stars: number;
   coins: number;
   streakDays: number;
@@ -156,6 +189,13 @@ export interface UserProgress {
   dailyLessonsCount?: number;
   dailyChaoTurns?: number;
   claimedQuestIds?: string[];
+  ownedPieceIds: string[];
+  duplicatePieceCount: number;
+  claimedDailyMilestones: number[];
+  claimedSeasonBonusIds: string[];
+  ownedWearableIds: string[];
+  equippedCostume: EquippedCostume;
+  lessonsTowardPiece: number;
   settings: UserSettings;
 }
 

@@ -24,6 +24,7 @@ import type {
   VocabItem,
 } from '../types/learning';
 import { pickRandomPraiseVi, playChime, speakChinese, speakVietnamese, stopSpeaking } from '../utils/audio';
+import { checkPairMatch, deterministicRotate } from '../utils/hskCurriculumUtils';
 import { scorePronunciation, startChineseListening } from '../utils/speech';
 import { ChaoMascot } from './ChaoMascot';
 import { HanziTracer } from './HanziTracer';
@@ -41,6 +42,7 @@ interface LessonPlayerProps {
     practicedVocabIds: string[];
     mistakeVocabIds: string[];
   }) => void;
+  onCorrectAnswerXp?: (xp: number) => void;
   onClose: () => void;
 }
 
@@ -67,7 +69,13 @@ function shuffle<T>(items: T[]): T[] {
   return arr;
 }
 
-export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlayerProps) {
+export function LessonPlayer({
+  lesson,
+  settings,
+  onFinish,
+  onCorrectAnswerXp,
+  onClose,
+}: LessonPlayerProps) {
   const steps = useMemo<LessonStep[]>(() => {
     const list: LessonStep[] = [];
     if (lesson.dialogue?.length) {
@@ -105,6 +113,12 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
   const [mistakeIds, setMistakeIds] = useState<string[]>([]);
   const [writeDone, setWriteDone] = useState(false);
 
+  // Match-pairs state
+  const [selectedLeftPair, setSelectedLeftPair] = useState<string | null>(null);
+  const [selectedRightPair, setSelectedRightPair] = useState<string | null>(null);
+  const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
+  const [wrongPairFlash, setWrongPairFlash] = useState<{ left: string; right: string } | null>(null);
+
   // Speech state
   const [listening, setListening] = useState(false);
   const [speechResult, setSpeechResult] = useState<SpeechMatchResult | null>(null);
@@ -127,6 +141,17 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
     return [];
   }, [currentStep]);
 
+  // Deterministic right-hand shuffle for match-pairs
+  const matchPairsRight = useMemo(() => {
+    if (currentStep?.kind === 'exercise' && currentStep.exercise.type === 'match-pairs') {
+      return deterministicRotate(
+        [...currentStep.exercise.pairs].reverse(),
+        `${currentStep.exercise.id}-right`
+      );
+    }
+    return [];
+  }, [currentStep]);
+
   // Reset per-step interactive states & auto-read vocab/listening audio
   useEffect(() => {
     setSelectedOption(null);
@@ -136,6 +161,10 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
     setSpeechResult(null);
     setSpeechError('');
     setWriteDone(false);
+    setSelectedLeftPair(null);
+    setSelectedRightPair(null);
+    setMatchedPairIds([]);
+    setWrongPairFlash(null);
     setPeekKeys({});
     setActiveLineIdx(null);
     sessionRef.current?.stop();
@@ -188,31 +217,39 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
     setWriteDone(true);
     setChecked('correct');
     const praise = `Xuất sắc! ${settings.childName} tô chữ rất khéo tay!`;
-    setFeedbackText(praise);
+    setFeedbackText(`${praise} (+5 XP)`);
     setCorrectCount((c) => c + 1);
     setExerciseAttempts((a) => a + 1);
+    onCorrectAnswerXp?.(5);
     playChime('correct', settings.soundFx);
     speakVietnamese(praise);
-  }, [writeDone, settings.soundFx, settings.childName]);
+  }, [writeDone, settings.soundFx, settings.childName, onCorrectAnswerXp]);
 
   const handleCheckExercise = () => {
     if (!currentStep || currentStep.kind !== 'exercise') return;
     const ex = currentStep.exercise;
     setExerciseAttempts((a) => a + 1);
 
-    if (ex.type === 'listen-mcq' || ex.type === 'read-match') {
+    if (ex.type === 'listen-mcq' || ex.type === 'read-match' || ex.type === 'fill-blank') {
       if (selectedOption === null) return;
       const ok = selectedOption === ex.correctIndex;
       if (ok) {
         setChecked('correct');
         const praise = pickRandomPraiseVi(settings.childName);
-        setFeedbackText(praise);
+        setFeedbackText(
+          ex.type === 'fill-blank' ? `${praise} ${ex.explanationVi} (+5 XP)` : `${praise} (+5 XP)`
+        );
         setCorrectCount((c) => c + 1);
+        onCorrectAnswerXp?.(5);
         playChime('correct', settings.soundFx);
         speakVietnamese(praise);
       } else {
         setChecked('wrong');
-        setFeedbackText('Gần đúng rồi! Bé thử nghe/đọc lại nhé.');
+        setFeedbackText(
+          ex.type === 'fill-blank'
+            ? `Gợi ý: ${ex.explanationVi}`
+            : 'Gần đúng rồi! Bé thử nghe/đọc lại nhé.'
+        );
         setMistakeIds((m) => [...new Set([...m, ...lesson.vocabIds.slice(0, 1)])]);
         playChime('wrong', settings.soundFx);
       }
@@ -228,8 +265,9 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
       if (ok) {
         setChecked('correct');
         const praise = pickRandomPraiseVi(settings.childName);
-        setFeedbackText(`${praise} "${ex.targetHanzi}"`);
+        setFeedbackText(`${praise} "${ex.targetHanzi}" (+5 XP)`);
         setCorrectCount((c) => c + 1);
+        onCorrectAnswerXp?.(5);
         playChime('correct', settings.soundFx);
         speakVietnamese(praise, () => {
           window.setTimeout(() => speakChinese(ex.targetHanzi, settings.speechRate), 180);
@@ -239,6 +277,43 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
         setFeedbackText(`Đáp án đúng là: ${ex.targetHanzi}`);
         playChime('wrong', settings.soundFx);
       }
+    }
+  };
+
+  const evaluatePairAttempt = (
+    leftId: string,
+    rightId: string,
+    pairs: { id: string; hanzi: string }[]
+  ) => {
+    if (checkPairMatch(leftId, rightId)) {
+      const pairObj = pairs.find((p) => p.id === leftId);
+      const nextMatched = matchedPairIds.includes(leftId)
+        ? matchedPairIds
+        : [...matchedPairIds, leftId];
+      setMatchedPairIds(nextMatched);
+      setSelectedLeftPair(null);
+      setSelectedRightPair(null);
+      setWrongPairFlash(null);
+      playChime('correct', settings.soundFx);
+      if (pairObj) speakChinese(pairObj.hanzi, settings.speechRate);
+
+      if (nextMatched.length === pairs.length) {
+        setChecked('correct');
+        setExerciseAttempts((a) => a + 1);
+        setCorrectCount((c) => c + 1);
+        onCorrectAnswerXp?.(5);
+        const praise = pickRandomPraiseVi(settings.childName);
+        setFeedbackText(`${praise} Ghép chính xác cả ${pairs.length} cặp từ! (+5 XP)`);
+        speakVietnamese(praise);
+      }
+    } else {
+      setWrongPairFlash({ left: leftId, right: rightId });
+      playChime('wrong', settings.soundFx);
+      window.setTimeout(() => {
+        setWrongPairFlash(null);
+        setSelectedLeftPair(null);
+        setSelectedRightPair(null);
+      }, 420);
     }
   };
 
@@ -260,8 +335,9 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
         if (result.score >= 60) {
           setChecked('correct');
           const praise = `${pickRandomPraiseVi(settings.childName)} Điểm phát âm ${result.score} trên 100!`;
-          setFeedbackText(`Điểm phát âm: ${result.score}/100! ${settings.childName} giỏi lắm!`);
+          setFeedbackText(`Điểm phát âm: ${result.score}/100! ${settings.childName} giỏi lắm! (+5 XP)`);
           setCorrectCount((c) => c + 1);
+          onCorrectAnswerXp?.(5);
           playChime('correct', settings.soundFx);
           speakVietnamese(praise);
         } else {
@@ -283,9 +359,10 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
   const handleSelfPassSpeak = () => {
     setExerciseAttempts((a) => a + 1);
     setCorrectCount((c) => c + 1);
+    onCorrectAnswerXp?.(5);
     setChecked('correct');
     const praise = `Tốt lắm ${settings.childName} ơi! Con tự tin đọc to giỏi quá!`;
-    setFeedbackText(praise);
+    setFeedbackText(`${praise} (+5 XP)`);
     playChime('correct', settings.soundFx);
     speakVietnamese(praise);
   };
@@ -380,12 +457,14 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
     currentStep.kind === 'exercise' &&
     (currentStep.exercise.type === 'listen-mcq' ||
       currentStep.exercise.type === 'read-match' ||
+      currentStep.exercise.type === 'fill-blank' ||
       currentStep.exercise.type === 'word-order');
 
   const canCheck =
     currentStep.kind === 'exercise' &&
     (((currentStep.exercise.type === 'listen-mcq' ||
-      currentStep.exercise.type === 'read-match') &&
+      currentStep.exercise.type === 'read-match' ||
+      currentStep.exercise.type === 'fill-blank') &&
       selectedOption !== null) ||
       (currentStep.exercise.type === 'word-order' && placedTokenIds.length > 0));
 
@@ -1061,6 +1140,187 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
             </div>
             );
           })()}
+
+          {currentStep.kind === 'exercise' && currentStep.exercise.type === 'fill-blank' && (() => {
+            const ex = currentStep.exercise;
+            const chosenHanzi = selectedOption !== null ? ex.options[selectedOption]?.hanzi : '';
+            const fullSentence = `${ex.sentenceBefore}${ex.options[ex.correctIndex]?.hanzi ?? ''}${ex.sentenceAfter}`;
+            return (
+            <div>
+              <div className="lesson-step-heading">
+                <ChaoMascot
+                  size={60}
+                  mood={checked === 'correct' ? 'cheer' : checked === 'wrong' ? 'encourage' : 'thinking'}
+                />
+                <div>
+                  <span className="lesson-step-badge">Điền từ vào câu · HSK</span>
+                  <h2 className="lesson-step-title">{ex.promptVi}</h2>
+                </div>
+              </div>
+
+              <div className="quiz-audio-banner" style={{ flexDirection: 'column', gap: 10 }}>
+                <div className="hanzi fill-blank-sentence">
+                  <span>{ex.sentenceBefore}</span>
+                  <span
+                    className={`fill-blank-slot ${chosenHanzi ? 'is-filled' : ''} ${
+                      checked === 'correct' ? 'is-correct' : checked === 'wrong' ? 'is-wrong' : ''
+                    }`}
+                  >
+                    {chosenHanzi || '______'}
+                  </span>
+                  <span>{ex.sentenceAfter}</span>
+                </div>
+
+                {(showPinyin || peekKeys['fill-blank']) ? (
+                  <div style={{ fontSize: '1rem' }}>
+                    <ToneText text={ex.sentencePinyin} />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ fontSize: '0.82rem', color: 'var(--brand)' }}
+                    onClick={() => setPeekKeys((prev) => ({ ...prev, 'fill-blank': true }))}
+                  >
+                    <Eye size={14} /> Xem Pinyin gợi ý
+                  </button>
+                )}
+
+                {showVi && (
+                  <div style={{ fontSize: '0.92rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                    {ex.sentenceMeaning}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => speakChinese(fullSentence, settings.speechRate)}
+                >
+                  <Volume2 size={16} /> Nghe câu mẫu
+                </button>
+              </div>
+
+              <div className="option-grid">
+                {ex.options.map((opt, idx) => {
+                  const isSel = selectedOption === idx;
+                  const stateClass =
+                    checked !== 'idle' && idx === ex.correctIndex
+                      ? 'option-card--correct'
+                      : checked === 'wrong' && isSel
+                        ? 'option-card--wrong'
+                        : isSel
+                          ? 'option-card--selected'
+                          : '';
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={checked !== 'idle'}
+                      className={`option-card ${stateClass}`}
+                      onClick={() => {
+                        setSelectedOption(idx);
+                        speakChinese(opt.hanzi, settings.speechRate);
+                      }}
+                    >
+                      <span className="hanzi" style={{ fontSize: '1.55rem', fontWeight: 800 }}>
+                        {opt.hanzi}
+                      </span>
+                      {showPinyin && <ToneText text={opt.pinyin} />}
+                      {showVi && (
+                        <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                          {opt.meaning}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            );
+          })()}
+
+          {currentStep.kind === 'exercise' && currentStep.exercise.type === 'match-pairs' && (() => {
+            const ex = currentStep.exercise;
+            return (
+            <div>
+              <div className="lesson-step-heading">
+                <ChaoMascot
+                  size={60}
+                  mood={checked === 'correct' ? 'cheer' : wrongPairFlash ? 'encourage' : 'happy'}
+                />
+                <div>
+                  <span className="lesson-step-badge">Ghép cặp từ nhanh</span>
+                  <h2 className="lesson-step-title">{ex.promptVi}</h2>
+                </div>
+              </div>
+
+              <div className="match-pairs-board">
+                <div className="match-pairs-col" aria-label="Cột chữ Hán">
+                  {ex.pairs.map((p) => {
+                    const isMatched = matchedPairIds.includes(p.id);
+                    const isSelected = selectedLeftPair === p.id;
+                    const isWrong = wrongPairFlash?.left === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={isMatched}
+                        className={`pair-tile ${isMatched ? 'pair-tile--matched' : ''} ${
+                          isSelected ? 'pair-tile--selected' : ''
+                        } ${isWrong ? 'pair-tile--wrong' : ''}`}
+                        onClick={() => {
+                          speakChinese(p.hanzi, settings.speechRate);
+                          if (selectedRightPair) {
+                            evaluatePairAttempt(p.id, selectedRightPair, ex.pairs);
+                          } else {
+                            setSelectedLeftPair(p.id);
+                          }
+                        }}
+                      >
+                        <span className="hanzi" style={{ fontSize: '1.45rem', fontWeight: 800 }}>
+                          {p.hanzi}
+                        </span>
+                        {showPinyin && (
+                          <span style={{ fontSize: '0.82rem' }}>
+                            <ToneText text={p.pinyin} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="match-pairs-col" aria-label="Cột nghĩa tiếng Việt">
+                  {matchPairsRight.map((p) => {
+                    const isMatched = matchedPairIds.includes(p.id);
+                    const isSelected = selectedRightPair === p.id;
+                    const isWrong = wrongPairFlash?.right === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={isMatched}
+                        className={`pair-tile ${isMatched ? 'pair-tile--matched' : ''} ${
+                          isSelected ? 'pair-tile--selected' : ''
+                        } ${isWrong ? 'pair-tile--wrong' : ''}`}
+                        onClick={() => {
+                          if (selectedLeftPair) {
+                            evaluatePairAttempt(selectedLeftPair, p.id, ex.pairs);
+                          } else {
+                            setSelectedRightPair(p.id);
+                          }
+                        }}
+                      >
+                        <span style={{ fontSize: '0.98rem', fontWeight: 700 }}>{p.meaning}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            );
+          })()}
         </div>
       </main>
 
@@ -1090,7 +1350,9 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
                     ? 'Nhấn nghe lại bao nhiêu lần cũng được!'
                     : currentStep.kind === 'grammar'
                       ? 'Dễ nhớ lắm phải không bé?'
-                      : ''}
+                      : currentStep.kind === 'exercise' && currentStep.exercise.type === 'match-pairs'
+                        ? `Đã ghép ${matchedPairIds.length}/${currentStep.exercise.pairs.length} cặp — chạm 1 từ Hán và nghĩa tương ứng!`
+                        : ''}
               </span>
             )}
           </div>
@@ -1124,6 +1386,11 @@ export function LessonPlayer({ lesson, settings, onFinish, onClose }: LessonPlay
               <button
                 type="button"
                 className={`btn btn-lg ${checked === 'correct' ? 'btn-jade' : checked === 'wrong' ? 'btn-coral' : 'btn-primary'}`}
+                disabled={
+                  currentStep.kind === 'exercise' &&
+                  currentStep.exercise.type === 'match-pairs' &&
+                  checked !== 'correct'
+                }
                 onClick={handleNext}
               >
                 {stepIdx === steps.length - 1 ? 'Hoàn thành' : 'Tiếp tục'}

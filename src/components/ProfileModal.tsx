@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Download, KeyRound, Link2, Lock, Trash2, Upload, X } from 'lucide-react';
 import { ALL_LESSONS } from '../data/curriculum';
-import type { AvatarId, UserProgress, UserSettings } from '../types/learning';
+import { SEASON_EVENTS } from '../data/seasonalOutfits';
+import type { AvatarId, SeasonId, UserProgress, UserSettings } from '../types/learning';
 import { decodeProgressSyncCode, encodeProgressSyncCode } from '../utils/storage';
 
 interface ProfileModalProps {
@@ -137,6 +138,8 @@ export function ProfileModal({
                 padding: '10px 14px',
                 borderRadius: 14,
                 border: '2px solid var(--border)',
+                background: 'var(--surface-soft)',
+                color: 'var(--ink)',
                 fontSize: '0.98rem',
                 fontWeight: 700,
               }}
@@ -163,6 +166,85 @@ export function ProfileModal({
             </div>
           </div>
 
+          {/* Seasonal Puzzle & Festival Reward Settings (Duolingo-style) */}
+          <div className="parent-reward-settings-box">
+            <div className="parent-reward-settings-title">
+              🎁 Cài đặt mảnh ghép trang phục &amp; Lễ hội
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <strong>Số bài học tặng 1 mảnh ghép</strong>
+                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  Cứ hoàn thành đủ số bài này sẽ rơi 1 mảnh trang phục cho bé
+                </div>
+              </div>
+              <select
+                aria-label="Số bài học tặng 1 mảnh ghép"
+                value={progress.settings.lessonsPerPiece}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    lessonsPerPiece: Number(e.target.value) as 1 | 2 | 3 | 4,
+                  })
+                }
+                className="parent-dark-select"
+              >
+                <option value={1}>Mỗi 1 bài học</option>
+                <option value={2}>Mỗi 2 bài học</option>
+                <option value={3}>Mỗi 3 bài học</option>
+                <option value={4}>Mỗi 4 bài học</option>
+              </select>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <strong>Chủ đề mùa &amp; lễ hội hiện tại</strong>
+                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  Đổi sự kiện mảnh ghép trang phục đang mở cho bé
+                </div>
+              </div>
+              <select
+                aria-label="Chủ đề mùa và lễ hội hiện tại"
+                value={progress.settings.activeSeason}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    activeSeason: e.target.value as SeasonId,
+                  })
+                }
+                className="parent-dark-select"
+              >
+                {SEASON_EVENTS.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <strong>Số mảnh trùng lặp đổi 1 thẻ</strong>
+                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  Mặc định: 5 mảnh trùng ghép thành 1 Thẻ Bộ Sưu Tập
+                </div>
+              </div>
+              <select
+                aria-label="Số mảnh trùng lặp đổi 1 thẻ"
+                value={progress.settings.duplicateThreshold}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    duplicateThreshold: Number(e.target.value) as 3 | 5 | 8,
+                  })
+                }
+                className="parent-dark-select"
+              >
+                <option value={3}>3 mảnh trùng → 1 thẻ</option>
+                <option value={5}>5 mảnh trùng → 1 thẻ</option>
+                <option value={8}>8 mảnh trùng → 1 thẻ</option>
+              </select>
+            </div>
+          </div>
+
           {/* Settings */}
           <div>
             <div className="setting-row">
@@ -180,12 +262,7 @@ export function ProfileModal({
                     dailyGoalMin: Number(e.target.value) as 5 | 10 | 15 | 20,
                   })
                 }
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '2px solid var(--border)',
-                  fontWeight: 700,
-                }}
+                className="parent-dark-select"
               >
                 <option value={5}>5 phút / ngày</option>
                 <option value={10}>10 phút / ngày</option>
@@ -205,12 +282,7 @@ export function ProfileModal({
                 aria-label="Tốc độ giọng đọc tiếng Trung"
                 value={progress.settings.speechRate}
                 onChange={(e) => onUpdateSettings({ speechRate: Number(e.target.value) })}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '2px solid var(--border)',
-                  fontWeight: 700,
-                }}
+                className="parent-dark-select"
               >
                 <option value={0.7}>Chậm (0.7x)</option>
                 <option value={0.88}>Vừa cho bé (0.88x)</option>
@@ -274,6 +346,8 @@ export function ProfileModal({
                     padding: '6px 8px',
                     borderRadius: 10,
                     border: '2px solid var(--border)',
+                    background: 'var(--surface-soft)',
+                    color: 'var(--ink)',
                     fontWeight: 800,
                     textAlign: 'center',
                   }}
@@ -313,8 +387,8 @@ export function ProfileModal({
           {/* 1-Tap Cross-Browser Sync (Zalo <-> Chrome/Safari/PC) */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%)',
-              border: '2px solid #c4b5fd',
+              background: 'var(--surface-soft)',
+              border: '2px solid var(--border)',
               borderRadius: 16,
               padding: 14,
               display: 'flex',
@@ -323,7 +397,7 @@ export function ProfileModal({
             }}
           >
             <div>
-              <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--brand-dark)' }}>
+              <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--brand)' }}>
                 🔄 Chuyển điểm &amp; thẻ giữa Zalo / Chrome / Máy khác
               </strong>
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
@@ -382,7 +456,8 @@ export function ProfileModal({
                   borderRadius: 10,
                   border: '1.5px solid var(--border)',
                   fontSize: '0.82rem',
-                  background: '#fff',
+                  background: 'var(--bg-canvas)',
+                  color: 'var(--ink)',
                 }}
               />
               <button

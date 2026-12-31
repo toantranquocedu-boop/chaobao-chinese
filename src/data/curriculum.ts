@@ -5,12 +5,15 @@ import {
   U7_EXTRA_LESSONS,
   U8_EXTRA_LESSONS,
 } from './hsk2Boost';
+import { HSK23_NEW_UNITS } from './hsk23Expansion';
 import {
   HSK3_EXTRA_UNITS,
   U10_EXTRA_LESSONS,
   U11_EXTRA_LESSONS,
 } from './hsk3Boost';
 import { HSK45_UNITS } from './hsk45Units';
+import { VOCAB_MAP } from './vocab';
+import { enrichHsk23Unit } from '../utils/hskCurriculumUtils';
 
 const BASE_UNITS: UnitData[] = [
   {
@@ -898,13 +901,14 @@ const MERGED_UNITS: UnitData[] = [
   }),
   ...HSK2_EXTRA_UNITS,
   ...HSK3_EXTRA_UNITS,
+  ...HSK23_NEW_UNITS,
   ...HSK45_UNITS,
 ];
 
-// Sort cleanly by HSK level and assign clean sequential display order
+// Sort cleanly by HSK level, enrich every HSK 2-3 lesson with full multi-skill drills, and assign sequential order
 export const UNITS: UnitData[] = [...MERGED_UNITS]
   .sort((a, b) => a.level - b.level || a.order - b.order)
-  .map((u, idx) => ({ ...u, order: idx + 1 }));
+  .map((u, idx) => enrichHsk23Unit({ ...u, order: idx + 1 }, VOCAB_MAP));
 
 export const ALL_LESSONS: LessonData[] = UNITS.flatMap((u) => u.lessons);
 

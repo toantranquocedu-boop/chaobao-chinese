@@ -448,7 +448,6 @@ export async function askChaoAi(params: {
   history: { sender: 'chao' | 'kid'; hanzi: string }[];
   apiKey?: string;
   hskLevel?: string;
-  preferredModel?: string;
 }): Promise<ChaoAiReply> {
   const key = params.apiKey?.trim();
 
@@ -462,7 +461,6 @@ export async function askChaoAi(params: {
           userText: params.userText,
           childName: params.childName,
           hskLevel: params.hskLevel ?? 'HSK 2→3',
-          preferredModel: params.preferredModel ?? 'auto',
           history: params.history.slice(-8),
         }),
       });

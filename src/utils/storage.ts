@@ -31,11 +31,15 @@ export const DEFAULT_SETTINGS: UserSettings = {
   aiVoiceAutoSpeak: true,
   passcodeEnabled: true,
   passcode: '2026',
+  lessonsPerPiece: 2,
+  activeSeason: 'winter',
+  duplicateThreshold: 5,
 };
 
 export function createInitialProgress(): UserProgress {
   return {
-    xp: 0,
+    xp: 120,
+    spendableXp: 120,
     stars: 0,
     coins: 50,
     streakDays: 0,
@@ -53,6 +57,13 @@ export function createInitialProgress(): UserProgress {
     dailyLessonsCount: 0,
     dailyChaoTurns: 0,
     claimedQuestIds: [],
+    ownedPieceIds: ['p-winter-1'],
+    duplicatePieceCount: 0,
+    claimedDailyMilestones: [],
+    claimedSeasonBonusIds: [],
+    ownedWearableIds: ['hat-winter-beanie'],
+    equippedCostume: { hat: 'hat-winter-beanie' },
+    lessonsTowardPiece: 0,
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -68,9 +79,17 @@ export function loadProgress(): UserProgress {
     const rawName = parsed.settings?.childName?.trim();
     // Migrate previous default placeholder "Bé An" to Khôi Nguyên
     const childName = !rawName || rawName === 'Bé An' ? 'Khôi Nguyên' : rawName;
+    const base = createInitialProgress();
     return {
-      ...createInitialProgress(),
+      ...base,
       ...parsed,
+      xp: typeof parsed.xp === 'number' ? parsed.xp : base.xp,
+      spendableXp:
+        typeof parsed.spendableXp === 'number'
+          ? parsed.spendableXp
+          : typeof parsed.xp === 'number'
+            ? Math.max(120, parsed.xp)
+            : base.spendableXp,
       todayDate: today,
       todayMinutes: sameDay ? (parsed.todayMinutes ?? 0) : 0,
       completedLessons: parsed.completedLessons ?? {},
@@ -88,6 +107,22 @@ export function loadProgress(): UserProgress {
       dailyLessonsCount: sameDay ? (parsed.dailyLessonsCount ?? 0) : 0,
       dailyChaoTurns: sameDay ? (parsed.dailyChaoTurns ?? 0) : 0,
       claimedQuestIds: sameDay && Array.isArray(parsed.claimedQuestIds) ? parsed.claimedQuestIds : [],
+      ownedPieceIds: Array.isArray(parsed.ownedPieceIds) ? parsed.ownedPieceIds : base.ownedPieceIds,
+      duplicatePieceCount:
+        typeof parsed.duplicatePieceCount === 'number' ? parsed.duplicatePieceCount : 0,
+      claimedDailyMilestones:
+        sameDay && Array.isArray(parsed.claimedDailyMilestones)
+          ? parsed.claimedDailyMilestones
+          : [],
+      claimedSeasonBonusIds: Array.isArray(parsed.claimedSeasonBonusIds)
+        ? parsed.claimedSeasonBonusIds
+        : [],
+      ownedWearableIds: Array.isArray(parsed.ownedWearableIds)
+        ? parsed.ownedWearableIds
+        : base.ownedWearableIds,
+      equippedCostume: parsed.equippedCostume ?? base.equippedCostume,
+      lessonsTowardPiece:
+        typeof parsed.lessonsTowardPiece === 'number' ? parsed.lessonsTowardPiece : 0,
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
@@ -235,6 +270,8 @@ export function decodeProgressSyncCode(raw: string): UserProgress | null {
     return {
       ...base,
       ...parsed,
+      spendableXp:
+        typeof parsed.spendableXp === 'number' ? parsed.spendableXp : (parsed.xp ?? base.spendableXp),
       completedLessons: parsed.completedLessons ?? {},
       srs: parsed.srs ?? {},
       mistakeVocabIds: Array.isArray(parsed.mistakeVocabIds) ? parsed.mistakeVocabIds : [],
@@ -245,6 +282,21 @@ export function decodeProgressSyncCode(raw: string): UserProgress | null {
       dailyLessonsCount: parsed.dailyLessonsCount ?? 0,
       dailyChaoTurns: parsed.dailyChaoTurns ?? 0,
       claimedQuestIds: Array.isArray(parsed.claimedQuestIds) ? parsed.claimedQuestIds : [],
+      ownedPieceIds: Array.isArray(parsed.ownedPieceIds) ? parsed.ownedPieceIds : base.ownedPieceIds,
+      duplicatePieceCount:
+        typeof parsed.duplicatePieceCount === 'number' ? parsed.duplicatePieceCount : 0,
+      claimedDailyMilestones: Array.isArray(parsed.claimedDailyMilestones)
+        ? parsed.claimedDailyMilestones
+        : [],
+      claimedSeasonBonusIds: Array.isArray(parsed.claimedSeasonBonusIds)
+        ? parsed.claimedSeasonBonusIds
+        : [],
+      ownedWearableIds: Array.isArray(parsed.ownedWearableIds)
+        ? parsed.ownedWearableIds
+        : base.ownedWearableIds,
+      equippedCostume: parsed.equippedCostume ?? base.equippedCostume,
+      lessonsTowardPiece:
+        typeof parsed.lessonsTowardPiece === 'number' ? parsed.lessonsTowardPiece : 0,
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
@@ -277,6 +329,7 @@ export function mergeProgress(current: UserProgress, incoming: UserProgress): Us
   return {
     ...current,
     xp: Math.max(current.xp, incoming.xp),
+    spendableXp: Math.max(current.spendableXp, incoming.spendableXp),
     stars: Math.max(current.stars, incoming.stars),
     coins: Math.max(current.coins, incoming.coins),
     streakDays: Math.max(current.streakDays, incoming.streakDays),
@@ -287,6 +340,19 @@ export function mergeProgress(current: UserProgress, incoming: UserProgress): Us
     dailyLessonsCount: Math.max(current.dailyLessonsCount ?? 0, incoming.dailyLessonsCount ?? 0),
     dailyChaoTurns: Math.max(current.dailyChaoTurns ?? 0, incoming.dailyChaoTurns ?? 0),
     claimedQuestIds: Array.from(new Set([...(current.claimedQuestIds ?? []), ...(incoming.claimedQuestIds ?? [])])),
+    ownedPieceIds: Array.from(new Set([...current.ownedPieceIds, ...incoming.ownedPieceIds])),
+    duplicatePieceCount: Math.max(current.duplicatePieceCount, incoming.duplicatePieceCount),
+    claimedDailyMilestones: Array.from(
+      new Set([...current.claimedDailyMilestones, ...incoming.claimedDailyMilestones])
+    ),
+    claimedSeasonBonusIds: Array.from(
+      new Set([...current.claimedSeasonBonusIds, ...incoming.claimedSeasonBonusIds])
+    ),
+    ownedWearableIds: Array.from(
+      new Set([...current.ownedWearableIds, ...incoming.ownedWearableIds])
+    ),
+    equippedCostume: { ...current.equippedCostume, ...incoming.equippedCostume },
+    lessonsTowardPiece: Math.max(current.lessonsTowardPiece, incoming.lessonsTowardPiece),
     completedLessons: mergedLessons,
     srs: mergedSrs,
     mistakeVocabIds: Array.from(new Set([...current.mistakeVocabIds, ...incoming.mistakeVocabIds])),

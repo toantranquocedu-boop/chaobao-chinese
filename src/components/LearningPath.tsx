@@ -1,24 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  BookOpen,
+  BookText,
   Check,
   Coins,
   Compass,
   Flame,
   Gift,
-  MessageSquare,
+  Lock,
   PhoneCall,
   Play,
   Sparkles,
   Star,
+  Store,
   Trophy,
+  X,
 } from 'lucide-react';
 import { ALL_LESSONS, UNITS } from '../data/curriculum';
 import { REWARD_CARDS } from '../data/rewardCards';
-import { ChaoMascot } from './ChaoMascot';
+import { SEASON_EVENT_MAP } from '../data/seasonalOutfits';
+import type { LessonData, UnitData, UserProgress } from '../types/learning';
+import { getPathNodePlacement, getUnitMasteryStars } from '../utils/hskCurriculumUtils';
+import { getSeasonProgress } from '../utils/rewardSystem';
+import { CustomizableCharacter } from './CustomizableCharacter';
 import { DailyQuestsCard } from './DailyQuestsCard';
-import { ToneText } from './ToneText';
-import type { LessonData, LessonKind, UserProgress } from '../types/learning';
+import { UnitGuidebookModal } from './UnitGuidebookModal';
 
 interface LearningPathProps {
   progress: UserProgress;
@@ -27,6 +32,8 @@ interface LearningPathProps {
   onOpenChaoAi: () => void;
   onOpenPlacement: () => void;
   onOpenAlbum: () => void;
+  onOpenSeasonalEvent: () => void;
+  onOpenShop: () => void;
   onOpenAiLesson: () => void;
   onOpenHsk3Mock: () => void;
   onClaimChest: (chestId: string, preferredCardId?: string) => void;
@@ -34,14 +41,146 @@ interface LearningPathProps {
   onClaimDailyCardChest: () => void;
 }
 
-const KIND_META: Record<LessonKind, { label: string; icon: typeof BookOpen }> = {
-  dialogue: { label: 'Hội thoại', icon: MessageSquare },
-  vocab: { label: 'Từ vựng', icon: BookOpen },
-  practice: { label: 'Thực hành', icon: Sparkles },
-  boss: { label: 'Thử thách', icon: Trophy },
-};
+type LevelFilter = 'hsk23' | 1 | 2 | 3 | 4 | 5 | 'all';
 
-const NODE_OFFSETS = ['offset-left', 'offset-center', 'offset-right', 'offset-center'];
+const DUO_UNIT_PALETTE = [
+  { bg: '#FF85B3', border: '#D95F92', soft: 'rgba(255, 133, 179, 0.16)' }, // Signature Pink (matches reference)
+  { bg: '#58CC02', border: '#46A302', soft: 'rgba(88, 204, 2, 0.16)' },     // Duolingo Green
+  { bg: '#1CB0F6', border: '#148CC6', soft: 'rgba(28, 176, 246, 0.16)' },   // Sky Cyan
+  { bg: '#CE82FF', border: '#A560D4', soft: 'rgba(206, 130, 255, 0.16)' },  // Soft Violet
+  { bg: '#FF9600', border: '#CC7800', soft: 'rgba(255, 150, 0, 0.16)' },    // Warm Orange
+  { bg: '#FF6B6B', border: '#D94B4B', soft: 'rgba(255, 107, 107, 0.16)' },  // Coral
+];
+
+// Deterministic snowflake dots & crystalline stars across the winter background
+const SNOW_PARTICLES = [
+  { left: '4%', top: '8%', size: 5, kind: 'flake', delay: '0s' },
+  { left: '12%', top: '24%', size: 4, kind: 'dot', delay: '1.2s' },
+  { left: '18%', top: '14%', size: 6, kind: 'flake', delay: '0.4s' },
+  { left: '26%', top: '34%', size: 4, kind: 'dot', delay: '2.1s' },
+  { left: '34%', top: '20%', size: 5, kind: 'dot', delay: '0.9s' },
+  { left: '42%', top: '42%', size: 4, kind: 'dot', delay: '1.6s' },
+  { left: '56%', top: '18%', size: 6, kind: 'flake', delay: '0.7s' },
+  { left: '64%', top: '32%', size: 4, kind: 'dot', delay: '2.5s' },
+  { left: '72%', top: '12%', size: 5, kind: 'dot', delay: '1.1s' },
+  { left: '80%', top: '28%', size: 6, kind: 'flake', delay: '0.3s' },
+  { left: '88%', top: '16%', size: 4, kind: 'dot', delay: '1.9s' },
+  { left: '94%', top: '38%', size: 5, kind: 'flake', delay: '0.6s' },
+  { left: '8%', top: '56%', size: 6, kind: 'flake', delay: '1.4s' },
+  { left: '19%', top: '68%', size: 4, kind: 'dot', delay: '0.2s' },
+  { left: '31%', top: '76%', size: 6, kind: 'flake', delay: '2.0s' },
+  { left: '48%', top: '62%', size: 4, kind: 'dot', delay: '0.8s' },
+  { left: '62%', top: '72%', size: 5, kind: 'dot', delay: '1.7s' },
+  { left: '76%', top: '58%', size: 4, kind: 'dot', delay: '0.5s' },
+  { left: '85%', top: '78%', size: 6, kind: 'flake', delay: '1.3s' },
+  { left: '92%', top: '66%', size: 4, kind: 'dot', delay: '2.3s' },
+];
+
+function BannerSnowCaps() {
+  return (
+    <div className="duo-snow-caps" aria-hidden="true">
+      {/* Left snow drift */}
+      <svg className="snow-drift snow-drift--left" viewBox="0 0 210 26" fill="none">
+        <path
+          d="M4 22C2 12 14 4 36 4C54 4 64 8 82 6C102 3 122 3 144 6C166 9 190 5 204 14C209 17 206 23 196 23H14C7 23 5 24 4 22Z"
+          fill="#EBF6FF"
+        />
+        <path
+          d="M12 22C24 18 46 21 70 19C98 17 130 22 162 19C182 17 196 20 202 22H12Z"
+          fill="#CBE7FA"
+        />
+      </svg>
+      {/* Center-right snow drift */}
+      <svg className="snow-drift snow-drift--mid" viewBox="0 0 140 24" fill="none">
+        <path
+          d="M6 21C4 13 18 6 38 6C56 6 70 2 92 5C114 8 130 11 135 19C137 22 132 23 124 23H14C8 23 6 22 6 21Z"
+          fill="#EBF6FF"
+        />
+        <path
+          d="M14 22C34 18 64 21 96 19C112 18 124 20 132 22H14Z"
+          fill="#CBE7FA"
+        />
+      </svg>
+      {/* Right corner overhanging snow cap */}
+      <svg className="snow-drift snow-drift--right" viewBox="0 0 64 34" fill="none">
+        <path
+          d="M4 12C10 4 26 2 42 5C54 7 62 15 62 26C62 31 58 33 55 30C51 26 48 18 36 16C24 14 10 17 4 12Z"
+          fill="#EBF6FF"
+        />
+        <path
+          d="M16 14C28 13 42 15 50 22C54 26 57 30 59 30C56 32 52 27 46 22C37 16 24 16 16 14Z"
+          fill="#CBE7FA"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function SegmentedNodeRing() {
+  return (
+    <svg className="duo-node-ring" viewBox="0 0 104 104" aria-hidden="true">
+      <circle
+        cx="52"
+        cy="52"
+        r="46"
+        fill="none"
+        stroke="#394B55"
+        strokeWidth="6.5"
+        strokeLinecap="round"
+        strokeDasharray="34 14"
+        transform="rotate(-90 52 52)"
+      />
+    </svg>
+  );
+}
+
+function WinterCompanionFigure({ variant, stars }: { variant: number; stars: number }) {
+  return (
+    <div className={`duo-side-char ${variant % 2 === 0 ? 'duo-side-char--left' : 'duo-side-char--right'}`} aria-hidden="true">
+      <svg className="duo-char-svg" viewBox="0 0 112 138" fill="none">
+        {/* Soft winter ground shadow */}
+        <ellipse cx="56" cy="126" rx="34" ry="8" fill="#0D171B" opacity="0.65" />
+        {/* Hooded winter explorer / ChaoBao silhouette */}
+        <circle cx="56" cy="40" r="28" fill="#32444E" />
+        <circle cx="35" cy="20" r="9" fill="#2A3A43" />
+        <circle cx="77" cy="20" r="9" fill="#2A3A43" />
+        {/* Inner face */}
+        <circle cx="56" cy="43" r="19" fill="#465A66" />
+        {/* Hair/scarf swoosh */}
+        <path d="M40 31C46 24 62 24 68 32C61 36 47 36 40 31Z" fill="#26353D" />
+        {/* Eyes & gentle smile */}
+        <circle cx="49" cy="43" r="2.6" fill="#18242A" />
+        <circle cx="63" cy="43" r="2.6" fill="#18242A" />
+        <path d="M52 50C54.5 52.5 57.5 52.5 60 50" stroke="#18242A" strokeWidth="2.4" strokeLinecap="round" />
+        {/* Winter coat torso */}
+        <path
+          d="M36 74C36 63 44 58 56 58C68 58 76 63 76 74L79 102C79 107 74 110 68 110H44C38 110 33 107 33 102L36 74Z"
+          fill="#2D3F48"
+        />
+        {/* Winter scarf */}
+        <rect x="39" y="59" width="34" height="10" rx="5" fill="#3F5460" />
+        <path d="M62 66L70 84" stroke="#3F5460" strokeWidth="7" strokeLinecap="round" />
+        {/* Legs */}
+        <rect x="42" y="106" width="11" height="18" rx="5.5" fill="#25343C" />
+        <rect x="59" y="106" width="11" height="18" rx="5.5" fill="#25343C" />
+        {/* Subtle snowflake resting on shoulder */}
+        <circle cx="71" cy="96" r="3" fill="#D5EEFF" opacity="0.85" />
+      </svg>
+
+      {/* 3-Star Unit Mastery Row matching reference */}
+      <div className="duo-char-stars">
+        {[1, 2, 3].map((s) => (
+          <Star
+            key={s}
+            size={16}
+            className={s <= stars ? 'duo-char-star is-lit' : 'duo-char-star'}
+            fill="currentColor"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function LearningPath({
   progress,
@@ -50,557 +189,490 @@ export function LearningPath({
   onOpenChaoAi,
   onOpenPlacement,
   onOpenAlbum,
+  onOpenSeasonalEvent,
+  onOpenShop,
   onOpenAiLesson,
   onOpenHsk3Mock,
   onClaimChest,
   onClaimQuest,
   onClaimDailyCardChest,
 }: LearningPathProps) {
-  const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
-  const goalMin = progress.settings.dailyGoalMin;
-  const pct = Math.min(100, Math.round((progress.todayMinutes / goalMin) * 100));
-  const completedCount = Object.keys(progress.completedLessons).length;
-  const nextLesson =
-    ALL_LESSONS.find((l) => !progress.completedLessons[l.id]) ?? ALL_LESSONS[0];
+  // Default to HSK 2-3 so expanded HSK 2-3 curriculum is immediately showcased
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>('hsk23');
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [guidebookUnit, setGuidebookUnit] = useState<UnitData | null>(null);
+  const [questsOpen, setQuestsOpen] = useState(false);
+  const questsDialogRef = useRef<HTMLDialogElement>(null);
 
-  const level1Units = UNITS.filter((u) => u.level === 1);
-  const level2Units = UNITS.filter((u) => u.level === 2);
-  const level3Units = UNITS.filter((u) => u.level === 3);
-  const level4Units = UNITS.filter((u) => u.level === 4);
-  const level5Units = UNITS.filter((u) => u.level === 5);
+  useEffect(() => {
+    const dlg = questsDialogRef.current;
+    if (!dlg) return;
+    if (questsOpen && !dlg.open) {
+      dlg.showModal();
+    } else if (!questsOpen && dlg.open) {
+      dlg.close();
+    }
+  }, [questsOpen]);
+
+  const filteredUnits = UNITS.filter((u) => {
+    if (levelFilter === 'all') return true;
+    if (levelFilter === 'hsk23') return u.level === 2 || u.level === 3;
+    return u.level === levelFilter;
+  });
+
+  const visibleLessons = filteredUnits.flatMap((u) => u.lessons);
+  const activeLesson =
+    visibleLessons.find((l) => !progress.completedLessons[l.id]) ??
+    visibleLessons[0] ??
+    ALL_LESSONS[0];
 
   const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const todayJs = new Date().getDay(); // 0=Sun..6=Sat
+  const todayJs = new Date().getDay();
   const todayIdx = todayJs === 0 ? 6 : todayJs - 1;
 
-  const unlockedCards = REWARD_CARDS.filter((c) => progress.unlockedCardIds.includes(c.id));
-  const previewCards = ['flag-vn', 'panda-hero', 'flag-cn']
-    .map((id) => REWARD_CARDS.find((c) => c.id === id))
-    .filter((c): c is (typeof REWARD_CARDS)[number] => Boolean(c));
+  const totalExercisesInView = visibleLessons.reduce((sum, l) => sum + l.exercises.length, 0);
 
-  const renderUnit = (unit: (typeof UNITS)[number]) => {
-    const doneInUnit = unit.lessons.filter((l) => progress.completedLessons[l.id]).length;
-    const chestId = `chest-${unit.id}`;
-    const chestClaimed = progress.claimedChestIds.includes(chestId);
-    // Unit 1 chest is unlocked right away as a welcome gift for Khôi Nguyên!
-    const chestReady = !chestClaimed && (unit.id === 'u1' || doneInUnit >= unit.lessons.length);
-    const preferredCard = REWARD_CARDS.find((c) => c.unitId === unit.id);
+  const filterTabs: { id: LevelFilter; label: string }[] = [
+    { id: 'hsk23', label: 'HSK 2–3' },
+    { id: 1, label: 'HSK 1' },
+    { id: 2, label: 'HSK 2' },
+    { id: 3, label: 'HSK 3' },
+    { id: 4, label: 'HSK 4' },
+    { id: 5, label: 'HSK 5' },
+    { id: 'all', label: 'Tất cả' },
+  ];
 
-    return (
-      <section key={unit.id} className="unit-block" aria-labelledby={`unit-title-${unit.id}`}>
-        <div
-          className="unit-banner"
-          style={{
-            background: `linear-gradient(135deg, ${unit.color} 0%, ${unit.colorDark} 100%)`,
-          }}
-        >
-          <div className="unit-banner-info">
-            <div className="unit-emoji" aria-hidden="true">
-              {unit.emoji}
-            </div>
-            <div>
-              <h2 id={`unit-title-${unit.id}`}>
-                Chủ đề {unit.order}: {unit.title}{' '}
-                <span className="hanzi" style={{ opacity: 0.92, fontWeight: 700 }}>
-                  ({unit.hanziTitle})
-                </span>
-              </h2>
-              <p>{unit.description}</p>
-            </div>
+  return (
+    <div className="winter-path-stage">
+      {/* Subtle snowy winter sky layer */}
+      <div className="snow-layer" aria-hidden="true">
+        {SNOW_PARTICLES.map((p, idx) => (
+          <span
+            key={idx}
+            className={`snow-particle snow-particle--${p.kind}`}
+            style={{
+              left: p.left,
+              top: p.top,
+              width: p.size,
+              height: p.size,
+              animationDelay: p.delay,
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="winter-path-container">
+        {/* Compact Course Filter + HSK 2-3 Mock Exam Bar */}
+        <div className="winter-course-bar">
+          <div className="winter-filter-row" role="tablist" aria-label="Chọn cấp độ HSK">
+            {filterTabs.map((t) => (
+              <button
+                key={String(t.id)}
+                type="button"
+                role="tab"
+                className="winter-filter-tab"
+                aria-selected={levelFilter === t.id}
+                onClick={() => {
+                  setLevelFilter(t.id);
+                  setSelectedLessonId(null);
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-          <div className="unit-progress-wrap">
-            <div className="unit-progress-pill">
-              {doneInUnit}/{unit.lessons.length} bài
-            </div>
-            <progress
-              className="cb-progress unit-mini-progress"
-              value={Math.round((doneInUnit / Math.max(1, unit.lessons.length)) * 100)}
-              max={100}
-              aria-label={`Tiến độ chủ đề ${unit.order}`}
-            />
-          </div>
-        </div>
 
-        {/* SuperChinese-style Winding S-Curve Path */}
-        <div className="winding-path">
-          <div className="winding-rail" aria-hidden="true" />
-
-          {unit.lessons.map((lesson, idx) => {
-            const record = progress.completedLessons[lesson.id];
-            const isDone = Boolean(record);
-            const isNext = nextLesson?.id === lesson.id && !isDone;
-            const kind = KIND_META[lesson.kind];
-            const KindIcon = kind.icon;
-            const offsetClass = NODE_OFFSETS[idx % NODE_OFFSETS.length];
-
-            return (
-              <div key={lesson.id} className={`winding-step ${offsetClass}`}>
-                <button
-                  type="button"
-                  onClick={() => onStartLesson(lesson)}
-                  className={`path-orb ${isDone ? 'path-orb--done' : ''} ${isNext ? 'path-orb--next' : ''}`}
-                  style={{
-                    ['--orb-color' as string]: isDone ? '#16B364' : unit.color,
-                    ['--orb-dark' as string]: isDone ? '#0C8A4B' : unit.colorDark,
-                  }}
-                  aria-label={`${lesson.title} (${kind.label})`}
-                >
-                  {isNext && <span className="path-orb-halo" aria-hidden="true" />}
-                  {isDone ? <Check size={28} strokeWidth={3.5} /> : <KindIcon size={25} />}
-                </button>
-                <div className="path-label-card" onClick={() => onStartLesson(lesson)}>
-                  <div className="lesson-node-kind">
-                    {kind.label} · {lesson.durationMin} phút
-                  </div>
-                  <div className="lesson-node-title">{lesson.title}</div>
-                  <div className="lesson-node-sub">
-                    {isDone ? (
-                      <span className="star-row" aria-label={`Đạt ${record.stars} trên 3 sao`}>
-                        {[1, 2, 3].map((s) => (
-                          <Star
-                            key={s}
-                            size={13}
-                            fill={s <= record.stars ? 'currentColor' : 'none'}
-                          />
-                        ))}
-                      </span>
-                    ) : (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        +{lesson.xpReward} XP · <Coins size={12} color="#D97706" /> +15 Xu
-                      </span>
-                    )}
-                    {isNext && (
-                      <span className="next-tag">Học ngay!</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Treasure Chest Reward Node at end of every Unit! */}
-          <div className="winding-step offset-center">
+          <div className="winter-quick-actions">
             <button
               type="button"
-              disabled={!chestReady && !chestClaimed}
-              onClick={() => {
-                if (chestReady) {
-                  onClaimChest(chestId, preferredCard?.id);
-                } else {
-                  onOpenAlbum();
-                }
-              }}
-              className={`chest-node-btn ${chestReady ? 'is-ready' : ''} ${chestClaimed ? 'is-claimed' : ''}`}
-              aria-label={
-                chestReady
-                  ? `Mở rương quà Chủ đề ${unit.order}`
-                  : chestClaimed
-                    ? `Đã mở rương Chủ đề ${unit.order}`
-                    : `Hoàn thành Chủ đề ${unit.order} để mở rương quà`
-              }
+              className="winter-mini-action winter-mini-action--gold"
+              onClick={onOpenHsk3Mock}
             >
-              <span className="chest-node-emoji" aria-hidden="true">
-                {chestClaimed ? '✅' : chestReady ? '🎁' : '🔒'}
-              </span>
-              <span className="chest-node-text">
-                {chestClaimed
-                  ? 'Đã nhận thẻ quà!'
-                  : chestReady
-                    ? unit.id === 'u1'
-                      ? 'Quà chào mừng! Bấm mở ngay ✨'
-                      : 'Mở rương nhận thẻ quý!'
-                    : `Xong ${unit.lessons.length} bài để mở rương`}
-              </span>
+              <Trophy size={14} /> Thi thử HSK 2–3
+            </button>
+            <button
+              type="button"
+              className="winter-mini-action winter-mini-action--sky"
+              onClick={onOpenShop}
+            >
+              <Store size={14} /> Gian hàng XP ({progress.spendableXp})
+            </button>
+            <button
+              type="button"
+              className="winter-mini-action"
+              onClick={() => setQuestsOpen(true)}
+            >
+              <Flame size={14} color="#FF9600" /> Nhiệm vụ
+            </button>
+            <button
+              type="button"
+              className="winter-mini-action"
+              onClick={onOpenAiLesson}
+            >
+              <Sparkles size={14} /> AI soạn bài
             </button>
           </div>
         </div>
-      </section>
-    );
-  };
 
-  return (
-    <div>
-      {/* SuperChinese Royal Indigo-Purple-Gold Hero */}
-      <section className="hero-goal" aria-label="Mục tiêu học hôm nay">
-        <div className="hero-goal-left">
-          <ChaoMascot size={86} mood={pct >= 100 ? 'cheer' : 'happy'} />
+        {/* Unit Sections on Winding S-Curve */}
+        {filteredUnits.map((unit, unitIdx) => {
+          const palette = DUO_UNIT_PALETTE[unitIdx % DUO_UNIT_PALETTE.length];
+          const doneInUnit = unit.lessons.filter((l) => progress.completedLessons[l.id]).length;
+          const masteryStars = getUnitMasteryStars(unit, progress.completedLessons);
+          const chestId = `chest-${unit.id}`;
+          const chestClaimed = progress.claimedChestIds.includes(chestId);
+          const chestReady =
+            !chestClaimed && (unit.id === 'u1' || doneInUnit >= unit.lessons.length);
+          const preferredCard = REWARD_CARDS.find((c) => c.unitId === unit.id);
+
+          return (
+            <section
+              key={unit.id}
+              className="duo-unit-section"
+              aria-labelledby={`duo-unit-title-${unit.id}`}
+            >
+              {/* Snow-Capped Colored Unit Banner (matches reference screenshot!) */}
+              <div
+                className="duo-unit-banner"
+                style={{
+                  background: palette.bg,
+                  borderBottomColor: palette.border,
+                }}
+              >
+                <BannerSnowCaps />
+                <div className="duo-unit-banner-text">
+                  <div className="duo-unit-kicker">
+                    PHẦN {unit.level}, CỬA {unit.order} · HSK {unit.level} ({unit.lessons.length} BÀI ·{' '}
+                    {unit.lessons.reduce((s, l) => s + l.exercises.length, 0)} BÀI TẬP)
+                  </div>
+                  <h2 id={`duo-unit-title-${unit.id}`} className="duo-unit-title">
+                    {unit.title}{' '}
+                    <span className="hanzi" style={{ opacity: 0.92, fontWeight: 700 }}>
+                      · {unit.hanziTitle}
+                    </span>
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  className="duo-guidebook-btn"
+                  onClick={() => setGuidebookUnit(unit)}
+                  aria-label={`Mở sổ tay kiến thức Cửa ${unit.order}: ${unit.title}`}
+                  title="Sổ tay từ vựng & ngữ pháp"
+                >
+                  <BookText size={23} strokeWidth={2.3} />
+                </button>
+              </div>
+
+              {/* Winding Path Canvas for this Unit */}
+              <div className="duo-path-canvas">
+                {/* Floating Left Seasonal Puzzle Badge on the very first visible unit (mirrors Duolingo Falstaff snow badge) */}
+                {unitIdx === 0 && (() => {
+                  const activeSeason = SEASON_EVENT_MAP[progress.settings.activeSeason];
+                  const seasonStat = getSeasonProgress(
+                    progress.settings.activeSeason,
+                    progress.ownedPieceIds
+                  );
+                  return (
+                    <button
+                      type="button"
+                      className="duo-quest-badge duo-quest-badge--seasonal"
+                      onClick={onOpenSeasonalEvent}
+                      aria-label={`Mở sự kiện mảnh ghép: ${activeSeason.title} (${seasonStat.collected}/${seasonStat.total} mảnh)`}
+                    >
+                      <span className="duo-quest-avatar duo-quest-avatar--char" aria-hidden="true">
+                        <CustomizableCharacter size={44} equipped={progress.equippedCostume} />
+                      </span>
+                      <span className="duo-quest-pill">
+                        {seasonStat.collected}/{seasonStat.total} mảnh
+                      </span>
+                    </button>
+                  );
+                })()}
+
+                {/* Flanking dark-tinted character figure with 3-star unit mastery */}
+                <WinterCompanionFigure variant={unitIdx} stars={masteryStars} />
+
+                {/* Stepping-Stone Nodes */}
+                <div className="duo-path-nodes">
+                  {unit.lessons.map((lesson, lessonIdx) => {
+                    const record = progress.completedLessons[lesson.id];
+                    const isDone = Boolean(record);
+                    const isCurrent = activeLesson?.id === lesson.id;
+                    const isSelected = selectedLessonId === lesson.id;
+                    const placement = getPathNodePlacement(lessonIdx);
+
+                    const nodeVariant = isCurrent
+                      ? 'duo-node--active'
+                      : isDone
+                        ? 'duo-node--done'
+                        : 'duo-node--upcoming';
+
+                    return (
+                      <div
+                        key={lesson.id}
+                        className="duo-node-slot"
+                        style={{ ['--node-x' as string]: `${placement.xOffset}px` }}
+                      >
+                        <div className="duo-node-wrap">
+                          {isCurrent && <SegmentedNodeRing />}
+
+                          <button
+                            type="button"
+                            className={`duo-node ${nodeVariant} ${isSelected ? 'is-selected' : ''}`}
+                            style={{
+                              ['--duo-bg' as string]: palette.bg,
+                              ['--duo-border' as string]: palette.border,
+                            }}
+                            aria-expanded={isSelected}
+                            aria-label={`${lesson.title} (${lesson.exercises.length} bài tập)${isCurrent ? ' - Bài hiện tại' : isDone ? ' - Đã hoàn thành' : ''}`}
+                            onClick={() =>
+                              setSelectedLessonId((prev) => (prev === lesson.id ? null : lesson.id))
+                            }
+                          >
+                            {isCurrent ? (
+                              <Star size={30} fill="currentColor" strokeWidth={2.2} />
+                            ) : isDone ? (
+                              <Check size={28} strokeWidth={3.6} />
+                            ) : (
+                              <Lock size={23} strokeWidth={2.4} />
+                            )}
+                          </button>
+
+                          {isDone && (
+                            <div className="duo-done-stars" aria-hidden="true">
+                              {[1, 2, 3].map((s) => (
+                                <Star
+                                  key={s}
+                                  size={11}
+                                  fill={s <= record.stars ? '#FFC800' : 'none'}
+                                  color={s <= record.stars ? '#FFC800' : '#4C6270'}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Floating Duolingo Lesson Launch Popover */}
+                        {isSelected && (
+                          <div
+                            className="duo-node-popover"
+                            role="region"
+                            aria-label={`Chi tiết bài học: ${lesson.title}`}
+                            style={{
+                              ['--duo-bg' as string]: palette.bg,
+                              ['--duo-border' as string]: palette.border,
+                            }}
+                          >
+                            <div className="duo-popover-arrow" aria-hidden="true" />
+                            <div className="duo-popover-head">
+                              <span className="duo-popover-kicker">
+                                BÀI {lesson.order}/{unit.lessons.length} · HSK {unit.level}
+                              </span>
+                              <button
+                                type="button"
+                                className="duo-popover-close"
+                                onClick={() => setSelectedLessonId(null)}
+                                aria-label="Đóng thẻ bài học"
+                              >
+                                <X size={16} />
+                              </button>
+                            </div>
+                            <h3 className="duo-popover-title">{lesson.title}</h3>
+                            <p className="duo-popover-sub">
+                              {lesson.subtitle} · <strong>{lesson.exercises.length} bài tập</strong> ·{' '}
+                              {lesson.durationMin} phút
+                            </p>
+                            <button
+                              type="button"
+                              className="duo-popover-cta"
+                              onClick={() => {
+                                setSelectedLessonId(null);
+                                onStartLesson(lesson);
+                              }}
+                            >
+                              <Play size={16} fill="currentColor" />
+                              BẮT ĐẦU +{lesson.xpReward} XP
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Treasure Chest Stepping-Stone at the bottom of each unit */}
+                  <div
+                    className="duo-node-slot"
+                    style={{
+                      ['--node-x' as string]: `${getPathNodePlacement(unit.lessons.length).xOffset}px`,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={`duo-chest-node ${chestReady ? 'is-ready' : ''} ${chestClaimed ? 'is-claimed' : ''}`}
+                      onClick={() => {
+                        if (chestReady) {
+                          onClaimChest(chestId, preferredCard?.id);
+                        } else {
+                          onOpenAlbum();
+                        }
+                      }}
+                      aria-label={
+                        chestReady
+                          ? `Mở rương quà Cửa ${unit.order}`
+                          : chestClaimed
+                            ? `Đã nhận rương Cửa ${unit.order}`
+                            : `Xem rương quà Cửa ${unit.order} (${doneInUnit}/${unit.lessons.length} bài)`
+                      }
+                    >
+                      <Gift size={25} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+
+        {/* Compact Footer Summary Banner */}
+        <div className="winter-bottom-summary">
           <div>
-            <h1>Chào {progress.settings.childName}! Hôm nay mình săn thẻ quà nhé</h1>
-            <p>
-              {completedCount === ALL_LESSONS.length
-                ? 'Khôi Nguyên đã chinh phục hết lộ trình! Ôn bài và sưu tầm đủ thẻ SSR nhé.'
-                : `Bài tiếp theo: ${nextLesson.title} (${nextLesson.durationMin} phút)`}
-            </p>
-            <div className="hero-stats">
-              <span className="hero-chip">
-                <Flame size={14} /> {progress.streakDays} ngày
-              </span>
-              <span className="hero-chip">
-                <Star size={14} fill="currentColor" /> {progress.stars} sao
-              </span>
-              <span className="hero-chip hero-chip--gold">
-                <Coins size={14} /> {progress.coins} Xu
-              </span>
-              <span className="hero-chip">
-                <Trophy size={14} /> {unlockedCards.length}/{REWARD_CARDS.length} thẻ
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-sun"
-                onClick={() => onStartLesson(nextLesson)}
-              >
-                <Play size={18} fill="currentColor" />
-                {completedCount === 0 ? 'Bắt đầu bài đầu tiên' : 'Học bài tiếp theo'}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', border: '1.5px solid rgba(255,255,255,0.35)' }}
-                onClick={onOpenAlbum}
-              >
-                <Gift size={18} /> Album Thẻ ({unlockedCards.length}/{REWARD_CARDS.length})
-              </button>
-              <button
-                type="button"
-                className="btn"
-                style={{ background: 'rgba(255,255,255,0.14)', color: '#fff' }}
-                onClick={onOpenPinyin}
-              >
-                Pinyin
-              </button>
-            </div>
+            <strong>
+              {filteredUnits.length} cửa · {visibleLessons.length} bài học · {totalExercisesInView} bài tập thực hành
+            </strong>
+            <p>Chạm vào bất kỳ nút tròn nào trên đường đi để mở bài học hoặc bấm biểu tượng sổ tay ở góc phải thanh màu.</p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-sun btn-sm" onClick={onOpenHsk3Mock}>
+              <Trophy size={15} /> Đề HSK 2–3 (15 câu)
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAiLesson}>
+              <Sparkles size={15} /> Tạo bài học AI
+            </button>
           </div>
         </div>
-
-        {/* Mini Fanned Collectible Cards Preview + Daily Goal Ring */}
-        <div className="hero-goal-right">
-          <button
-            type="button"
-            className="hero-card-fan"
-            onClick={onOpenAlbum}
-            aria-label="Mở bộ sưu tập thẻ tặng"
-          >
-            {previewCards.map((c, idx) => (
-              <img
-                key={c.id}
-                src={c.image}
-                alt={c.name}
-                className={`fan-card fan-card--${idx}`}
-              />
-            ))}
-            <span className="fan-label">✨ Thẻ quà</span>
-          </button>
-
-          <div className="progress-ring-wrapper">
-            <progress
-              className="progress-ring"
-              value={pct}
-              max={100}
-              aria-label={`Mục tiêu hôm nay ${Math.round(progress.todayMinutes)} trên ${goalMin} phút`}
-              style={{ ['--value' as string]: pct }}
-            />
-            <div className="progress-ring-content" aria-hidden="true">
-              <strong style={{ fontSize: '1.04rem', fontWeight: 800 }}>
-                {Math.min(goalMin, Math.round(progress.todayMinutes))}/{goalMin}
-              </strong>
-              <span style={{ fontSize: '0.68rem', opacity: 0.9, fontWeight: 700 }}>phút</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Quick Entry Cards */}
-      <div className="quick-ai-grid">
-        <button type="button" className="quick-ai-card quick-ai-card--gift" onClick={onOpenAlbum}>
-          <div className="quick-ai-icon" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
-            <Gift size={22} />
-          </div>
-          <div>
-            <strong style={{ display: 'block', fontSize: '0.96rem', color: 'var(--ink)' }}>
-              Thẻ Cờ Thế Giới &amp; Thẻ Quà ({unlockedCards.length}/{REWARD_CARDS.length})
-            </strong>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              195 lá cờ sắc nét · Đổi trực tiếp bằng Xu vàng
-            </span>
-          </div>
-        </button>
-
-        <button type="button" className="quick-ai-card" onClick={onOpenChaoAi}>
-          <div className="quick-ai-icon" style={{ background: 'linear-gradient(135deg, #4f46e5, #1b7cff)' }}>
-            <PhoneCall size={22} />
-          </div>
-          <div>
-            <strong style={{ display: 'block', fontSize: '0.96rem', color: 'var(--ink)' }}>
-              Gọi thoại &amp; Chat AI CHAO
-            </strong>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              Nói tiếng Trung trực tiếp cùng {progress.settings.childName}
-            </span>
-          </div>
-        </button>
-
-        <button type="button" className="quick-ai-card" onClick={onOpenPlacement}>
-          <div className="quick-ai-icon" style={{ background: 'linear-gradient(135deg, #9333ea, #6d28d9)' }}>
-            <Compass size={22} />
-          </div>
-          <div>
-            <strong style={{ display: 'block', fontSize: '0.96rem', color: 'var(--ink)' }}>
-              AI Kiểm tra trình độ
-            </strong>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              {progress.placementLevel !== undefined
-                ? `Đã xếp: Cấp ${progress.placementLevel} (${progress.placementScore}%)`
-                : '5 câu nhanh chọn đúng cấp học'}
-            </span>
-          </div>
-        </button>
-
-        <button type="button" className="quick-ai-card" onClick={onOpenAiLesson} style={{ borderColor: '#c4b5fd', background: 'linear-gradient(135deg, #faf5ff 0%, #eef2ff 100%)' }}>
-          <div className="quick-ai-icon" style={{ background: 'linear-gradient(135deg, #ec4899, #7c3aed)' }}>
-            <Sparkles size={22} />
-          </div>
-          <div>
-            <strong style={{ display: 'block', fontSize: '0.96rem', color: 'var(--ink)' }}>
-              AI Tạo Bài Học Vô Hạn
-            </strong>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              Chọn chủ đề bé mê → soạn bài mới tinh!
-            </span>
-          </div>
-        </button>
       </div>
 
-      {/* Daily Quests for Free Collectible Card Chest */}
-      <DailyQuestsCard
-        progress={progress}
-        onClaimQuest={onClaimQuest}
-        onClaimDailyCardChest={onClaimDailyCardChest}
-        onOpenChaoAi={onOpenChaoAi}
-        onStartNextLesson={() => onStartLesson(nextLesson)}
+      {/* Unit Guidebook Modal (Vocabulary + Grammar) */}
+      <UnitGuidebookModal
+        unit={guidebookUnit}
+        speechRate={progress.settings.speechRate}
+        onClose={() => setGuidebookUnit(null)}
       />
 
-      {/* Color-coded Pinyin tone legend */}
-      <div className="tone-legend" aria-label="Bảng màu 4 thanh điệu tiếng Trung">
-        <span style={{ color: 'var(--ink)' }}>Màu thanh điệu:</span>
-        <span className="tone-dot">
-          <i style={{ background: 'var(--tone-1)' }} />
-          <ToneText text="ā" /> ngang cao
-        </span>
-        <span className="tone-dot">
-          <i style={{ background: 'var(--tone-2)' }} />
-          <ToneText text="á" /> đi lên
-        </span>
-        <span className="tone-dot">
-          <i style={{ background: 'var(--tone-3)' }} />
-          <ToneText text="ǎ" /> xuống-lên
-        </span>
-        <span className="tone-dot">
-          <i style={{ background: 'var(--tone-4)' }} />
-          <ToneText text="à" /> đi xuống
-        </span>
-      </div>
-
-      {/* 7-Day Streak Check-in Bar (SuperChinese style) */}
-      <div className="streak-week-card" aria-label="Điểm danh học 7 ngày trong tuần">
-        <div className="streak-week-head">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 800 }}>
-            <Flame size={18} color="#ea580c" /> Chuỗi học tập: {progress.streakDays} ngày
-          </span>
-          <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
-            {progress.todayMinutes > 0
-              ? `Hôm nay đã học ${Math.round(progress.todayMinutes)} phút`
-              : 'Học 1 bài để thắp sáng ngọn lửa hôm nay!'}
-          </span>
-        </div>
-        <div className="streak-days-row">
-          {dayLabels.map((lbl, idx) => {
-            const diffFromToday = todayIdx - idx;
-            const isToday = idx === todayIdx;
-            const active =
-              diffFromToday >= 0 &&
-              diffFromToday < progress.streakDays &&
-              progress.streakDays > 0;
-            return (
-              <div
-                key={lbl}
-                className={`streak-day ${active ? 'is-active' : ''} ${isToday ? 'is-today' : ''}`}
-              >
-                <span className="streak-day-dot">{active ? '🔥' : isToday ? '★' : ''}</span>
-                <small>{lbl}</small>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Level Filter Tabs (HSK 1 → HSK 5) */}
-      <div className="cb-tablist" role="tablist" aria-label="Chọn cấp độ lộ trình học">
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 'all'}
-          onClick={() => setLevelFilter('all')}
-        >
-          Tất cả ({UNITS.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 1}
-          onClick={() => setLevelFilter(1)}
-        >
-          HSK 1 ({level1Units.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 2}
-          onClick={() => setLevelFilter(2)}
-        >
-          HSK 2 ({level2Units.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 3}
-          onClick={() => setLevelFilter(3)}
-        >
-          HSK 3 ({level3Units.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 4}
-          onClick={() => setLevelFilter(4)}
-        >
-          HSK 4 ({level4Units.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={levelFilter === 5}
-          onClick={() => setLevelFilter(5)}
-        >
-          HSK 5 ({level5Units.length})
-        </button>
-      </div>
-
-      {/* Level 1 */}
-      {(levelFilter === 'all' || levelFilter === 1) && (
-        <>
-          <div className="level-divider">
-            <span>
-              Cấp 1 · HSK 1 ({level1Units.length} chủ đề · {level1Units.reduce((s, u) => s + u.lessons.length, 0)} bài)
-            </span>
-            <hr />
-          </div>
-          {level1Units.map(renderUnit)}
-        </>
-      )}
-
-      {/* Level 2 */}
-      {(levelFilter === 'all' || levelFilter === 2) && (
-        <>
-          <div className="level-divider">
-            <span>
-              Cấp 2 · HSK 2 ({level2Units.length} chủ đề · {level2Units.reduce((s, u) => s + u.lessons.length, 0)} bài)
-            </span>
-            <hr />
-          </div>
-          {level2Units.map(renderUnit)}
-        </>
-      )}
-
-      {/* Level 3 */}
-      {(levelFilter === 'all' || levelFilter === 3) && (
-        <>
-          <div className="level-divider">
-            <span>
-              Cấp 3 · HSK 3 ({level3Units.length} chủ đề · {level3Units.reduce((s, u) => s + u.lessons.length, 0)} bài)
-            </span>
-            <hr />
-          </div>
+      {/* Daily Quests & Streak Dialog triggered by left "X ngày" badge */}
+      <dialog
+        ref={questsDialogRef}
+        className="cb-dialog"
+        onCancel={(e) => {
+          e.preventDefault();
+          setQuestsOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === questsDialogRef.current) setQuestsOpen(false);
+        }}
+        aria-label="Nhiệm vụ hàng ngày và chuỗi học tập"
+      >
+        <div style={{ padding: 20 }}>
           <div
-            className="card"
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 14,
-              flexWrap: 'wrap',
-              padding: '16px 18px',
-              marginBottom: 18,
-              background: 'linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%)',
-              border: '2px solid #f59e0b',
+              marginBottom: 14,
             }}
           >
-            <div style={{ minWidth: 220, flex: 1 }}>
-              <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#92400e', marginBottom: 4 }}>
-                🎯 Đề Thi Thử HSK 3 Mini (6 câu)
-              </div>
-              <div style={{ fontSize: '0.84rem', color: '#78350f', fontWeight: 600 }}>
-                Không Pinyin mặc định · Có nút gợi ý Pinyin khi cần · Nhận +40 XP &amp; +30 Xu vàng
-              </div>
-            </div>
+            <h2 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Flame size={20} color="#FF9600" /> Chuỗi {progress.streakDays} ngày &amp; Nhiệm vụ
+            </h2>
             <button
               type="button"
-              className="btn btn-sun"
-              style={{ whiteSpace: 'nowrap' }}
-              onClick={onOpenHsk3Mock}
+              className="btn btn-ghost btn-icon"
+              onClick={() => setQuestsOpen(false)}
+              aria-label="Đóng nhiệm vụ hàng ngày"
             >
-              <Trophy size={17} /> Thử sức HSK 3 ngay
+              <X size={20} />
             </button>
           </div>
-          {level3Units.map(renderUnit)}
-        </>
-      )}
 
-      {/* Level 4 */}
-      {(levelFilter === 'all' || levelFilter === 4) && (
-        <>
-          <div className="level-divider">
-            <span>
-              Cấp 4 · HSK 4 ({level4Units.length} chủ đề · {level4Units.reduce((s, u) => s + u.lessons.length, 0)} bài)
-            </span>
-            <hr />
+          <div className="streak-days-row" style={{ marginBottom: 16 }}>
+            {dayLabels.map((lbl, idx) => {
+              const diffFromToday = todayIdx - idx;
+              const isToday = idx === todayIdx;
+              const active =
+                diffFromToday >= 0 &&
+                diffFromToday < progress.streakDays &&
+                progress.streakDays > 0;
+              return (
+                <div
+                  key={lbl}
+                  className={`streak-day ${active ? 'is-active' : ''} ${isToday ? 'is-today' : ''}`}
+                >
+                  <span className="streak-day-dot">{active ? '🔥' : isToday ? '★' : ''}</span>
+                  <small>{lbl}</small>
+                </div>
+              );
+            })}
           </div>
-          {level4Units.map(renderUnit)}
-        </>
-      )}
 
-      {/* Level 5 */}
-      {(levelFilter === 'all' || levelFilter === 5) && (
-        <>
-          <div className="level-divider">
-            <span>
-              Cấp 5 · HSK 5 ({level5Units.length} chủ đề · {level5Units.reduce((s, u) => s + u.lessons.length, 0)} bài)
-            </span>
-            <hr />
+          <DailyQuestsCard
+            progress={progress}
+            onClaimQuest={onClaimQuest}
+            onClaimDailyCardChest={onClaimDailyCardChest}
+            onOpenChaoAi={() => {
+              setQuestsOpen(false);
+              onOpenChaoAi();
+            }}
+            onStartNextLesson={() => {
+              setQuestsOpen(false);
+              onStartLesson(activeLesson);
+            }}
+          />
+
+          <div className="winter-modal-shortcuts">
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => {
+                setQuestsOpen(false);
+                onOpenPlacement();
+              }}
+            >
+              <Compass size={15} /> Kiểm tra trình độ
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => {
+                setQuestsOpen(false);
+                onOpenChaoAi();
+              }}
+            >
+              <PhoneCall size={15} /> Chat AI Chao
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => {
+                setQuestsOpen(false);
+                onOpenPinyin();
+              }}
+            >
+              Pinyin 4 thanh
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => {
+                setQuestsOpen(false);
+                onOpenAlbum();
+              }}
+            >
+              <Coins size={15} /> Album Thẻ Quà
+            </button>
           </div>
-          {level5Units.map(renderUnit)}
-        </>
-      )}
-
-      {/* Endless AI Lesson CTA */}
-      <div className="card" style={{ textAlign: 'center', padding: 24, background: 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%)', color: '#fff', border: '2px solid #fbbf24' }}>
-        <div style={{ fontSize: '1.18rem', fontWeight: 800, color: '#fef08a', marginBottom: 6 }}>
-          ✨ Học mãi không hết bài với Gemini AI!
         </div>
-        <p style={{ margin: '0 0 14px', fontSize: '0.9rem', color: 'rgba(255,255,255,0.88)' }}>
-          Ngoài {UNITS.length} chủ đề cố định (HSK 1 → HSK 5), {progress.settings.childName} có thể nhờ AI CHAO soạn thêm bài học mới bất kỳ chủ đề nào bé mê!
-        </p>
-        <button type="button" className="btn btn-sun" onClick={onOpenAiLesson}>
-          <Sparkles size={18} /> Tạo bài học mới ngay!
-        </button>
-      </div>
+      </dialog>
     </div>
   );
 }
