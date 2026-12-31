@@ -25,9 +25,9 @@ test('all HSK 2 and HSK 3 lessons have at least MIN_HSK23_EXERCISES exercises', 
   }
 });
 
-test('all new HSK 2-3 expansion units (u27-u30) are merged and contain varied exercise types', () => {
+test('all new HSK 2-3 expansion units (u27-u38) are merged and contain varied exercise types', () => {
   const unitIds = new Set(UNITS.map((u) => u.id));
-  for (const id of ['u27', 'u28', 'u29', 'u30']) {
+  for (const id of ['u27', 'u28', 'u29', 'u30', 'u31', 'u32', 'u33', 'u34', 'u35', 'u36', 'u37', 'u38']) {
     assert.ok(unitIds.has(id), `Missing expansion unit ${id}`);
   }
 

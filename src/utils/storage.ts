@@ -64,6 +64,19 @@ export function createInitialProgress(): UserProgress {
     ownedWearableIds: ['hat-winter-beanie'],
     equippedCostume: { hat: 'hat-winter-beanie' },
     lessonsTowardPiece: 0,
+    pityCounter: 0,
+    giftHistory: [],
+    duplicateCardCounts: {},
+    dailySpinDate: getTodayKey(),
+    dailySpinCount: 0,
+    ownedBackdropIds: ['backdrop-default'],
+    equippedBackdropId: 'backdrop-default',
+    ownedPetIds: [],
+    equippedPetId: undefined,
+    ownedFrameIds: ['frame-obsidian'],
+    equippedFrameId: 'frame-obsidian',
+    ownedTitleIds: ['title-rookie'],
+    activeTitleId: 'title-rookie',
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -123,6 +136,31 @@ export function loadProgress(): UserProgress {
       equippedCostume: parsed.equippedCostume ?? base.equippedCostume,
       lessonsTowardPiece:
         typeof parsed.lessonsTowardPiece === 'number' ? parsed.lessonsTowardPiece : 0,
+      pityCounter: typeof parsed.pityCounter === 'number' ? parsed.pityCounter : 0,
+      giftHistory: Array.isArray(parsed.giftHistory) ? parsed.giftHistory.slice(0, 40) : [],
+      duplicateCardCounts:
+        parsed.duplicateCardCounts && typeof parsed.duplicateCardCounts === 'object'
+          ? parsed.duplicateCardCounts
+          : {},
+      dailySpinDate: parsed.dailySpinDate === today ? today : today,
+      dailySpinCount: parsed.dailySpinDate === today ? (parsed.dailySpinCount ?? 0) : 0,
+      ownedBackdropIds:
+        Array.isArray(parsed.ownedBackdropIds) && parsed.ownedBackdropIds.length > 0
+          ? Array.from(new Set(['backdrop-default', ...parsed.ownedBackdropIds]))
+          : ['backdrop-default'],
+      equippedBackdropId: parsed.equippedBackdropId ?? 'backdrop-default',
+      ownedPetIds: Array.isArray(parsed.ownedPetIds) ? parsed.ownedPetIds : [],
+      equippedPetId: parsed.equippedPetId,
+      ownedFrameIds:
+        Array.isArray(parsed.ownedFrameIds) && parsed.ownedFrameIds.length > 0
+          ? Array.from(new Set(['frame-obsidian', ...parsed.ownedFrameIds]))
+          : ['frame-obsidian'],
+      equippedFrameId: parsed.equippedFrameId ?? 'frame-obsidian',
+      ownedTitleIds:
+        Array.isArray(parsed.ownedTitleIds) && parsed.ownedTitleIds.length > 0
+          ? Array.from(new Set(['title-rookie', ...parsed.ownedTitleIds]))
+          : ['title-rookie'],
+      activeTitleId: parsed.activeTitleId ?? 'title-rookie',
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
@@ -353,6 +391,26 @@ export function mergeProgress(current: UserProgress, incoming: UserProgress): Us
     ),
     equippedCostume: { ...current.equippedCostume, ...incoming.equippedCostume },
     lessonsTowardPiece: Math.max(current.lessonsTowardPiece, incoming.lessonsTowardPiece),
+    pityCounter: Math.max(current.pityCounter ?? 0, incoming.pityCounter ?? 0),
+    giftHistory: [...(current.giftHistory ?? []), ...(incoming.giftHistory ?? [])]
+      .sort((a, b) => b.at - a.at)
+      .filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx)
+      .slice(0, 40),
+    duplicateCardCounts: { ...(current.duplicateCardCounts ?? {}), ...(incoming.duplicateCardCounts ?? {}) },
+    ownedBackdropIds: Array.from(
+      new Set(['backdrop-default', ...(current.ownedBackdropIds ?? []), ...(incoming.ownedBackdropIds ?? [])])
+    ),
+    equippedBackdropId: incoming.equippedBackdropId ?? current.equippedBackdropId ?? 'backdrop-default',
+    ownedPetIds: Array.from(new Set([...(current.ownedPetIds ?? []), ...(incoming.ownedPetIds ?? [])])),
+    equippedPetId: incoming.equippedPetId ?? current.equippedPetId,
+    ownedFrameIds: Array.from(
+      new Set(['frame-obsidian', ...(current.ownedFrameIds ?? []), ...(incoming.ownedFrameIds ?? [])])
+    ),
+    equippedFrameId: incoming.equippedFrameId ?? current.equippedFrameId ?? 'frame-obsidian',
+    ownedTitleIds: Array.from(
+      new Set(['title-rookie', ...(current.ownedTitleIds ?? []), ...(incoming.ownedTitleIds ?? [])])
+    ),
+    activeTitleId: incoming.activeTitleId ?? current.activeTitleId ?? 'title-rookie',
     completedLessons: mergedLessons,
     srs: mergedSrs,
     mistakeVocabIds: Array.from(new Set([...current.mistakeVocabIds, ...incoming.mistakeVocabIds])),

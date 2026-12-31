@@ -12,6 +12,7 @@ import {
 import { AiLessonModal } from './components/AiLessonModal';
 import { ChaoChat } from './components/ChaoChat';
 import { ChestRevealModal } from './components/ChestRevealModal';
+import { CustomizableCharacter } from './components/CustomizableCharacter';
 import { DiscoverTab } from './components/DiscoverTab';
 import { Hsk3MockModal } from './components/Hsk3MockModal';
 import { LearningPath } from './components/LearningPath';
@@ -19,27 +20,35 @@ import { LessonPlayer } from './components/LessonPlayer';
 import { PasscodeGate } from './components/PasscodeGate';
 import { PinyinLab } from './components/PinyinLab';
 import { PlacementTestModal } from './components/PlacementTestModal';
-import { AVATAR_EMOJI, ProfileModal } from './components/ProfileModal';
+import { ProfileModal } from './components/ProfileModal';
 import { ReviewCenter } from './components/ReviewCenter';
 import { SeasonalRewardsHub } from './components/SeasonalRewardsHub';
 import type { RewardsHubTab } from './components/SeasonalRewardsHub';
 import { ALL_LESSONS } from './data/curriculum';
+import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
 import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
 import type { RewardCardData } from './data/rewardCards';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
 import type { LessonData, SeasonId, TabId, UserProgress, UserSettings, WearableSlot } from './types/learning';
 import { playChime } from './utils/audio';
 import {
+  checkoutGiftCart,
+  equipExtraCosmetic,
   fuseDuplicatesIntoCard,
   getDailyMilestoneTargets,
   grantSeasonalPiece,
   purchaseCardWithXp,
   purchaseWearableWithXp,
+  recycleDuplicateCard,
+  recycleDuplicatePieces,
+  spinLuckyWheel,
   toggleEquipWearable,
 } from './utils/rewardSystem';
+import type { GiftCartCheckoutResult, GiftCartItem, WheelSpinResult } from './utils/rewardSystem';
 import {
   createInitialProgress,
   decodeProgressSyncCode,
+  getTodayKey,
   loadProgress,
   mergeProgress,
   saveProgress,
@@ -530,6 +539,93 @@ export function App() {
     });
   };
 
+  const handleCheckoutGiftCart = (items: GiftCartItem[]): GiftCartCheckoutResult => {
+    const res = checkoutGiftCart(
+      progress,
+      items,
+      REWARD_CARDS.map((c) => c.id),
+      Date.now()
+    );
+    if (!res.ok) {
+      if (res.reason === 'insufficient_xp') {
+        showToast(`Bé cần thêm ${res.summary.shortfallXp} XP để đổi toàn bộ giỏ quà nhé!`);
+      }
+      return res;
+    }
+
+    setProgress(res.nextProgress);
+    if (progress.settings.soundFx) {
+      playChime('complete');
+    }
+
+    const firstCardId = res.unlockedCardIds[0];
+    const unlockedCard = firstCardId ? REWARD_CARD_MAP[firstCardId] ?? null : null;
+    if (unlockedCard) {
+      setChestState({
+        open: true,
+        card: unlockedCard,
+        bonusCoins: res.bonusCoinsGained,
+        titleVi: `Quà từ Giỏ Đổi Quà (${items.length} món)!`,
+      });
+    }
+
+    const discountText = res.summary.hasComboDiscount
+      ? ` (tiết kiệm ${res.summary.discountXp} XP combo)`
+      : '';
+    showToast(`Đổi thành công ${items.length} món quà với ${res.summary.totalXp} XP${discountText}!`);
+    return res;
+  };
+
+  const handleSpinWheel = (): WheelSpinResult => {
+    const res = spinLuckyWheel(
+      progress,
+      getTodayKey(),
+      REWARD_CARDS.map((c) => c.id),
+      Date.now()
+    );
+    if (!res.ok) {
+      if (res.reason === 'insufficient_coins') {
+        showToast('Bé chưa đủ Xu vàng để quay vòng may mắn hôm nay!');
+      } else if (res.reason === 'limit_reached') {
+        showToast('Bé đã dùng hết lượt quay hôm nay, ngày mai quay tiếp nhé!');
+      }
+      return res;
+    }
+    setProgress(res.nextProgress);
+    return res;
+  };
+
+  const handleRecyclePieces = (count: number) => {
+    const res = recycleDuplicatePieces(progress, count);
+    if (!res.ok) {
+      showToast('Chưa đủ mảnh trùng để đổi Xu vàng!');
+      return;
+    }
+    setProgress(res.nextProgress);
+    playChime('correct', progress.settings.soundFx);
+    showToast(`Đã đổi ${count} mảnh trùng lấy +${res.coinsGained} Xu vàng!`);
+  };
+
+  const handleRecycleCard = (cardId: string, count: number) => {
+    const res = recycleDuplicateCard(progress, cardId, count);
+    if (!res.ok) {
+      showToast('Thẻ này hiện không có bản trùng để đổi Xu vàng!');
+      return;
+    }
+    setProgress(res.nextProgress);
+    playChime('correct', progress.settings.soundFx);
+    showToast(`Đã đổi ${count} thẻ trùng lấy +${res.coinsGained} Xu vàng!`);
+  };
+
+  const handleEquipExtraCosmetic = (
+    kind: 'backdrop' | 'pet' | 'frame' | 'title',
+    itemId: string | undefined
+  ) => {
+    const next = equipExtraCosmetic(progress, kind, itemId);
+    setProgress(next);
+    playChime('tap', progress.settings.soundFx);
+  };
+
   const handleFlagQuizWin = () => {
     setProgress((prev) => {
       const next = touchStreak(prev, 0.4);
@@ -610,6 +706,36 @@ export function App() {
     showToast('Tuyệt vời! Bé đã đọc xong truyện (+15 XP)');
   };
 
+  const handleSaveWordToReview = (vocabId: string, hanzi: string) => {
+    handleRateCard(vocabId, 'again');
+    showToast(`Đã lưu "${hanzi}" vào danh sách Ôn tập!`);
+  };
+
+  const handleStoryQuizReward = (storyId: string, score: number, total: number) => {
+    const already = progress.readStoryIds.includes(storyId);
+    if (already) {
+      showToast(`Bé trả lời đúng ${score}/${total} câu! (Đã nhận thưởng truyện này rồi)`);
+      return;
+    }
+    const outcome = grantSeasonalPiece(
+      progress,
+      progress.settings.activeSeason,
+      undefined,
+      Date.now() + score * 17
+    );
+    const base = touchStreak(outcome.nextProgress, 2);
+    const bonusXp = 40;
+    setProgress({
+      ...base,
+      xp: base.xp + bonusXp,
+      spendableXp: base.spendableXp + bonusXp,
+      stars: base.stars + 1,
+      coins: base.coins + 25,
+      readStoryIds: [...base.readStoryIds, storyId],
+    });
+    showToast(`Xuất sắc (${score}/${total})! Nhận +${bonusXp} XP & +1 mảnh ghép lễ hội!`);
+  };
+
   const handlePlacementComplete = (level: number, score: number) => {
     setProgress((prev) => ({
       ...prev,
@@ -677,6 +803,10 @@ export function App() {
   const isRewardsOpen = rewardsHubTab !== null;
   const isPathView = !isRewardsOpen && tab === 'learn';
 
+  const activeFrameClass =
+    FRAME_MAP[progress.equippedFrameId ?? 'frame-obsidian']?.borderStyle ?? 'frame-obsidian';
+  const activeTitleObj = progress.activeTitleId ? TITLE_MAP[progress.activeTitleId] : undefined;
+
   return (
     <div className="app-shell app-shell--winter">
       {/* Unified Dark Winter Top HUD Bar */}
@@ -684,18 +814,23 @@ export function App() {
         <div className="winter-topbar-inner">
           <button
             type="button"
-            className="winter-avatar-btn"
+            className={`winter-avatar-btn ${activeFrameClass}`}
             onClick={() => setProfileOpen(true)}
-            aria-label={`Mở hồ sơ của ${progress.settings.childName} và cài đặt`}
+            title={
+              activeTitleObj
+                ? `${progress.settings.childName} · ${activeTitleObj.name}`
+                : progress.settings.childName
+            }
+            aria-label={`Mở hồ sơ của ${progress.settings.childName}${activeTitleObj ? ` — ${activeTitleObj.name}` : ''} và cài đặt`}
           >
-            <span aria-hidden="true">{AVATAR_EMOJI[progress.settings.avatar]}</span>
+            <CustomizableCharacter size={34} equipped={progress.equippedCostume} />
           </button>
 
           <button
             type="button"
             className="winter-hud-metric"
             onClick={() => setRewardsHubTab('shop')}
-            aria-label={`XP đổi quà hiện có: ${progress.spendableXp} XP — Mở Gian hàng ảo`}
+            aria-label={`XP đổi quà hiện có: ${progress.spendableXp} XP — Mở Boutique & Giỏ quà`}
           >
             <img src="/flags/cn.svg" alt="" className="winter-flag-icon" />
             <span className="winter-hud-val">{progress.spendableXp} XP</span>
@@ -743,9 +878,14 @@ export function App() {
             onUnequipAll={handleUnequipAll}
             onBuyWearableXp={handleBuyWearableXp}
             onBuyCardXp={handleBuyCardXp}
+            onCheckoutGiftCart={handleCheckoutGiftCart}
             onOpenMysteryChest={handleOpenMysteryChest}
             onBuyCardCoins={handleBuyCardCoins}
             onFlagQuizWin={handleFlagQuizWin}
+            onSpinWheel={handleSpinWheel}
+            onRecyclePieces={handleRecyclePieces}
+            onRecycleCard={handleRecycleCard}
+            onEquipExtraCosmetic={handleEquipExtraCosmetic}
             onBack={() => setRewardsHubTab(null)}
           />
         ) : (
@@ -786,11 +926,17 @@ export function App() {
               <ReviewCenter
                 progress={progress}
                 onRateCard={handleRateCard}
+                onEarnXp={handleEarnXp}
                 onStartQuickLesson={handleStartQuickLesson}
               />
             )}
             {tab === 'discover' && (
-              <DiscoverTab progress={progress} onStoryRead={handleStoryRead} />
+              <DiscoverTab
+                progress={progress}
+                onStoryRead={handleStoryRead}
+                onSaveWordToReview={handleSaveWordToReview}
+                onStoryQuizReward={handleStoryQuizReward}
+              />
             )}
           </>
         )}
@@ -813,7 +959,7 @@ export function App() {
                 title={item.label}
                 onClick={() => {
                   if (item.id === 'rewards') {
-                    setRewardsHubTab('event');
+                    setRewardsHubTab('shop');
                   } else {
                     setRewardsHubTab(null);
                     setTab(item.id);
@@ -914,10 +1060,11 @@ export function App() {
         }}
       />
 
-      {/* HSK 3 Mini Mock Exam Modal */}
+      {/* Split HSK 2 & HSK 3 Mock Exam Modal */}
       <Hsk3MockModal
         open={hsk3MockOpen}
         childName={progress.settings.childName}
+        equippedCostume={progress.equippedCostume}
         speechRate={progress.settings.speechRate}
         soundFx={progress.settings.soundFx}
         onClose={() => setHsk3MockOpen(false)}
@@ -931,7 +1078,7 @@ export function App() {
               coins: next.coins + coins,
             };
           });
-          showToast(`Hoàn thành Đề HSK 2–3! +${xp} XP & +${coins} Xu vàng!`);
+          showToast(`Hoàn thành đề thi thử HSK! +${xp} XP & +${coins} Xu vàng!`);
         }}
       />
 

@@ -1,21 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookmarkPlus,
   BookMarked,
   BookOpenText,
+  Check,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Landmark,
+  Mic,
   Play,
   Search,
   Sparkles,
   Square,
   Volume2,
+  X,
 } from 'lucide-react';
 import { UNITS } from '../data/curriculum';
 import { DAILY_PHRASES, PICTOGRAPHS, STORIES } from '../data/discoverData';
 import { EXTRA_GRAMMAR_HANDBOOK } from '../data/grammarHandbook';
 import { CULTURE_KNOWLEDGE } from '../data/knowledgeData';
-import { VOCAB_LIST } from '../data/vocab';
+import { VOCAB_LIST, VOCAB_MAP } from '../data/vocab';
 import type { StoryData, UserProgress } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { ChaoMascot } from './ChaoMascot';
@@ -24,6 +30,8 @@ import { ToneText } from './ToneText';
 interface DiscoverTabProps {
   progress: UserProgress;
   onStoryRead: (storyId: string) => void;
+  onSaveWordToReview?: (vocabId: string, hanzi: string) => void;
+  onStoryQuizReward?: (storyId: string, score: number, total: number) => void;
 }
 
 type DiscoverSubTab =
@@ -34,6 +42,24 @@ type DiscoverSubTab =
   | 'pictographs'
   | 'phrases';
 
+interface LookupWord {
+  hanzi: string;
+  pinyin: string;
+  meaning: string;
+  vocabId?: string;
+}
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
 function stripDiacritics(str: string): string {
   return str
     .normalize('NFD')
@@ -43,17 +69,73 @@ function stripDiacritics(str: string): string {
     .toLowerCase();
 }
 
-export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
-  const [subTab, setSubTab] = useState<DiscoverSubTab>('grammar');
+/**
+ * Splits a Chinese sentence into clickable tokens using story vocab hints
+ * sorted longest-first so multi-character HSK 2-3 words stay intact.
+ */
+function tokenizeSentence(
+  sentence: string,
+  hints: LookupWord[]
+): ({ text: string; word?: LookupWord })[] {
+  if (hints.length === 0) return [{ text: sentence }];
+  const sorted = [...hints].sort((a, b) => b.hanzi.length - a.hanzi.length);
+  const result: { text: string; word?: LookupWord }[] = [];
+  let i = 0;
+  let plain = '';
+
+  while (i < sentence.length) {
+    let matched: LookupWord | undefined;
+    for (const h of sorted) {
+      if (sentence.startsWith(h.hanzi, i)) {
+        matched = h;
+        break;
+      }
+    }
+    if (matched) {
+      if (plain) {
+        result.push({ text: plain });
+        plain = '';
+      }
+      result.push({ text: matched.hanzi, word: matched });
+      i += matched.hanzi.length;
+    } else {
+      plain += sentence[i];
+      i += 1;
+    }
+  }
+  if (plain) result.push({ text: plain });
+  return result;
+}
+
+export function DiscoverTab({
+  progress,
+  onStoryRead,
+  onSaveWordToReview,
+  onStoryQuizReward,
+}: DiscoverTabProps) {
+  const [subTab, setSubTab] = useState<DiscoverSubTab>('stories');
+  const [storyLevelFilter, setStoryLevelFilter] = useState<'all' | 2 | 3>('all');
   const [activeStory, setActiveStory] = useState<StoryData | null>(null);
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
+  const [showPinyin, setShowPinyin] = useState(true);
+  const [slowMode, setSlowMode] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<LookupWord | null>(null);
+  const [savedWordIds, setSavedWordIds] = useState<Record<string, boolean>>({});
+  const [recordingIdx, setRecordingIdx] = useState<number | null>(null);
+  const [shadowFeedback, setShadowFeedback] = useState<{ idx: number; ok: boolean; text: string } | null>(null);
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [grammarLevel, setGrammarLevel] = useState<'all' | 1 | 2 | 3 | 4>('all');
   const [grammarQuery, setGrammarQuery] = useState('');
   const [wordQuery, setWordQuery] = useState('');
   const [wordStatus, setWordStatus] = useState<'all' | 'learned' | 'new'>('all');
+  const recRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
-    return () => stopSpeaking();
+    return () => {
+      stopSpeaking();
+      recRef.current?.stop();
+    };
   }, []);
 
   const allGrammar = useMemo(() => {
@@ -116,6 +198,33 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
     });
   }, [wordQuery, wordStatus, progress.srs]);
 
+  const filteredStories = useMemo(() => {
+    if (storyLevelFilter === 'all') return STORIES;
+    return STORIES.filter((s) => s.level === storyLevelFilter);
+  }, [storyLevelFilter]);
+
+  const activeWordHints = useMemo<LookupWord[]>(() => {
+    if (!activeStory) return [];
+    const merged: LookupWord[] = [...(activeStory.vocabHints ?? [])];
+    const seen = new Set(merged.map((w) => w.hanzi));
+    for (const v of VOCAB_LIST) {
+      if (v.hanzi.length >= 2 && !seen.has(v.hanzi)) {
+        if (activeStory.lines.some((line) => line.hanzi.includes(v.hanzi))) {
+          merged.push({
+            hanzi: v.hanzi,
+            pinyin: v.pinyin,
+            meaning: v.meaning,
+            vocabId: v.id,
+          });
+          seen.add(v.hanzi);
+        }
+      }
+    }
+    return merged;
+  }, [activeStory]);
+
+  const playRate = slowMode ? Math.max(0.65, progress.settings.speechRate - 0.2) : progress.settings.speechRate;
+
   const playStoryKaraoke = (story: StoryData) => {
     stopSpeaking();
     let i = 0;
@@ -131,30 +240,152 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
       setPlayingIdx(i);
       const line = story.lines[i];
       i += 1;
-      speakChinese(line.hanzi, progress.settings.speechRate, () => {
+      speakChinese(line.hanzi, playRate, () => {
         window.setTimeout(next, 350);
       });
     };
     next();
   };
 
+  const openStory = (story: StoryData) => {
+    stopSpeaking();
+    setPlayingIdx(null);
+    setSelectedWord(null);
+    setShadowFeedback(null);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setActiveStory(story);
+  };
+
+  const handleShadowRecord = (idx: number, targetHanzi: string) => {
+    stopSpeaking();
+    if (recordingIdx === idx) {
+      recRef.current?.stop();
+      setRecordingIdx(null);
+      return;
+    }
+
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      speakChinese(targetHanzi, playRate);
+      setShadowFeedback({
+        idx,
+        ok: true,
+        text: 'Trình duyệt chưa hỗ trợ thu âm — bé nghe lại và đọc to theo mẫu nhé!',
+      });
+      return;
+    }
+
+    try {
+      const rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      recRef.current = rec;
+      setRecordingIdx(idx);
+      setShadowFeedback(null);
+
+      rec.onresult = (event) => {
+        const spoken = event.results?.[0]?.[0]?.transcript ?? '';
+        const cleanTarget = targetHanzi.replace(/[。！？，,.!?\s]/g, '');
+        const cleanSpoken = spoken.replace(/[。！？，,.!?\s]/g, '');
+        let matched = 0;
+        for (const ch of cleanTarget) {
+          if (cleanSpoken.includes(ch)) matched += 1;
+        }
+        const ratio = cleanTarget.length > 0 ? matched / cleanTarget.length : 0;
+        const ok = ratio >= 0.45;
+        playChime(ok ? 'correct' : 'wrong', progress.settings.soundFx);
+        setShadowFeedback({
+          idx,
+          ok,
+          text: ok
+            ? `Đọc rất tốt! Bé nói: "${spoken}"`
+            : `Bé thử nghe chậm và đọc lại nhé! Máy nghe: "${spoken}"`,
+        });
+      };
+
+      rec.onerror = () => {
+        setRecordingIdx(null);
+        setShadowFeedback({
+          idx,
+          ok: false,
+          text: 'Chưa nghe rõ giọng bé — bé bấm thử lại hoặc nghe chậm nhé.',
+        });
+      };
+
+      rec.onend = () => {
+        setRecordingIdx(null);
+      };
+
+      rec.start();
+    } catch {
+      setRecordingIdx(null);
+    }
+  };
+
+  const handleSaveWord = (word: LookupWord) => {
+    const resolvedId =
+      word.vocabId && VOCAB_MAP[word.vocabId]
+        ? word.vocabId
+        : VOCAB_LIST.find((v) => v.hanzi === word.hanzi)?.id;
+    if (resolvedId) {
+      onSaveWordToReview?.(resolvedId, word.hanzi);
+      setSavedWordIds((prev) => ({ ...prev, [word.hanzi]: true }));
+      playChime('correct', progress.settings.soundFx);
+    } else {
+      setSavedWordIds((prev) => ({ ...prev, [word.hanzi]: true }));
+    }
+  };
+
   if (activeStory) {
     const isRead = progress.readStoryIds.includes(activeStory.id);
+    const quiz = activeStory.quiz ?? [];
+    const allAnswered = quiz.length > 0 && quiz.every((_, idx) => quizAnswers[idx] !== undefined);
+    const quizScore = quiz.reduce(
+      (sum, item, idx) => sum + (quizAnswers[idx] === item.correctIndex ? 1 : 0),
+      0
+    );
+
     return (
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div className="story-reader-shell">
+        <div className="story-reader-topbar">
           <button
             type="button"
             className="btn btn-soft btn-sm"
             onClick={() => {
               stopSpeaking();
+              recRef.current?.stop();
               setPlayingIdx(null);
+              setRecordingIdx(null);
               setActiveStory(null);
             }}
           >
-            <ArrowLeft size={16} /> Về Kho Tri Thức
+            <ArrowLeft size={16} /> Về Kho Truyện
           </button>
-          <div style={{ display: 'flex', gap: 8 }}>
+
+          <div className="story-reader-controls">
+            <button
+              type="button"
+              className="story-ctrl-btn"
+              aria-pressed={showPinyin}
+              onClick={() => setShowPinyin((v) => !v)}
+            >
+              {showPinyin ? <Eye size={14} /> : <EyeOff size={14} />}
+              {showPinyin ? 'Ẩn Pinyin' : 'Hiện Pinyin'}
+            </button>
+            <button
+              type="button"
+              className="story-ctrl-btn"
+              aria-pressed={slowMode}
+              onClick={() => setSlowMode((v) => !v)}
+            >
+              {slowMode ? 'Chậm 0.7x' : 'Chuẩn 1x'}
+            </button>
             {playingIdx !== null ? (
               <button
                 type="button"
@@ -164,7 +395,7 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
                   setPlayingIdx(null);
                 }}
               >
-                <Square size={15} fill="currentColor" /> Dừng đọc
+                <Square size={14} fill="currentColor" /> Dừng
               </button>
             ) : (
               <button
@@ -172,55 +403,216 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
                 className="btn btn-primary btn-sm"
                 onClick={() => playStoryKaraoke(activeStory)}
               >
-                <Play size={15} fill="currentColor" /> Đọc toàn bộ truyện
+                <Play size={14} fill="currentColor" /> Đọc toàn bộ
               </button>
             )}
           </div>
         </div>
 
-        <div className="card" style={{ padding: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-            <span style={{ fontSize: '2.4rem' }}>{activeStory.emoji}</span>
+        <div className="card story-reader-card">
+          <div className="story-reader-head">
+            <span className="story-reader-emoji">{activeStory.emoji}</span>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>
-                {activeStory.title}
-              </h2>
-              <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                Chạm từng câu để nghe & đọc theo kiểu Karaoke!
-              </span>
+              <div className="story-reader-kicker">{activeStory.levelLabel}</div>
+              <h2 className="story-reader-title">{activeStory.title}</h2>
+              <p className="story-reader-sub">
+                Chạm vào từ gạch chân vàng để xem nghĩa &amp; lưu vào Ôn tập · Bấm micro để đọc theo giọng mẫu!
+              </p>
             </div>
           </div>
 
+          {selectedWord && (
+            <div className="story-lookup-card" role="region" aria-label={`Tra từ ${selectedWord.hanzi}`}>
+              <div className="story-lookup-main">
+                <div>
+                  <div className="story-lookup-hanzi hanzi">{selectedWord.hanzi}</div>
+                  <div className="story-lookup-pinyin">
+                    <ToneText text={selectedWord.pinyin} />
+                  </div>
+                  <div className="story-lookup-meaning">{selectedWord.meaning}</div>
+                </div>
+                <div className="story-lookup-actions">
+                  <button
+                    type="button"
+                    className="story-ctrl-btn"
+                    onClick={() => speakChinese(selectedWord.hanzi, playRate)}
+                  >
+                    <Volume2 size={14} /> Nghe
+                  </button>
+                  <button
+                    type="button"
+                    className={`story-save-btn ${savedWordIds[selectedWord.hanzi] ? 'is-saved' : ''}`}
+                    onClick={() => handleSaveWord(selectedWord)}
+                  >
+                    {savedWordIds[selectedWord.hanzi] ? (
+                      <>
+                        <Check size={14} /> Đã lưu
+                      </>
+                    ) : (
+                      <>
+                        <BookmarkPlus size={14} /> Lưu Ôn tập
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="story-lookup-close"
+                    aria-label="Đóng thẻ tra từ"
+                    onClick={() => setSelectedWord(null)}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="dialogue-list">
-            {activeStory.lines.map((line, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setPlayingIdx(i);
-                  speakChinese(line.hanzi, progress.settings.speechRate, () => setPlayingIdx(null));
-                }}
-                className={`dialogue-bubble ${playingIdx === i ? 'dialogue-bubble--active' : ''}`}
-                style={{ width: '100%' }}
-              >
-                <div className="dialogue-speaker">
-                  <span>{line.speaker}</span>
-                  <Volume2 size={16} color="var(--brand)" />
+            {activeStory.lines.map((line, i) => {
+              const tokens = tokenizeSentence(line.hanzi, activeWordHints);
+              const fb = shadowFeedback?.idx === i ? shadowFeedback : null;
+              return (
+                <div
+                  key={i}
+                  className={`dialogue-bubble story-line-card ${playingIdx === i ? 'dialogue-bubble--active' : ''}`}
+                >
+                  <div className="dialogue-speaker">
+                    <span>{line.speaker}</span>
+                    <div className="story-line-actions">
+                      <button
+                        type="button"
+                        className="story-mini-btn"
+                        aria-label={`Nghe câu ${i + 1}`}
+                        onClick={() => {
+                          setPlayingIdx(i);
+                          speakChinese(line.hanzi, playRate, () => setPlayingIdx(null));
+                        }}
+                      >
+                        <Volume2 size={14} /> Nghe mẫu
+                      </button>
+                      <button
+                        type="button"
+                        className={`story-mini-btn ${recordingIdx === i ? 'is-recording' : ''}`}
+                        aria-label={`Đọc theo câu ${i + 1}`}
+                        onClick={() => handleShadowRecord(i, line.hanzi)}
+                      >
+                        <Mic size={14} /> {recordingIdx === i ? 'Đang nghe…' : 'Đọc theo'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="dialogue-hanzi hanzi story-tokenized-line">
+                    {tokens.map((tok, tIdx) =>
+                      tok.word ? (
+                        <button
+                          key={tIdx}
+                          type="button"
+                          className={`story-word-chip ${selectedWord?.hanzi === tok.word.hanzi ? 'is-active' : ''}`}
+                          onClick={() => {
+                            setSelectedWord(tok.word!);
+                            speakChinese(tok.word!.hanzi, playRate);
+                          }}
+                        >
+                          {tok.text}
+                        </button>
+                      ) : (
+                        <span key={tIdx}>{tok.text}</span>
+                      )
+                    )}
+                  </div>
+                  {showPinyin && (
+                    <div className="dialogue-pinyin">
+                      <ToneText text={line.pinyin} />
+                    </div>
+                  )}
+                  <div className="dialogue-vi">{line.meaning}</div>
+                  {fb && (
+                    <div className={`story-shadow-fb ${fb.ok ? 'is-ok' : 'is-retry'}`}>
+                      {fb.text}
+                    </div>
+                  )}
                 </div>
-                <div className="dialogue-hanzi hanzi">{line.hanzi}</div>
-                <div className="dialogue-pinyin">
-                  <ToneText text={line.pinyin} />
-                </div>
-                <div className="dialogue-vi">{line.meaning}</div>
-              </button>
-            ))}
+              );
+            })}
           </div>
 
           <div className="vocab-tip-box" style={{ marginTop: 18 }}>
-            🌟 Bài học nhỏ: {activeStory.moralVi}
+            Bài học nhỏ: {activeStory.moralVi}
           </div>
 
-          {!isRead && (
+          {quiz.length > 0 && (
+            <section className="story-quiz-section" aria-label="Câu hỏi đọc hiểu cuối truyện">
+              <div className="story-quiz-head">
+                <div>
+                  <div className="story-reader-kicker">THỬ THÁCH ĐỌC HIỂU</div>
+                  <h3 className="story-quiz-title">Trả lời {quiz.length} câu hỏi nhận +40 XP &amp; +1 mảnh ghép!</h3>
+                </div>
+              </div>
+
+              <div className="story-quiz-list">
+                {quiz.map((item, qIdx) => {
+                  const chosen = quizAnswers[qIdx];
+                  return (
+                    <div key={qIdx} className="story-quiz-item">
+                      <div className="story-quiz-q">
+                        Câu {qIdx + 1}: {item.promptVi}
+                      </div>
+                      <div className="story-quiz-opts">
+                        {item.options.map((opt, oIdx) => {
+                          const isSelected = chosen === oIdx;
+                          const isRight = quizSubmitted && oIdx === item.correctIndex;
+                          const isWrong = quizSubmitted && isSelected && oIdx !== item.correctIndex;
+                          return (
+                            <button
+                              key={oIdx}
+                              type="button"
+                              disabled={quizSubmitted}
+                              className={`story-quiz-opt ${isSelected ? 'is-selected' : ''} ${isRight ? 'is-right' : ''} ${isWrong ? 'is-wrong' : ''}`}
+                              onClick={() =>
+                                setQuizAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
+                              }
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {quizSubmitted && (
+                        <div className="story-quiz-explain">{item.explainVi}</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="story-quiz-foot">
+                {!quizSubmitted ? (
+                  <button
+                    type="button"
+                    className="lux-gold-cta"
+                    disabled={!allAnswered}
+                    onClick={() => {
+                      setQuizSubmitted(true);
+                      playChime('complete', progress.settings.soundFx);
+                      if (onStoryQuizReward) {
+                        onStoryQuizReward(activeStory.id, quizScore, quiz.length);
+                      } else if (!isRead) {
+                        onStoryRead(activeStory.id);
+                      }
+                    }}
+                  >
+                    <Sparkles size={16} /> Chấm điểm &amp; nhận thưởng (+40 XP · +1 mảnh ghép)
+                  </button>
+                ) : (
+                  <div className="story-quiz-result">
+                    Bé trả lời đúng <strong>{quizScore}/{quiz.length}</strong> câu!{' '}
+                    {quizScore === quiz.length ? 'Xuất sắc quá!' : 'Bé xem lại giải thích phía trên nhé!'}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {quiz.length === 0 && !isRead && (
             <div style={{ textAlign: 'center', marginTop: 16 }}>
               <button
                 type="button"
@@ -245,7 +637,7 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
         <div>
           <h1>Kho Tri Thức Tiếng Trung</h1>
           <p>
-            Sổ tay Ngữ pháp ({allGrammar.length} mẫu), Từ điển ({VOCAB_LIST.length} từ), Văn hóa &amp; Thành ngữ, Truyện đọc và Chữ tượng hình!
+            Kho truyện ngắn HSK 2–3 ({STORIES.length} truyện), Ngữ pháp ({allGrammar.length} mẫu), Từ điển ({VOCAB_LIST.length} từ) và Văn hóa!
           </p>
         </div>
         <ChaoMascot size={62} mood="happy" />
@@ -521,37 +913,59 @@ export function DiscoverTab({ progress, onStoryRead }: DiscoverTabProps) {
 
       {/* 4. STORIES */}
       {subTab === 'stories' && (
-        <div role="tabpanel" className="scenario-grid">
-          {STORIES.map((story) => {
-            const read = progress.readStoryIds.includes(story.id);
-            return (
+        <div role="tabpanel">
+          <div className="story-filter-bar" role="group" aria-label="Lọc cấp độ truyện ngắn">
+            {([
+              ['all', `Tất cả (${STORIES.length})`],
+              [2, `HSK 2 (${STORIES.filter((s) => s.level === 2).length})`],
+              [3, `HSK 3 (${STORIES.filter((s) => s.level === 3).length})`],
+            ] as const).map(([val, label]) => (
               <button
-                key={story.id}
+                key={String(val)}
                 type="button"
-                className="scenario-card"
-                style={{ borderTop: `5px solid ${story.color}` }}
-                onClick={() => setActiveStory(story)}
+                className="boutique-tier-btn"
+                aria-pressed={storyLevelFilter === val}
+                onClick={() => setStoryLevelFilter(val)}
               >
-                <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '2.3rem' }}>{story.emoji}</span>
-                  {read ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.76rem', fontWeight: 800, color: 'var(--jade-dark)', background: 'var(--jade-soft)', padding: '4px 9px', borderRadius: 999 }}>
-                      <CheckCircle2 size={14} /> Đã đọc
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: story.color }}>
-                      {story.levelLabel}
-                    </span>
-                  )}
-                </div>
-                <strong style={{ fontSize: '1.08rem' }}>{story.title}</strong>
-                <span style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>{story.subtitle}</span>
-                <span style={{ marginTop: 'auto', fontSize: '0.82rem', fontWeight: 800, color: story.color }}>
-                  Nghe & đọc ngay ›
-                </span>
+                {label}
               </button>
-            );
-          })}
+            ))}
+          </div>
+
+          <div className="scenario-grid">
+            {filteredStories.map((story) => {
+              const read = progress.readStoryIds.includes(story.id);
+              return (
+                <button
+                  key={story.id}
+                  type="button"
+                  className="scenario-card"
+                  style={{ borderTop: `5px solid ${story.color}` }}
+                  onClick={() => openStory(story)}
+                >
+                  <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '2.3rem' }}>{story.emoji}</span>
+                    {read ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.76rem', fontWeight: 800, color: 'var(--jade-dark)', background: 'var(--jade-soft)', padding: '4px 9px', borderRadius: 999 }}>
+                        <CheckCircle2 size={14} /> Đã đọc
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: story.color }}>
+                        {story.levelLabel}
+                      </span>
+                    )}
+                  </div>
+                  <strong style={{ fontSize: '1.08rem' }}>{story.title}</strong>
+                  <span style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>{story.subtitle}</span>
+                  <span style={{ marginTop: 'auto', fontSize: '0.8rem', fontWeight: 700, color: story.color }}>
+                    {story.quiz && story.quiz.length > 0
+                      ? 'Chạm tra từ · Đọc mẫu · +40 XP & 1 mảnh ›'
+                      : 'Nghe & đọc ngay ›'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

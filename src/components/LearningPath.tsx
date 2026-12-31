@@ -44,12 +44,12 @@ interface LearningPathProps {
 type LevelFilter = 'hsk23' | 1 | 2 | 3 | 4 | 5 | 'all';
 
 const DUO_UNIT_PALETTE = [
-  { bg: '#FF85B3', border: '#D95F92', soft: 'rgba(255, 133, 179, 0.16)' }, // Signature Pink (matches reference)
-  { bg: '#58CC02', border: '#46A302', soft: 'rgba(88, 204, 2, 0.16)' },     // Duolingo Green
-  { bg: '#1CB0F6', border: '#148CC6', soft: 'rgba(28, 176, 246, 0.16)' },   // Sky Cyan
-  { bg: '#CE82FF', border: '#A560D4', soft: 'rgba(206, 130, 255, 0.16)' },  // Soft Violet
-  { bg: '#FF9600', border: '#CC7800', soft: 'rgba(255, 150, 0, 0.16)' },    // Warm Orange
-  { bg: '#FF6B6B', border: '#D94B4B', soft: 'rgba(255, 107, 107, 0.16)' },  // Coral
+  { bg: 'linear-gradient(135deg, #C85086 0%, #9E3368 100%)', border: '#75224B', soft: 'rgba(200, 80, 134, 0.18)' }, // Royal Rose
+  { bg: 'linear-gradient(135deg, #1E9E6E 0%, #147652 100%)', border: '#0D5238', soft: 'rgba(30, 158, 110, 0.18)' }, // Imperial Jade
+  { bg: 'linear-gradient(135deg, #1F87C8 0%, #145F94 100%)', border: '#0E436A', soft: 'rgba(31, 135, 200, 0.18)' }, // Celestial Sapphire
+  { bg: 'linear-gradient(135deg, #8B57C7 0%, #64399B 100%)', border: '#462671', soft: 'rgba(139, 87, 199, 0.18)' }, // Velvet Amethyst
+  { bg: 'linear-gradient(135deg, #C98A2B 0%, #9A6418 100%)', border: '#70470E', soft: 'rgba(201, 138, 43, 0.18)' }, // Brushed Gold
+  { bg: 'linear-gradient(135deg, #C94D4D 0%, #973131 100%)', border: '#6E2020', soft: 'rgba(201, 77, 77, 0.18)' }, // Lacquer Crimson
 ];
 
 // Deterministic snowflake dots & crystalline stars across the winter background
@@ -295,14 +295,14 @@ export function LearningPath({
               className="winter-mini-action winter-mini-action--sky"
               onClick={onOpenShop}
             >
-              <Store size={14} /> Gian hàng XP ({progress.spendableXp})
+              <Store size={14} /> Boutique &amp; Giỏ quà ({progress.spendableXp} XP)
             </button>
             <button
               type="button"
               className="winter-mini-action"
               onClick={() => setQuestsOpen(true)}
             >
-              <Flame size={14} color="#FF9600" /> Nhiệm vụ
+              <Flame size={14} color="#E8C468" /> Nhiệm vụ
             </button>
             <button
               type="button"
@@ -313,6 +313,40 @@ export function LearningPath({
             </button>
           </div>
         </div>
+
+        {/* Luxury Editorial Course Overview Strip */}
+        <section className="lux-path-summary" aria-label="Tổng quan lộ trình học">
+          <div className="lux-path-summary-left">
+            <div className="lux-path-char-frame">
+              <CustomizableCharacter size={56} equipped={progress.equippedCostume} />
+            </div>
+            <div>
+              <div className="lux-path-kicker">
+                {levelFilter === 'hsk23'
+                  ? 'CHƯƠNG TRÌNH TRỌNG TÂM · HSK 2–3'
+                  : levelFilter === 'all'
+                    ? 'TOÀN BỘ LỘ TRÌNH · HSK 1–5'
+                    : `LỘ TRÌNH CHUYÊN SÂU · HSK ${levelFilter}`}
+              </div>
+              <h1 className="lux-path-heading">
+                {filteredUnits.length} cửa · {visibleLessons.length} bài học · {totalExercisesInView} bài tập
+              </h1>
+              <div className="lux-path-sub">
+                Nghe hiểu · Ghép câu · Luyện nói · Tập viết chữ Hán · Tặng +5 XP mỗi câu đúng
+              </div>
+            </div>
+          </div>
+
+          <div className="lux-path-summary-actions">
+            <button
+              type="button"
+              className="lux-gold-cta"
+              onClick={() => onStartLesson(activeLesson)}
+            >
+              <Play size={15} fill="currentColor" /> Học bài tiếp theo
+            </button>
+          </div>
+        </section>
 
         {/* Unit Sections on Winding S-Curve */}
         {filteredUnits.map((unit, unitIdx) => {

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from '../data/seasonalOutfits';
 import {
+  calculateGiftCartSummary,
+  checkoutGiftCart,
   fuseDuplicatesIntoCard,
   getDailyMilestoneTargets,
   getSeasonProgress,
@@ -10,6 +12,7 @@ import {
   purchaseWearableWithXp,
   toggleEquipWearable,
 } from './rewardSystem';
+import type { GiftCartItem } from './rewardSystem';
 import { createInitialProgress } from './storage';
 
 test('getDailyMilestoneTargets computes Duolingo 3-tile daily cadence from lessonsPerPiece', () => {
@@ -102,4 +105,139 @@ test('toggleEquipWearable equips and unequips clothing slots cleanly on base cha
 
   const unequipped = toggleEquipWearable(equipped, 'hat', 'hat-winter-beanie');
   assert.equal(unequipped.hat, undefined);
+});
+
+test('calculateGiftCartSummary applies 10% combo discount for 2+ gifts and checks affordability', () => {
+  const single: GiftCartItem[] = [
+    { cartKey: 'w-1', kind: 'wearable', refId: 'hat-summer-straw', name: 'Mũ Cói', subtitle: '草帽', xpCost: 45 },
+  ];
+  const s1 = calculateGiftCartSummary(single, 120);
+  assert.equal(s1.hasComboDiscount, false);
+  assert.equal(s1.discountXp, 0);
+  assert.equal(s1.totalXp, 45);
+  assert.equal(s1.canAfford, true);
+
+  const combo: GiftCartItem[] = [
+    ...single,
+    { cartKey: 'box-jade-1', kind: 'mystery-box', refId: 'box-jade', name: 'Hộp Ngọc Bích', subtitle: '翡翠礼盒', xpCost: 75 },
+  ];
+  const s2 = calculateGiftCartSummary(combo, 120);
+  assert.equal(s2.subtotalXp, 120);
+  assert.equal(s2.hasComboDiscount, true);
+  assert.equal(s2.discountXp, 12);
+  assert.equal(s2.totalXp, 108);
+  assert.equal(s2.canAfford, true);
+  assert.equal(s2.remainingXp, 12);
+});
+
+test('checkoutGiftCart unlocks outfits, mystery boxes, bonus coins, and cards atomically', () => {
+  const state = { ...createInitialProgress(), spendableXp: 200 };
+  const cart: GiftCartItem[] = [
+    { cartKey: 'w-crown', kind: 'wearable', refId: 'hat-special-crown', name: 'Vương Miện', subtitle: '学霸皇冠', xpCost: 110 },
+    { cartKey: 'box-jade', kind: 'mystery-box', refId: 'box-jade', name: 'Hộp Ngọc Bích', subtitle: '翡翠礼盒', xpCost: 75 },
+  ];
+  // Subtotal = 185, 10% discount = 18 -> Total = 167 XP
+  const res = checkoutGiftCart(state, cart, ['card-dragon', 'card-monkey'], 2);
+  assert.equal(res.ok, true);
+  assert.equal(res.summary.totalXp, 167);
+  assert.equal(res.nextProgress.spendableXp, 33);
+  assert.ok(res.nextProgress.ownedWearableIds.includes('hat-special-crown'));
+  assert.equal(res.nextProgress.equippedCostume.hat, 'hat-special-crown');
+  assert.equal(res.bonusCoinsGained, 25);
+  assert.equal(res.nextProgress.coins, state.coins + 25);
+  assert.equal(res.unlockedCardIds.length, 1);
+
+  // Insufficient XP blocks checkout without mutating state
+  const lowXpRes = checkoutGiftCart({ ...state, spendableXp: 50 }, cart, ['card-dragon'], 2);
+  assert.equal(lowXpRes.ok, false);
+  assert.equal(lowXpRes.reason, 'insufficient_xp');
+});
+
+test('SSR pity triggers on 5th non-SSR pull and resets counter to 0', async () => {
+  const { PITY_SSR_THRESHOLD } = await import('../data/boutiqueExtras');
+  let state = { ...createInitialProgress(), spendableXp: 500, pityCounter: PITY_SSR_THRESHOLD - 1 };
+  const cart: GiftCartItem[] = [
+    { cartKey: 'box-lacquer', kind: 'mystery-box', refId: 'box-lacquer-silk', name: 'Hộp Son Mộc', subtitle: '朱漆锦盒', xpCost: 55 },
+  ];
+  const res = checkoutGiftCart(state, cart, ['card-dragon', 'card-monkey'], 1);
+  assert.equal(res.ok, true);
+  assert.equal(res.nextProgress.pityCounter, 0);
+  assert.ok((res.nextProgress.giftHistory ?? []).length > 0);
+  const hasSsrDrop = res.revealedDrops?.some((d) => d.rarity === 'SSR') || res.triggeredSsrPity;
+  assert.equal(Boolean(hasSsrDrop), true);
+});
+
+test('recycleDuplicatePieces and recycleDuplicateCard convert extras cleanly into Xu', async () => {
+  const { recycleDuplicateCard, recycleDuplicatePieces } = await import('./rewardSystem');
+  const start = {
+    ...createInitialProgress(),
+    coins: 50,
+    duplicatePieceCount: 3,
+    duplicateCardCounts: { 'card-dragon': 2 },
+  };
+  const pRes = recycleDuplicatePieces(start, 2);
+  assert.equal(pRes.ok, true);
+  assert.equal(pRes.coinsGained, 30);
+  assert.equal(pRes.nextProgress.duplicatePieceCount, 1);
+  assert.equal(pRes.nextProgress.coins, 80);
+
+  const cRes = recycleDuplicateCard(pRes.nextProgress, 'card-dragon', 1);
+  assert.equal(cRes.ok, true);
+  assert.ok(cRes.coinsGained >= 20);
+  assert.equal(cRes.nextProgress.duplicateCardCounts?.['card-dragon'], 1);
+  assert.equal(cRes.nextProgress.coins, 80 + cRes.coinsGained);
+});
+
+test('getDailyDeals returns 3 deterministic discounted items per date key', async () => {
+  const { getDailyDeals } = await import('./rewardSystem');
+  const a1 = getDailyDeals('2026-12-31');
+  const a2 = getDailyDeals('2026-12-31');
+  assert.equal(a1.length, 3);
+  assert.deepEqual(a1, a2);
+  a1.forEach((d) => {
+    assert.ok(d.discountedXp < d.originalXp);
+    assert.ok(d.discountPct >= 20);
+  });
+});
+
+test('spinLuckyWheel charges 20 Xu first daily spin, 40 Xu after, and logs history', async () => {
+  const { getDailySpinStatus, spinLuckyWheel } = await import('./rewardSystem');
+  const start = { ...createInitialProgress(), coins: 100 };
+  const s0 = getDailySpinStatus(start, '2026-12-31');
+  assert.equal(s0.nextCost, 20);
+  assert.equal(s0.isDiscountedFirst, true);
+
+  const spin1 = spinLuckyWheel(start, '2026-12-31', ['card-dragon'], 7);
+  assert.equal(spin1.ok, true);
+  assert.equal(spin1.costCoins, 20);
+  assert.equal(spin1.nextProgress.dailySpinCount, 1);
+  assert.ok((spin1.nextProgress.giftHistory ?? []).length === 1);
+
+  const s1 = getDailySpinStatus(spin1.nextProgress, '2026-12-31');
+  assert.equal(s1.nextCost, 40);
+  assert.equal(s1.isDiscountedFirst, false);
+});
+
+test('purchaseExtraCosmetic unlocks and equips new 3D backdrops, pets, frames, and titles', async () => {
+  const { purchaseExtraCosmetic } = await import('./rewardSystem');
+  let state = { ...createInitialProgress(), spendableXp: 800 };
+
+  const bRes = purchaseExtraCosmetic(state, 'backdrop', 'backdrop-bamboo-moon');
+  assert.equal(bRes.ok, true);
+  assert.equal(bRes.nextProgress.equippedBackdropId, 'backdrop-bamboo-moon');
+  state = bRes.nextProgress;
+
+  const pRes = purchaseExtraCosmetic(state, 'pet', 'pet-jade-dragon');
+  assert.equal(pRes.ok, true);
+  assert.equal(pRes.nextProgress.equippedPetId, 'pet-jade-dragon');
+  state = pRes.nextProgress;
+
+  const fRes = purchaseExtraCosmetic(state, 'frame', 'frame-dragon-gold');
+  assert.equal(fRes.ok, true);
+  assert.equal(fRes.nextProgress.equippedFrameId, 'frame-dragon-gold');
+  state = fRes.nextProgress;
+
+  const tRes = purchaseExtraCosmetic(state, 'title', 'title-hsk3');
+  assert.equal(tRes.ok, true);
+  assert.equal(tRes.nextProgress.activeTitleId, 'title-hsk3');
 });

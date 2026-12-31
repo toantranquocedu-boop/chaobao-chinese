@@ -6,6 +6,8 @@ import {
   U8_EXTRA_LESSONS,
 } from './hsk2Boost';
 import { HSK23_NEW_UNITS } from './hsk23Expansion';
+import { HSK23_MASTER_UNITS } from './hsk23MasterPack';
+import { HSK23_STANDARD_UNITS } from './hsk23StandardPack';
 import {
   HSK3_EXTRA_UNITS,
   U10_EXTRA_LESSONS,
@@ -902,6 +904,8 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK2_EXTRA_UNITS,
   ...HSK3_EXTRA_UNITS,
   ...HSK23_NEW_UNITS,
+  ...HSK23_MASTER_UNITS,
+  ...HSK23_STANDARD_UNITS,
   ...HSK45_UNITS,
 ];
 

@@ -495,3 +495,57 @@ export function playChime(
     playTone(1046.5, 0.34, 0.38, 0.1, 'triangle');
   }
 }
+
+export function playWheelTick(enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(680, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.03);
+  gain.gain.setValueAtTime(0.035, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.04);
+}
+
+export function playUnboxingChime(rarity: 'R' | 'SR' | 'SSR', enabled = true): void {
+  if (!enabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const tone = (freq: number, start: number, dur: number, vol: number, type: OscillatorType = 'triangle') => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now + start);
+    gain.gain.setValueAtTime(0.001, now + start);
+    gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + start);
+    osc.stop(now + start + dur + 0.03);
+  };
+
+  if (rarity === 'SSR') {
+    tone(523.25, 0, 0.18, 0.09);
+    tone(659.25, 0.09, 0.18, 0.09);
+    tone(783.99, 0.18, 0.2, 0.1);
+    tone(1046.5, 0.28, 0.26, 0.11);
+    tone(1318.5, 0.39, 0.45, 0.11, 'sine');
+    tone(1567.98, 0.48, 0.52, 0.08, 'sine');
+  } else if (rarity === 'SR') {
+    tone(493.88, 0, 0.16, 0.08);
+    tone(659.25, 0.1, 0.18, 0.085);
+    tone(987.77, 0.22, 0.35, 0.095, 'sine');
+  } else {
+    tone(523.25, 0, 0.14, 0.075);
+    tone(783.99, 0.1, 0.24, 0.075);
+  }
+}

@@ -167,6 +167,16 @@ export interface UserSettings {
   duplicateThreshold: 3 | 5 | 8;
 }
 
+export interface GiftHistoryEntry {
+  id: string;
+  at: number; // epoch ms
+  source: string; // e.g., 'Rương Rồng Vàng', 'Vòng quay Xu', 'Đổi đồ trùng'
+  itemName: string;
+  detail?: string;
+  rarity: 'R' | 'SR' | 'SSR';
+  kind: 'wearable' | 'outfit-set' | 'card' | 'piece' | 'coins' | 'backdrop' | 'pet' | 'frame' | 'title' | 'xp' | 'pity' | 'recycle';
+}
+
 export interface UserProgress {
   xp: number;
   spendableXp: number;
@@ -191,11 +201,25 @@ export interface UserProgress {
   claimedQuestIds?: string[];
   ownedPieceIds: string[];
   duplicatePieceCount: number;
+  duplicateCardCounts?: Record<string, number>;
   claimedDailyMilestones: number[];
   claimedSeasonBonusIds: string[];
   ownedWearableIds: string[];
   equippedCostume: EquippedCostume;
   lessonsTowardPiece: number;
+  // Enhanced Boutique & Economy fields
+  pityCounter?: number; // 0..4 (guaranteed SSR on 5th box)
+  giftHistory?: GiftHistoryEntry[];
+  dailySpinDate?: string;
+  dailySpinCount?: number;
+  ownedBackdropIds?: string[];
+  equippedBackdropId?: string;
+  ownedPetIds?: string[];
+  equippedPetId?: string;
+  ownedFrameIds?: string[];
+  equippedFrameId?: string;
+  ownedTitleIds?: string[];
+  activeTitleId?: string;
   settings: UserSettings;
 }
 
@@ -261,6 +285,7 @@ export interface StoryData {
   subtitle: string;
   emoji: string;
   levelLabel: string;
+  level?: 1 | 2 | 3;
   color: string;
   lines: {
     speaker: string;
@@ -268,6 +293,18 @@ export interface StoryData {
     hanzi: string;
     pinyin: string;
     meaning: string;
+  }[];
+  vocabHints?: {
+    hanzi: string;
+    pinyin: string;
+    meaning: string;
+    vocabId?: string;
+  }[];
+  quiz?: {
+    promptVi: string;
+    options: string[];
+    correctIndex: number;
+    explainVi: string;
   }[];
   moralVi: string;
 }
