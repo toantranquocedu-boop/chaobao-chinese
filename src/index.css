@@ -19526,3 +19526,312 @@ html[data-theme='light'] .dhk-stage-banner .dhk-secondary-btn {
   color: #0f172a !important;
   border-color: rgba(255, 255, 255, 0.6) !important;
 }
+
+/* =====================================================================
+ * HSK 5+ HARDCORE CHALLENGE STUDIO (病句 · 成语 · 推断 · 排列顺序)
+ * ===================================================================== */
+.hsk5-tab--hard {
+  border-color: rgba(249, 115, 22, 0.45) !important;
+}
+
+.hsk5-ch-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hsk5-ch-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hsk5-ch-modes,
+.hsk5-ch-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hsk5-ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.65);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hsk5-ch-chip.is-hard {
+  border-color: #f97316;
+  background: rgba(234, 88, 12, 0.22);
+  color: #fed7aa;
+}
+
+.hsk5-ch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hsk5-ch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hsk5-ch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+
+.hsk5-ch-streak {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+
+.hsk5-ch-timer {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.2);
+  color: #bae6fd;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hsk5-ch-timer.is-urgent {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fecaca;
+}
+
+.hsk5-ch-passage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hsk5-ch-passage-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+
+.hsk5-ch-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hsk5-ch-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  line-height: 1.45;
+}
+
+.hsk5-ch-opt-text {
+  flex: 1;
+}
+
+.hsk5-ch-letter {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.8rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.hsk5-ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.hsk5-ch-tray {
+  min-height: 76px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px dashed rgba(245, 212, 122, 0.45);
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hsk5-ch-placeholder {
+  font-size: 0.86rem;
+  color: #94a3b8;
+  margin: auto 0;
+}
+
+.hsk5-ch-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hsk5-ch-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: #172a35;
+  color: #edf4f9;
+  text-align: left;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.hsk5-ch-sent.is-placed {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  border-color: #f5d47a;
+  background: rgba(15, 76, 68, 0.45);
+}
+
+.hsk5-ch-sent.is-used {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hsk5-ch-hint {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  font-size: 0.84rem;
+}
+
+.hsk5-ch-correct-seq {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.92rem;
+}
+
+.hsk5-ch-summary {
+  padding: 28px 20px;
+  text-align: center;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(245, 212, 122, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hsk5-ch-score-big {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #fbbf24;
+}
+
+/* Light Theme overrides for HSK 5+ Challenge */
+html[data-theme='light'] .hsk5-ch-chip {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+html[data-theme='light'] .hsk5-ch-chip.is-hard {
+  background: #ffedd5 !important;
+  border-color: #ea580c !important;
+  color: #9a3412 !important;
+}
+
+html[data-theme='light'] .hsk5-ch-streak {
+  background: #ffedd5 !important;
+  color: #c2410c !important;
+}
+
+html[data-theme='light'] .hsk5-ch-timer {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .hsk5-ch-timer.is-urgent {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+
+html[data-theme='light'] .hsk5-ch-letter {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-ch-tray {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+}
+
+html[data-theme='light'] .hsk5-ch-placeholder {
+  color: #64748b !important;
+}
+
+html[data-theme='light'] .hsk5-ch-sent {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-ch-sent.is-placed {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .hsk5-ch-hint {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+
+html[data-theme='light'] .hsk5-ch-summary {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-ch-score-big {
+  color: #ea580c !important;
+}

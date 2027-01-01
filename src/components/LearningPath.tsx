@@ -23,6 +23,7 @@ import { getPathNodePlacement, getUnitMasteryStars } from '../utils/hskCurriculu
 import { getSeasonProgress } from '../utils/rewardSystem';
 import { CustomizableCharacter } from './CustomizableCharacter';
 import { DailyQuestsCard } from './DailyQuestsCard';
+import type { Hsk5MasteryTab } from './Hsk5MasteryModal';
 import { UnitGuidebookModal } from './UnitGuidebookModal';
 
 interface LearningPathProps {
@@ -36,7 +37,7 @@ interface LearningPathProps {
   onOpenShop: () => void;
   onOpenAiLesson: () => void;
   onOpenHsk3Mock: () => void;
-  onOpenHsk5Mastery: (tab?: 'synonyms' | 'writing' | 'reading' | 'dictation' | 'exams' | 'topics') => void;
+  onOpenHsk5Mastery: (tab?: Hsk5MasteryTab) => void;
   onChangeTargetHsk?: (level: 1 | 2 | 3 | 4 | 5) => void;
   onClaimChest: (chestId: string, preferredCardId?: string) => void;
   onClaimQuest: (questId: string, coins: number) => void;
@@ -409,6 +410,13 @@ export function LearningPath({
                 onClick={() => onOpenHsk5Mastery('exams')}
               >
                 <Trophy size={15} /> 6 Đề thi thử
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('challenge')}
+              >
+                <Flame size={15} /> Chuyên sâu HSK 5+ (Khó)
               </button>
               <button
                 type="button"

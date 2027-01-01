@@ -6,6 +6,7 @@ import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  Flame,
   Headphones,
   Layers,
   PenTool,
@@ -25,6 +26,7 @@ import {
 import { VOCAB_LIST } from '../data/vocab';
 import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
+import { Hsk5ChallengeStudio } from './Hsk5ChallengeStudio';
 import { Hsk5DictationStudio } from './Hsk5DictationStudio';
 import { Hsk5ReadingStudio } from './Hsk5ReadingStudio';
 import { Hsk5WritingStudio } from './Hsk5WritingStudio';
@@ -34,7 +36,7 @@ const HANZI_TO_VOCAB_ID = new Map<string, string>(
   VOCAB_LIST.map((v) => [v.hanzi, v.id])
 );
 
-export type Hsk5MasteryTab = 'synonyms' | 'writing' | 'reading' | 'dictation' | 'exams' | 'topics';
+export type Hsk5MasteryTab = 'synonyms' | 'writing' | 'reading' | 'dictation' | 'exams' | 'challenge' | 'topics';
 
 interface Hsk5MasteryModalProps {
   open: boolean;
@@ -320,6 +322,19 @@ export function Hsk5MasteryModal({
           >
             <Trophy size={15} />
             <span>Thi thử ({HSK5_MOCK_EXAMS.length})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'challenge'}
+            className={`hsk5-tab hsk5-tab--hard ${tab === 'challenge' ? 'is-active' : ''}`}
+            onClick={() => {
+              setTab('challenge');
+              stopSpeaking();
+            }}
+          >
+            <Flame size={15} />
+            <span>Chuyên sâu (Khó)</span>
           </button>
           <button
             type="button"
@@ -817,6 +832,16 @@ export function Hsk5MasteryModal({
                 </div>
               ) : null}
             </div>
+          )}
+
+          {/* ============ TAB: HSK 5+ HARDCORE CHALLENGE ============ */}
+          {tab === 'challenge' && (
+            <Hsk5ChallengeStudio
+              speechRate={speechRate}
+              soundFx={soundFx}
+              onCompleteExam={onCompleteExam}
+              onRecordMistake={onRecordMistake}
+            />
           )}
 
           {/* ============ TAB 3: 扩展 & 词语搭配 ============ */}
