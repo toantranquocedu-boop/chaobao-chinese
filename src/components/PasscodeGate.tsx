@@ -38,7 +38,7 @@ export function PasscodeGate({
       onUnlock(matched, remember);
     } else {
       playChime('wrong', soundFx);
-      setError('Mật khẩu chưa đúng rồi! Nhập 2026 hoặc 2027 nhé!');
+      setError('Mật khẩu chưa đúng rồi! Thử lại nhé!');
       setShaking(true);
       window.setTimeout(() => {
         setShaking(false);
@@ -69,14 +69,14 @@ export function PasscodeGate({
     <div className="passcode-overlay">
       <div className={`passcode-card ${shaking ? 'is-shaking' : ''}`}>
         <div className="passcode-badge">
-          <Lock size={13} /> CHAOBAO — CHỌN TÀI KHOẢN
+          <Lock size={13} /> CHAOBAO — ĐĂNG NHẬP
         </div>
 
         <ChaoMascot size={96} mood={error ? 'thinking' : 'happy'} />
 
         <h1 className="passcode-title">Xin chào!</h1>
         <p className="passcode-sub">
-          Nhập <strong>2026</strong> ({accountNames['2026']}) hoặc <strong>2027</strong> ({accountNames['2027']})
+          Nhập mật khẩu <strong>{expectedLen} số</strong> để vào học ChaoBao nhé
         </p>
 
         {/* PIN Dots */}

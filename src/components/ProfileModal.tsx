@@ -401,10 +401,10 @@ export function ProfileModal({
           >
             <div>
               <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--brand)' }}>
-                🔄 Đồng bộ riêng cho Tài khoản {accountId}
+                🔄 Đồng bộ điểm &amp; thẻ
               </strong>
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                Tài khoản <strong>2026</strong> và <strong>2027</strong> lưu &amp; đồng bộ hoàn toàn riêng biệt — không bao giờ trộn lẫn hay mất thẻ!
+                Dữ liệu của từng tài khoản được lưu &amp; đồng bộ hoàn toàn riêng biệt — không bao giờ trộn lẫn hay mất thẻ!
               </span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -499,7 +499,7 @@ export function ProfileModal({
                 onLockNow();
               }}
             >
-              <Lock size={14} /> Đổi TK / Khóa (đang: {accountId})
+              <Lock size={14} /> Khóa màn hình ngay
             </button>
             <button
               type="button"
