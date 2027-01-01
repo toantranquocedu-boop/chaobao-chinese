@@ -18336,3 +18336,263 @@ html[data-theme='light'] .duo-dock-more-pill {
   color: #ffffff !important;
   box-shadow: 0 4px 10px rgba(147, 51, 234, 0.25) !important;
 }
+
+/* =====================================================================
+ * LUXURY POLISH PASS — "SANG · XỊN · MỊN · NÉT"
+ * Cohesive modern elevation, crisp typography, silky buttons & bright
+ * studio surfaces across Home, AI Chao, HSK 5, Du Hoa Ky, Shop & Hub.
+ * ===================================================================== */
+html,
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img {
+  image-rendering: auto;
+}
+
+/* Crisp frosted navigation chrome (Topbar + Bottom Dock) */
+html[data-theme='light'] .winter-topbar {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme='light'] .duo-bottom-nav {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Silky modern tactile buttons */
+.btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.15s ease !important;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+html[data-theme='light'] .btn-primary {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 60%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html[data-theme='light'] .btn-sun {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+html[data-theme='light'] .btn-jade {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 65%, #15803d 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html[data-theme='light'] .btn-soft {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 #ffffff !important;
+}
+
+html[data-theme='light'] .btn-soft:hover:not(:disabled) {
+  background: #f8fafc !important;
+  border-color: rgba(2, 132, 199, 0.32) !important;
+}
+
+/* Segmented luxury tab strip */
+html[data-theme='light'] .cb-tablist {
+  background: rgba(226, 232, 240, 0.55) !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  padding: 5px !important;
+  border-radius: 16px !important;
+  gap: 4px !important;
+}
+
+html[data-theme='light'] .cb-tab {
+  border-radius: 12px !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html[data-theme='light'] .cb-tab[aria-selected='true'] {
+  background: #ffffff !important;
+  color: #0284c7 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Refined floating surface system */
+html[data-theme='light'] .card,
+html[data-theme='light'] .option-card,
+html[data-theme='light'] .vocab-hero-card,
+html[data-theme='light'] .daily-deal-card,
+html[data-theme='light'] .mini-stat {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme='light'] .option-card:hover:not(:disabled),
+html[data-theme='light'] .daily-deal-card:hover {
+  border-color: rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.12) !important;
+  transform: translateY(-2px);
+}
+
+html[data-theme='light'] .option-card--selected {
+  border-color: #0284c7 !important;
+  background: #f0f9ff !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16) !important;
+}
+
+html[data-theme='light'] .option-card--correct {
+  border-color: #16a34a !important;
+  background: #f0fdf4 !important;
+}
+
+html[data-theme='light'] .option-card--wrong {
+  border-color: #e11d48 !important;
+  background: #fff1f2 !important;
+}
+
+/* Crisp vivid images with subtle inner sheen */
+html[data-theme='light'] .daily-deal-img,
+html[data-theme='light'] .chao-studio-avatar-img,
+html[data-theme='light'] .fan-card {
+  filter: contrast(1.03) saturate(1.05);
+}
+
+/* AI Chao Studio — bright luxury workspace */
+html[data-theme='light'] .chao-studio-toolbar,
+html[data-theme='light'] .chao-studio-panel,
+html[data-theme='light'] .chao-studio-workspace {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .chao-studio-messages {
+  background: #f8fbff !important;
+  border-radius: 16px !important;
+}
+
+html[data-theme='light'] .chao-studio-ctrl-label {
+  color: #475569 !important;
+}
+
+/* HSK 5 Mastery Studio — crisp editorial Light theme */
+html[data-theme='light'] .hsk5-body,
+html[data-theme='light'] .hsk5-compare-col,
+html[data-theme='light'] .hsk5-dict-card,
+html[data-theme='light'] .hsk5-essay-card,
+html[data-theme='light'] .hsk5-exam-card,
+html[data-theme='light'] .hsk5-drill-row {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  border-radius: 18px !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme='light'] .hsk5-dict-input,
+html[data-theme='light'] .hsk5-essay-textarea {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.14) !important;
+  border-radius: 14px !important;
+}
+
+html[data-theme='light'] .hsk5-dict-input:focus,
+html[data-theme='light'] .hsk5-essay-textarea:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
+  outline: none !important;
+}
+
+html[data-theme='light'] .hsk5-exam-title,
+html[data-theme='light'] .hsk5-essay-title,
+html[data-theme='light'] .hsk5-col-head {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-exam-sub,
+html[data-theme='light'] .hsk5-col-desc,
+html[data-theme='light'] .hsk5-ex-vi {
+  color: #475569 !important;
+}
+
+/* Du Hoa Ky — balanced bright cards keeping rich train artwork */
+html[data-theme='light'] .dhk-arena-card,
+html[data-theme='light'] .dhk-board-panel,
+html[data-theme='light'] .dhk-badge-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 20px !important;
+  color: #0f172a !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme='light'] .dhk-choice-btn {
+  background: #f8fafc !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+  border-radius: 14px !important;
+}
+
+html[data-theme='light'] .dhk-choice-btn:hover:not(:disabled) {
+  background: #f0f9ff !important;
+  border-color: #0284c7 !important;
+}
+
+/* Subtle polished scrollbar */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.28);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.45);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+}
+
+/* Respect user motion settings */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .scenario-card,
+  .option-card,
+  .daily-deal-card {
+    transition: none !important;
+  }
+}
