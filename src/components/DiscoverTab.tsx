@@ -86,7 +86,7 @@ function tokenizeSentence(
   while (i < sentence.length) {
     let matched: LookupWord | undefined;
     for (const h of sorted) {
-      if (sentence.startsWith(h.hanzi, i)) {
+      if (h.hanzi.length > 0 && sentence.startsWith(h.hanzi, i)) {
         matched = h;
         break;
       }
@@ -117,7 +117,7 @@ export function DiscoverTab({
   const [storyLevelFilter, setStoryLevelFilter] = useState<'all' | 2 | 3>('all');
   const [activeStory, setActiveStory] = useState<StoryData | null>(null);
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
-  const [showPinyin, setShowPinyin] = useState(true);
+  const [showPinyin, setShowPinyin] = useState(progress.settings.showPinyinDefault);
   const [slowMode, setSlowMode] = useState(false);
   const [selectedWord, setSelectedWord] = useState<LookupWord | null>(null);
   const [savedWordIds, setSavedWordIds] = useState<Record<string, boolean>>({});
@@ -125,11 +125,15 @@ export function DiscoverTab({
   const [shadowFeedback, setShadowFeedback] = useState<{ idx: number; ok: boolean; text: string } | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [grammarLevel, setGrammarLevel] = useState<'all' | 1 | 2 | 3 | 4>('all');
+  const [grammarLevel, setGrammarLevel] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
   const [grammarQuery, setGrammarQuery] = useState('');
   const [wordQuery, setWordQuery] = useState('');
   const [wordStatus, setWordStatus] = useState<'all' | 'learned' | 'new'>('all');
   const recRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  useEffect(() => {
+    setShowPinyin(progress.settings.showPinyinDefault);
+  }, [progress.settings.showPinyinDefault]);
 
   useEffect(() => {
     return () => {
@@ -172,12 +176,8 @@ export function DiscoverTab({
   const filteredGrammar = useMemo(() => {
     const q = stripDiacritics(grammarQuery.trim());
     return allGrammar.filter((g) => {
-      if (grammarLevel !== 'all') {
-        if (grammarLevel === 4) {
-          if (g.level < 4) return false;
-        } else if (g.level !== grammarLevel) {
-          return false;
-        }
+      if (grammarLevel !== 'all' && g.level !== grammarLevel) {
+        return false;
       }
       if (!q) return true;
       const hay = stripDiacritics(`${g.title} ${g.pattern} ${g.explanation} ${g.unitTitle}`);
@@ -718,7 +718,8 @@ export function DiscoverTab({
               [1, 'HSK 1'],
               [2, 'HSK 2'],
               [3, 'HSK 3'],
-              [4, 'HSK 4–5'],
+              [4, 'HSK 4'],
+              [5, 'HSK 5'],
             ] as const).map(([val, label]) => (
               <button
                 key={String(val)}

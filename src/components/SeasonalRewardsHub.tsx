@@ -86,7 +86,7 @@ interface SeasonalRewardsHubProps {
   onBack: () => void;
 }
 
-const PIECE_PACK_XP_COST = 35;
+const PIECE_PACK_XP_COST = 85;
 
 export function SeasonalRewardsHub({
   initialTab = 'event',
@@ -153,11 +153,12 @@ export function SeasonalRewardsHub({
   const dailyLessons = progress.dailyLessonsCount ?? 0;
   const dupCount = progress.duplicatePieceCount;
   const dupCardCount = getTotalDuplicateCards(progress);
-  const dupThreshold = progress.settings.duplicateThreshold || 5;
+  const dupThreshold = progress.settings.duplicateThreshold || 8;
   const canFuse = dupCount >= dupThreshold;
   const pityCount = progress.pityCounter ?? 0;
   const todayKey = getTodayKey();
   const dailyDeals = useMemo(() => getDailyDeals(todayKey), [todayKey]);
+  const showPinyin = progress.settings.showPinyinDefault;
 
   const ownedSet = new Set(progress.ownedWearableIds);
   const ownedPieceSet = new Set(progress.ownedPieceIds);
@@ -831,7 +832,7 @@ export function SeasonalRewardsHub({
                           title={`Nghe từ ${item.hanzi}`}
                         >
                           <span className="hanzi">{item.hanzi}</span>
-                          <ToneText text={item.pinyin} />
+                          {showPinyin && <ToneText text={item.pinyin} />}
                         </button>
                       </div>
 
@@ -1113,7 +1114,13 @@ export function SeasonalRewardsHub({
                             <div className="boutique-card-meta">{box.perks}</div>
                             <h3 className="boutique-card-title">{box.name}</h3>
                             <div className="boutique-card-zh">
-                              <span className="hanzi">{box.hanzi}</span> · <ToneText text={box.pinyin} />
+                              <span className="hanzi">{box.hanzi}</span>
+                              {showPinyin && (
+                                <>
+                                  {' · '}
+                                  <ToneText text={box.pinyin} />
+                                </>
+                              )}
                             </div>
                             <p className="boutique-card-desc">{box.description}</p>
                             <div className="boutique-odds-line">{box.oddsLabel}</div>
@@ -1181,7 +1188,13 @@ export function SeasonalRewardsHub({
                             <div className="boutique-card-meta">Bối cảnh 3D · {bg.rarity}</div>
                             <h3 className="boutique-card-title">{bg.name}</h3>
                             <div className="boutique-card-zh">
-                              <span className="hanzi">{bg.hanzi}</span> · <ToneText text={bg.pinyin} />
+                              <span className="hanzi">{bg.hanzi}</span>
+                              {showPinyin && (
+                                <>
+                                  {' · '}
+                                  <ToneText text={bg.pinyin} />
+                                </>
+                              )}
                             </div>
                             <p className="boutique-card-desc">{bg.description}</p>
                           </div>
@@ -1239,7 +1252,13 @@ export function SeasonalRewardsHub({
                             <div className="boutique-card-meta">Thú cưng 3D · {pet.rarity}</div>
                             <h3 className="boutique-card-title">{pet.name}</h3>
                             <div className="boutique-card-zh">
-                              <span className="hanzi">{pet.hanzi}</span> · <ToneText text={pet.pinyin} />
+                              <span className="hanzi">{pet.hanzi}</span>
+                              {showPinyin && (
+                                <>
+                                  {' · '}
+                                  <ToneText text={pet.pinyin} />
+                                </>
+                              )}
                             </div>
                             <p className="boutique-card-desc">{pet.description}</p>
                           </div>
@@ -1358,7 +1377,13 @@ export function SeasonalRewardsHub({
                               {title.name}
                             </h3>
                             <div className="boutique-card-zh">
-                              <span className="hanzi">{title.hanzi}</span> · <ToneText text={title.pinyin} />
+                              <span className="hanzi">{title.hanzi}</span>
+                              {showPinyin && (
+                                <>
+                                  {' · '}
+                                  <ToneText text={title.pinyin} />
+                                </>
+                              )}
                             </div>
                             <p className="boutique-card-desc">{title.description}</p>
                           </div>
@@ -1429,7 +1454,13 @@ export function SeasonalRewardsHub({
                         <div className="boutique-card-body">
                           <h3 className="boutique-card-title">{item.name}</h3>
                           <div className="boutique-card-zh">
-                            <span className="hanzi">{item.hanzi}</span> · <ToneText text={item.pinyin} />
+                            <span className="hanzi">{item.hanzi}</span>
+                            {showPinyin && (
+                              <>
+                                {' · '}
+                                <ToneText text={item.pinyin} />
+                              </>
+                            )}
                           </div>
                           <p className="boutique-card-desc">{item.description}</p>
                         </div>
@@ -1557,7 +1588,7 @@ export function SeasonalRewardsHub({
                 <div className="boutique-grid">
                   {featuredShopCards.map((card) => {
                     const isOwned = progress.unlockedCardIds.includes(card.id);
-                    const xpPrice = card.rarity === 'SSR' ? 95 : card.rarity === 'SR' ? 65 : 40;
+                    const xpPrice = card.rarity === 'SSR' ? 240 : card.rarity === 'SR' ? 160 : 100;
                     const inCart = isUniqueInCart('card', card.id);
 
                     return (
@@ -1589,7 +1620,13 @@ export function SeasonalRewardsHub({
                         <div className="boutique-card-body">
                           <h3 className="boutique-card-title">{card.name}</h3>
                           <div className="boutique-card-zh">
-                            <span className="hanzi">{card.hanzi}</span> · <ToneText text={card.pinyin} />
+                            <span className="hanzi">{card.hanzi}</span>
+                            {showPinyin && (
+                              <>
+                                {' · '}
+                                <ToneText text={card.pinyin} />
+                              </>
+                            )}
                           </div>
                         </div>
                         <div className="boutique-card-foot">

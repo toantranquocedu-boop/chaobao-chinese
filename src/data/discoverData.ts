@@ -325,7 +325,7 @@ export const DAILY_PHRASES: DailyPhraseItem[] = [
   { hanzi: '我饿了。', pinyin: 'Wǒ è le.', meaning: 'Con đói bụng rồi.', situation: 'Đến bữa ăn', emoji: '🍚' },
   { hanzi: '我渴了。', pinyin: 'Wǒ kě le.', meaning: 'Con khát nước rồi.', situation: 'Xin uống nước', emoji: '🥤' },
   { hanzi: '我学会了！', pinyin: 'Wǒ xuéhuì le!', meaning: 'Con học được rồi!', situation: 'Khi hiểu bài mới', emoji: '🎓' },
-  { hanzi: '晚安，妈妈！', pinyin: 'Wǎnān, māma!', meaning: 'Chúc mẹ ngủ ngon!', situation: 'Trước khi đi ngủ', emoji: '🌙' },
+  { hanzi: '晚安，妈妈！', pinyin: "Wǎn'ān, māma!", meaning: 'Chúc mẹ ngủ ngon!', situation: 'Trước khi đi ngủ', emoji: '🌙' },
   { hanzi: '生日快乐！', pinyin: 'Shēngrì kuàilè!', meaning: 'Chúc mừng sinh nhật!', situation: 'Dự tiệc sinh nhật', emoji: '🎂' },
   { hanzi: '我们一起玩吧！', pinyin: 'Wǒmen yìqǐ wán ba!', meaning: 'Mình cùng chơi nhé!', situation: 'Rủ bạn chơi', emoji: '⚽' },
   { hanzi: '再说一遍。', pinyin: 'Zài shuō yí biàn.', meaning: 'Nói lại lần nữa nhé.', situation: 'Khi chưa nghe rõ', emoji: '👂' },

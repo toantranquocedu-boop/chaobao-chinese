@@ -298,7 +298,7 @@ export const EXTRA_UNITS: UnitData[] = [
         dialogue: [
           { speaker: 'ChaoBao', role: 'chao', hanzi: '你几点起床？', pinyin: 'Nǐ jǐ diǎn qǐchuáng?', meaning: 'Cậu thức dậy lúc mấy giờ?' },
           { speaker: 'Khôi Nguyên', role: 'kid', hanzi: '我七点起床，然后吃早饭！', pinyin: 'Wǒ qī diǎn qǐchuáng, ránhòu chī zǎofàn!', meaning: 'Tớ dậy lúc 7 giờ, rồi ăn sáng!' },
-          { speaker: 'ChaoBao', role: 'chao', hanzi: '晚上早点睡觉哦！晚安！', pinyin: 'Wǎnshang zǎodiǎn shuìjiào o! Wǎnān!', meaning: 'Buổi tối nhớ ngủ sớm nhé! Chúc ngủ ngon!' },
+          { speaker: 'ChaoBao', role: 'chao', hanzi: '晚上早点睡觉哦！晚安！', pinyin: "Wǎnshang zǎodiǎn shuìjiào o! Wǎn'ān!", meaning: 'Buổi tối nhớ ngủ sớm nhé! Chúc ngủ ngon!' },
         ],
         vocabIds: ['qichuang', 'zaofan', 'shuijiao', 'xianzaidi'],
         exercises: [

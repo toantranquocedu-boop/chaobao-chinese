@@ -1,4 +1,4 @@
-import type { UserProgress, UserSettings } from '../types/learning';
+import type { ExamMistakeEntry, UserProgress, UserSettings } from '../types/learning';
 
 export type AccountId = '2026' | '2027';
 
@@ -59,14 +59,15 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showTranslationDefault: true,
   speechRate: 0.88,
   soundFx: true,
-  dailyGoalMin: 10,
+  dailyGoalMin: 15,
   geminiApiKey: '',
   aiVoiceAutoSpeak: true,
   passcodeEnabled: true,
   passcode: '2026',
-  lessonsPerPiece: 2,
+  lessonsPerPiece: 4,
   activeSeason: 'winter',
-  duplicateThreshold: 5,
+  duplicateThreshold: 8,
+  targetHskLevel: 5,
 };
 
 export function createInitialProgress(accountId: AccountId = '2026'): UserProgress {
@@ -110,6 +111,12 @@ export function createInitialProgress(accountId: AccountId = '2026'): UserProgre
     equippedFrameId: 'frame-obsidian',
     ownedTitleIds: ['title-rookie'],
     activeTitleId: 'title-rookie',
+    economyV2Applied: true,
+    examMistakes: [],
+    dailyHsk5Writes: 0,
+    dailyHsk5Reads: 0,
+    dailySynonymDrills: 0,
+    readHsk5Ids: [],
     settings: {
       ...DEFAULT_SETTINGS,
       childName: getDefaultChildName(accountId),
@@ -199,10 +206,29 @@ export function loadProgress(accountId: AccountId = getActiveAccount()): UserPro
           ? Array.from(new Set(['title-rookie', ...parsed.ownedTitleIds]))
           : ['title-rookie'],
       activeTitleId: parsed.activeTitleId ?? 'title-rookie',
+      economyV2Applied: true,
+      examMistakes: Array.isArray(parsed.examMistakes) ? parsed.examMistakes.slice(0, 60) : [],
+      dailyHsk5Writes: sameDay ? (parsed.dailyHsk5Writes ?? 0) : 0,
+      dailyHsk5Reads: sameDay ? (parsed.dailyHsk5Reads ?? 0) : 0,
+      dailySynonymDrills: sameDay ? (parsed.dailySynonymDrills ?? 0) : 0,
+      readHsk5Ids: Array.isArray(parsed.readHsk5Ids) ? parsed.readHsk5Ids : [],
       settings: {
-        ...base.settings,
+        ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
         childName,
+        lessonsPerPiece:
+          !parsed.economyV2Applied && (parsed.settings?.lessonsPerPiece ?? 2) <= 2
+            ? 4
+            : (parsed.settings?.lessonsPerPiece ?? DEFAULT_SETTINGS.lessonsPerPiece),
+        duplicateThreshold:
+          !parsed.economyV2Applied && (parsed.settings?.duplicateThreshold ?? 5) <= 5
+            ? 8
+            : (parsed.settings?.duplicateThreshold ?? DEFAULT_SETTINGS.duplicateThreshold),
+        dailyGoalMin:
+          !parsed.economyV2Applied && (parsed.settings?.dailyGoalMin ?? 10) < 15
+            ? 15
+            : (parsed.settings?.dailyGoalMin ?? DEFAULT_SETTINGS.dailyGoalMin),
+        targetHskLevel: parsed.settings?.targetHskLevel ?? DEFAULT_SETTINGS.targetHskLevel,
         passcode: parsed.settings?.passcode || accountId,
       },
     };
@@ -296,6 +322,49 @@ export function scheduleSrsReview(
   };
 }
 
+/**
+ * Automatically records an error from HSK 5 synonym drills, mock exams, or reading quizzes,
+ * deduplicating by id and linking vocabId into mistakeVocabIds / SRS so ReviewCenter suggests it.
+ */
+export function recordExamMistake(
+  current: UserProgress,
+  entry: Omit<ExamMistakeEntry, 'recordedAt' | 'count'>
+): UserProgress {
+  const now = Date.now();
+  const prevList = current.examMistakes ?? [];
+  const existingIdx = prevList.findIndex((m) => m.id === entry.id);
+  let nextList: ExamMistakeEntry[];
+  if (existingIdx >= 0) {
+    const prev = prevList[existingIdx];
+    const updated: ExamMistakeEntry = {
+      ...prev,
+      ...entry,
+      recordedAt: now,
+      count: prev.count + 1,
+    };
+    nextList = [updated, ...prevList.filter((_, i) => i !== existingIdx)].slice(0, 60);
+  } else {
+    nextList = [{ ...entry, recordedAt: now, count: 1 }, ...prevList].slice(0, 60);
+  }
+
+  let next: UserProgress = { ...current, examMistakes: nextList };
+  if (entry.vocabId) {
+    next = scheduleSrsReview(next, entry.vocabId, 'again');
+  }
+  return next;
+}
+
+export function resolveExamMistake(current: UserProgress, mistakeId: string): UserProgress {
+  const prevList = current.examMistakes ?? [];
+  const target = prevList.find((m) => m.id === mistakeId);
+  const nextList = prevList.filter((m) => m.id !== mistakeId);
+  let next: UserProgress = { ...current, examMistakes: nextList };
+  if (target?.vocabId) {
+    next = scheduleSrsReview(next, target.vocabId, 'good');
+  }
+  return next;
+}
+
 function toBase64Url(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
@@ -357,7 +426,6 @@ export function decodeProgressSyncCode(raw: string): DecodedSyncPayload | null {
     const outer = JSON.parse(jsonText) as { accountId?: string; data?: Partial<UserProgress> } & Partial<UserProgress>;
     let accountId: AccountId = '2026';
     let parsed: Partial<UserProgress>;
-
     if ((isV2 || outer.data) && outer.data && typeof outer.data === 'object') {
       accountId = outer.accountId === '2027' ? '2027' : '2026';
       parsed = outer.data;
@@ -365,7 +433,6 @@ export function decodeProgressSyncCode(raw: string): DecodedSyncPayload | null {
       accountId = outer.accountId === '2027' ? '2027' : '2026';
       parsed = outer;
     }
-
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.unlockedCardIds)) {
       return null;
     }
@@ -487,6 +554,11 @@ export function mergeProgress(current: UserProgress, incoming: UserProgress): Us
     claimedChestIds: Array.from(new Set([...current.claimedChestIds, ...incoming.claimedChestIds])),
     placementLevel: incoming.placementLevel ?? current.placementLevel,
     placementScore: Math.max(current.placementScore ?? 0, incoming.placementScore ?? 0) || undefined,
+    examMistakes: [...(current.examMistakes ?? []), ...(incoming.examMistakes ?? [])]
+      .sort((a, b) => b.recordedAt - a.recordedAt)
+      .filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx)
+      .slice(0, 60),
+    readHsk5Ids: Array.from(new Set([...(current.readHsk5Ids ?? []), ...(incoming.readHsk5Ids ?? [])])),
     settings: {
       ...current.settings,
       ...incoming.settings,

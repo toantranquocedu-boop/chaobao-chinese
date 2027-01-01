@@ -346,8 +346,8 @@ export const HSK23_LESSON_ENHANCEMENTS: Record<string, LessonEnhancement> = {
         id: 'u25-l1-ex-rm1',
         type: 'read-match',
         promptVi: 'Câu nào sau đây ĐÚNG ngữ pháp so sánh HSK 3?',
-        hanzi: 'Chọn câu đúng ngữ pháp:',
-        pinyin: 'A 比 B + (更) + Tính từ',
+        hanzi: 'A 比 B + (更) + Tính từ',
+        pinyin: '',
         options: [
           { label: '飞机比火车快得多。', sub: 'Máy bay nhanh hơn tàu hỏa nhiều.', emoji: '✅' },
           { label: '飞机比火车很快。', sub: 'Dùng sai phó từ 很', emoji: '⚠️' },
@@ -719,9 +719,9 @@ export const HSK23_NEW_UNITS: UnitData[] = [
             type: 'listen-mcq',
             promptVi: 'Nghe hội thoại và chọn đúng giá tiền:',
             audioHanzi: '这个西瓜十二块钱，很便宜',
-            audioPinyin: 'Zhège xīguā shíèr kuài qián, hěn piányi',
+            audioPinyin: "Zhège xīguā shí'èr kuài qián, hěn piányi",
             options: [
-              { hanzi: '十二块', pinyin: 'shíèr kuài', meaning: '12 tệ — rất rẻ', emoji: '🍉' },
+              { hanzi: '十二块', pinyin: "shí'èr kuài", meaning: '12 tệ — rất rẻ', emoji: '🍉' },
               { hanzi: '二十块', pinyin: 'èrshí kuài', meaning: '20 tệ — rất đắt', emoji: '💰' },
               { hanzi: '两块', pinyin: 'liǎng kuài', meaning: '2 tệ', emoji: '🪙' },
             ],
@@ -770,7 +770,7 @@ export const HSK23_NEW_UNITS: UnitData[] = [
             type: 'read-match',
             promptVi: 'Đọc câu: "我买了两支铅笔和一个本子，一共十二块钱。" — Bạn ấy mua đồ gì?',
             hanzi: '我买了两支铅笔和一个本子，一共十二块钱。',
-            pinyin: 'Wǒ mǎi le liǎng zhī qiānbǐ hé yí gè běnzi, yígòng shíèr kuài qián.',
+            pinyin: "Wǒ mǎi le liǎng zhī qiānbǐ hé yí gè běnzi, yígòng shí'èr kuài qián.",
             options: [
               { label: '2 bút chì và 1 quyển vở (12 tệ)', emoji: '✏️' },
               { label: '2 quyển vở và 1 cục tẩy (20 tệ)', emoji: '📓' },
@@ -1137,8 +1137,8 @@ export const HSK23_NEW_UNITS: UnitData[] = [
             id: 'u29-l1-e3',
             type: 'read-match',
             promptVi: 'Câu nào sau đây ĐÚNG ngữ pháp câu chữ 把?',
-            hanzi: 'Chọn câu HSK 3 đúng chuẩn:',
-            pinyin: 'Chủ ngữ + 把 + Tân ngữ + Động từ + Kết quả',
+            hanzi: 'Chủ ngữ + 把 + Tân ngữ + Động từ + Kết quả',
+            pinyin: '',
             options: [
               { label: '我把牛奶喝完了。', sub: 'Có kết quả 完 + 了', emoji: '✅' },
               { label: '我把牛奶喝。', sub: 'Thiếu kết quả sau động từ 喝', emoji: '❌' },

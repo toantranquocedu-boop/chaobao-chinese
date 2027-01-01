@@ -4,12 +4,12 @@ export type CardRarity = 'SSR' | 'SR' | 'R';
 export type CardCategory = 'culture' | 'flag';
 
 export const CARD_COST_BY_RARITY: Record<CardRarity, number> = {
-  R: 25,
-  SR: 45,
-  SSR: 75,
+  R: 60,
+  SR: 110,
+  SSR: 180,
 };
 
-export const MYSTERY_CHEST_COST = 40;
+export const MYSTERY_CHEST_COST = 100;
 
 export interface RewardCardData {
   id: string;
@@ -39,7 +39,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Gấu trúc siêu anh hùng',
     rarity: 'SSR',
     category: 'culture',
-    cost: 75,
+    cost: 180,
     image: '/cards/panda-hero.jpg',
     unitId: 'u1',
     funFactVi: 'Gấu trúc là quốc bảo của Trung Quốc — rất thích ăn lá tre và luôn mỉm cười hiền hòa!',
@@ -54,7 +54,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Chú rồng vàng may mắn',
     rarity: 'SSR',
     category: 'culture',
-    cost: 75,
+    cost: 180,
     image: '/cards/golden-dragon.jpg',
     unitId: 'u7',
     funFactVi: 'Người Trung Quốc coi rồng là biểu tượng của sự thông minh, dũng cảm và may mắn!',
@@ -69,7 +69,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Chú khỉ Tề Thiên',
     rarity: 'SR',
     category: 'culture',
-    cost: 45,
+    cost: 110,
     image: '/cards/monkey-king.jpg',
     unitId: 'u3',
     funFactVi: 'Tôn Ngộ Không có thể cưỡi mây Cân Đẩu Vân bay một phát xa tít mù khơi!',
@@ -84,7 +84,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Chú mèo gọi may mắn',
     rarity: 'SR',
     category: 'culture',
-    cost: 45,
+    cost: 110,
     image: '/cards/lucky-cat.jpg',
     unitId: 'u4',
     funFactVi: 'Chú mèo giơ tay vẫy chào như lời chúc một ngày học giỏi và gặp thật nhiều niềm vui!',
@@ -99,7 +99,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Con phố đèn lồng lung linh',
     rarity: 'R',
     category: 'culture',
-    cost: 25,
+    cost: 60,
     image: '/cards/lantern-city.jpg',
     unitId: 'u2',
     funFactVi: 'Vào Tết Nguyên Tiêu, trẻ em mang đèn lồng đỏ đi dạo phố ngắm trăng sáng rực rỡ!',
@@ -114,7 +114,7 @@ export const CULTURE_CARDS: RewardCardData[] = [
     meaning: 'Bức tường dài kỳ vĩ',
     rarity: 'R',
     category: 'culture',
-    cost: 25,
+    cost: 60,
     image: '/cards/great-wall.jpg',
     unitId: 'u5',
     funFactVi: 'Vạn Lý Trường Thành uốn lượn qua núi xanh như con rồng khổng lồ bảo vệ đất nước!',
@@ -123,7 +123,10 @@ export const CULTURE_CARDS: RewardCardData[] = [
   },
 ];
 
-export const FLAG_CARDS: RewardCardData[] = WORLD_FLAG_CARDS;
+export const FLAG_CARDS: RewardCardData[] = WORLD_FLAG_CARDS.map((card) => ({
+  ...card,
+  cost: CARD_COST_BY_RARITY[card.rarity],
+}));
 
 export const REWARD_CARDS: RewardCardData[] = [...CULTURE_CARDS, ...FLAG_CARDS];
 

@@ -73,7 +73,7 @@ export function ProfileModal({
         }}
       >
         <div className="dialog-head">
-          <h1 id="profile-dialog-title">Hồ sơ · Tài khoản {accountId}</h1>
+          <h1 id="profile-dialog-title">Hồ sơ & Góc Phụ Huynh</h1>
           <button
             type="button"
             className="btn btn-ghost btn-icon"
@@ -187,15 +187,17 @@ export function ProfileModal({
                 value={progress.settings.lessonsPerPiece}
                 onChange={(e) =>
                   onUpdateSettings({
-                    lessonsPerPiece: Number(e.target.value) as 1 | 2 | 3 | 4,
+                    lessonsPerPiece: Number(e.target.value) as 2 | 3 | 4 | 5 | 6 | 8,
                   })
                 }
                 className="parent-dark-select"
               >
-                <option value={1}>Mỗi 1 bài học</option>
                 <option value={2}>Mỗi 2 bài học</option>
                 <option value={3}>Mỗi 3 bài học</option>
-                <option value={4}>Mỗi 4 bài học</option>
+                <option value={4}>Mỗi 4 bài học (mặc định)</option>
+                <option value={5}>Mỗi 5 bài học</option>
+                <option value={6}>Mỗi 6 bài học</option>
+                <option value={8}>Mỗi 8 bài học</option>
               </select>
             </div>
 
@@ -228,7 +230,7 @@ export function ProfileModal({
               <div>
                 <strong>Số mảnh trùng lặp đổi 1 thẻ</strong>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  Mặc định: 5 mảnh trùng ghép thành 1 Thẻ Bộ Sưu Tập
+                  Mặc định: 8 mảnh trùng ghép thành 1 Thẻ Bộ Sưu Tập
                 </div>
               </div>
               <select
@@ -236,14 +238,15 @@ export function ProfileModal({
                 value={progress.settings.duplicateThreshold}
                 onChange={(e) =>
                   onUpdateSettings({
-                    duplicateThreshold: Number(e.target.value) as 3 | 5 | 8,
+                    duplicateThreshold: Number(e.target.value) as 5 | 8 | 10 | 12,
                   })
                 }
                 className="parent-dark-select"
               >
-                <option value={3}>3 mảnh trùng → 1 thẻ</option>
                 <option value={5}>5 mảnh trùng → 1 thẻ</option>
-                <option value={8}>8 mảnh trùng → 1 thẻ</option>
+                <option value={8}>8 mảnh trùng → 1 thẻ (mặc định)</option>
+                <option value={10}>10 mảnh trùng → 1 thẻ</option>
+                <option value={12}>12 mảnh trùng → 1 thẻ</option>
               </select>
             </div>
           </div>
@@ -401,10 +404,10 @@ export function ProfileModal({
           >
             <div>
               <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--brand)' }}>
-                🔄 Đồng bộ điểm &amp; thẻ
+                🔄 Chuyển điểm &amp; thẻ giữa Zalo / Chrome / Máy khác
               </strong>
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                Dữ liệu của từng tài khoản được lưu &amp; đồng bộ hoàn toàn riêng biệt — không bao giờ trộn lẫn hay mất thẻ!
+                Mỗi trình duyệt (Zalo, Chrome, Safari) lưu riêng một kho. Bấm Copy Link ở máy đang có thẻ → mở bên trình duyệt kia là gộp đủ điểm &amp; thẻ!
               </span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -419,11 +422,11 @@ export function ProfileModal({
                     setSyncNote(`✅ Đã copy Link TK ${accountId} (${progress.unlockedCardIds.length} thẻ & ${progress.xp} XP)!`);
                   } catch {
                     setSyncInput(url);
-                    setSyncNote(`📋 Anh nhấn giữ ô bên dưới để copy Link TK ${accountId} nhé.`);
+                    setSyncNote('📋 Anh nhấn giữ ô bên dưới để copy Link chuyển dữ liệu nhé.');
                   }
                 }}
               >
-                <Link2 size={14} /> Copy Link TK {accountId} ({progress.unlockedCardIds.length} thẻ)
+                <Link2 size={14} /> Copy Link Đồng Bộ ({progress.unlockedCardIds.length} thẻ)
               </button>
               <button
                 type="button"
@@ -432,14 +435,14 @@ export function ProfileModal({
                   const code = encodeProgressSyncCode(progress, accountId);
                   try {
                     await navigator.clipboard.writeText(code);
-                    setSyncNote(`✅ Đã copy Mã TK ${accountId}! Sang máy khác dán vào ô dưới rồi bấm Khôi phục.`);
+                    setSyncNote('✅ Đã copy Mã Đồng Bộ! Sang trình duyệt khác dán vào ô dưới rồi bấm Khôi phục.');
                   } catch {
                     setSyncInput(code);
-                    setSyncNote(`📋 Anh nhấn giữ ô bên dưới để copy Mã TK ${accountId} nhé.`);
+                    setSyncNote('📋 Anh nhấn giữ ô bên dưới để copy Mã nhé.');
                   }
                 }}
               >
-                <Copy size={14} /> Copy Mã TK {accountId}
+                <Copy size={14} /> Copy Mã
               </button>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -475,9 +478,7 @@ export function ProfileModal({
                   }
                   onRestoreProgress(decoded.progress, decoded.accountId);
                   setSyncInput('');
-                  setSyncNote(
-                    `🎉 Đã gộp đúng vào Tài khoản ${decoded.accountId} (${decoded.progress.unlockedCardIds.length} thẻ & ${decoded.progress.xp} XP)!`
-                  );
+                  setSyncNote(`🎉 Đã gộp xong ${decoded.progress.unlockedCardIds.length} thẻ & ${decoded.progress.xp} XP!`);
                 }}
               >
                 Khôi phục
@@ -515,7 +516,7 @@ export function ProfileModal({
                 URL.revokeObjectURL(url);
               }}
             >
-              <Download size={14} /> Sao lưu TK {accountId}
+              <Download size={14} /> Sao lưu tiến độ
             </button>
             <label className="btn btn-soft btn-sm" style={{ cursor: 'pointer' }}>
               <Upload size={14} /> Khôi phục file

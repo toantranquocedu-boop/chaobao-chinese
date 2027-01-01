@@ -14,6 +14,8 @@ import {
   U11_EXTRA_LESSONS,
 } from './hsk3Boost';
 import { HSK45_UNITS } from './hsk45Units';
+import { HSK5_STANDARD_UNITS } from './hsk5StandardUnits';
+import { HSK5_VOLUME2_UNITS } from './hsk5Volume2Units';
 import { VOCAB_MAP } from './vocab';
 import { enrichHsk23Unit } from '../utils/hskCurriculumUtils';
 
@@ -906,6 +908,8 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK23_NEW_UNITS,
   ...HSK23_MASTER_UNITS,
   ...HSK23_STANDARD_UNITS,
+  ...HSK5_STANDARD_UNITS,
+  ...HSK5_VOLUME2_UNITS,
   ...HSK45_UNITS,
 ];
 

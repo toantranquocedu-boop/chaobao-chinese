@@ -36,6 +36,8 @@ interface LearningPathProps {
   onOpenShop: () => void;
   onOpenAiLesson: () => void;
   onOpenHsk3Mock: () => void;
+  onOpenHsk5Mastery: (tab?: 'synonyms' | 'writing' | 'reading' | 'dictation' | 'exams' | 'topics') => void;
+  onChangeTargetHsk?: (level: 1 | 2 | 3 | 4 | 5) => void;
   onClaimChest: (chestId: string, preferredCardId?: string) => void;
   onClaimQuest: (questId: string, coins: number) => void;
   onClaimDailyCardChest: () => void;
@@ -193,6 +195,8 @@ export function LearningPath({
   onOpenShop,
   onOpenAiLesson,
   onOpenHsk3Mock,
+  onOpenHsk5Mastery,
+  onChangeTargetHsk,
   onClaimChest,
   onClaimQuest,
   onClaimDailyCardChest,
@@ -292,6 +296,13 @@ export function LearningPath({
             </button>
             <button
               type="button"
+              className="winter-mini-action hsk5-mini-chip"
+              onClick={() => onOpenHsk5Mastery('exams')}
+            >
+              <BookText size={14} /> HSK 5 Chuẩn
+            </button>
+            <button
+              type="button"
               className="winter-mini-action winter-mini-action--sky"
               onClick={onOpenShop}
             >
@@ -347,6 +358,64 @@ export function LearningPath({
             </button>
           </div>
         </section>
+
+        {/* Featured HSK 5 Standard Course Mastery Hub Banner */}
+        {levelFilter === 5 && (
+          <section className="hsk5-hero-banner" aria-label="Trung tâm tinh thông HSK 5 chuẩn">
+            <div className="hsk5-hero-copy">
+              <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · TRỌN BỘ TẬP 1 &amp; TẬP 2</div>
+              <h2 className="hsk5-hero-heading">Phòng Luyện Thi &amp; Tinh Thông HSK 5</h2>
+              <p className="hsk5-hero-desc">
+                Đầy đủ 12 đơn vị / 30 bài học 5上 &amp; 5下, 18 đề bài văn có chấm điểm, nghe chép chính tả từng chữ,
+                18 cặp <strong>词语辨析</strong> và 6 đề thi thử chuẩn HSK 5.
+              </p>
+            </div>
+            <div className="hsk5-hero-actions">
+              <button
+                type="button"
+                className="hsk5-primary-btn"
+                onClick={() => onOpenHsk5Mastery('writing')}
+              >
+                <Sparkles size={15} /> Viết &amp; Chấm bài văn
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('reading')}
+              >
+                <BookText size={15} /> Đọc hiểu bấm dịch (6)
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('dictation')}
+              >
+                Chép chính tả (18)
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('synonyms')}
+              >
+                18 Cặp Phân biệt từ
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('exams')}
+              >
+                <Trophy size={15} /> 6 Đề thi thử
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('topics')}
+              >
+                Mở rộng &amp; Cụm từ
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Unit Sections on Winding S-Curve */}
         {filteredUnits.map((unit, unitIdx) => {
@@ -588,11 +657,13 @@ export function LearningPath({
       </div>
 
       {/* Unit Guidebook Modal (Vocabulary + Grammar) */}
-      <UnitGuidebookModal
-        unit={guidebookUnit}
-        speechRate={progress.settings.speechRate}
-        onClose={() => setGuidebookUnit(null)}
-      />
+      {guidebookUnit && (
+        <UnitGuidebookModal
+          unit={guidebookUnit}
+          speechRate={progress.settings.speechRate}
+          onClose={() => setGuidebookUnit(null)}
+        />
+      )}
 
       {/* Daily Quests & Streak Dialog triggered by left "X ngày" badge */}
       <dialog
@@ -607,7 +678,8 @@ export function LearningPath({
         }}
         aria-label="Nhiệm vụ hàng ngày và chuỗi học tập"
       >
-        <div style={{ padding: 20 }}>
+        {questsOpen && (
+          <div style={{ padding: 20 }}>
           <div
             style={{
               display: 'flex',
@@ -661,6 +733,11 @@ export function LearningPath({
               setQuestsOpen(false);
               onStartLesson(activeLesson);
             }}
+            onChangeTargetHsk={onChangeTargetHsk}
+            onOpenHsk5Mastery={(nextTab) => {
+              setQuestsOpen(false);
+              onOpenHsk5Mastery(nextTab);
+            }}
           />
 
           <div className="winter-modal-shortcuts">
@@ -705,7 +782,8 @@ export function LearningPath({
               <Coins size={15} /> Album Thẻ Quà
             </button>
           </div>
-        </div>
+          </div>
+        )}
       </dialog>
     </div>
   );

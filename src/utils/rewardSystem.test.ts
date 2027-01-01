@@ -16,10 +16,10 @@ import type { GiftCartItem } from './rewardSystem';
 import { createInitialProgress } from './storage';
 
 test('getDailyMilestoneTargets computes Duolingo 3-tile daily cadence from lessonsPerPiece', () => {
-  assert.deepEqual(getDailyMilestoneTargets(1), [1, 2, 3]);
-  assert.deepEqual(getDailyMilestoneTargets(2), [2, 3, 4]);
-  assert.deepEqual(getDailyMilestoneTargets(3), [3, 4, 5]);
-  assert.deepEqual(getDailyMilestoneTargets(4), [4, 5, 6]);
+  assert.deepEqual(getDailyMilestoneTargets(2), [2, 4, 6]);
+  assert.deepEqual(getDailyMilestoneTargets(3), [3, 5, 7]);
+  assert.deepEqual(getDailyMilestoneTargets(4), [4, 6, 8]);
+  assert.deepEqual(getDailyMilestoneTargets(6), [6, 8, 10]);
 });
 
 test('grantSeasonalPiece unlocks wearable item and completes seasonal set with bonus XP', () => {
@@ -43,24 +43,24 @@ test('grantSeasonalPiece unlocks wearable item and completes seasonal set with b
   assert.ok(state.spendableXp >= 120 + winter.bonusXp);
 });
 
-test('duplicate pieces accumulate and 5 duplicates fuse cleanly into 1 collectible card', () => {
+test('duplicate pieces accumulate and 8 duplicates fuse cleanly into 1 collectible card', () => {
   let state = createInitialProgress();
-  // Grant the same starter piece 4 times -> still below threshold (5)
-  for (let i = 0; i < 4; i += 1) {
+  // Grant the same starter piece 7 times -> still below threshold (8)
+  for (let i = 0; i < 7; i += 1) {
     const outcome = grantSeasonalPiece(state, 'winter', 'p-winter-1');
     assert.equal(outcome.isDuplicate, true);
     assert.equal(outcome.readyToFuseCard, false);
     state = outcome.nextProgress;
   }
-  assert.equal(state.duplicatePieceCount, 4);
+  assert.equal(state.duplicatePieceCount, 7);
   const blocked = fuseDuplicatesIntoCard(state, 'card-monkey');
   assert.equal(blocked.ok, false);
 
-  // 5th duplicate reaches threshold -> ready to fuse into collectible card!
-  const fifth = grantSeasonalPiece(state, 'winter', 'p-winter-1');
-  assert.equal(fifth.readyToFuseCard, true);
-  state = fifth.nextProgress;
-  assert.equal(state.duplicatePieceCount, 5);
+  // 8th duplicate reaches threshold -> ready to fuse into collectible card!
+  const eighth = grantSeasonalPiece(state, 'winter', 'p-winter-1');
+  assert.equal(eighth.readyToFuseCard, true);
+  state = eighth.nextProgress;
+  assert.equal(state.duplicatePieceCount, 8);
 
   const fused = fuseDuplicatesIntoCard(state, 'card-monkey');
   assert.equal(fused.ok, true);
@@ -200,21 +200,21 @@ test('getDailyDeals returns 3 deterministic discounted items per date key', asyn
   });
 });
 
-test('spinLuckyWheel charges 20 Xu first daily spin, 40 Xu after, and logs history', async () => {
+test('spinLuckyWheel charges 40 Xu first daily spin, 80 Xu after, and logs history', async () => {
   const { getDailySpinStatus, spinLuckyWheel } = await import('./rewardSystem');
-  const start = { ...createInitialProgress(), coins: 100 };
+  const start = { ...createInitialProgress(), coins: 150 };
   const s0 = getDailySpinStatus(start, '2026-12-31');
-  assert.equal(s0.nextCost, 20);
+  assert.equal(s0.nextCost, 40);
   assert.equal(s0.isDiscountedFirst, true);
 
   const spin1 = spinLuckyWheel(start, '2026-12-31', ['card-dragon'], 7);
   assert.equal(spin1.ok, true);
-  assert.equal(spin1.costCoins, 20);
+  assert.equal(spin1.costCoins, 40);
   assert.equal(spin1.nextProgress.dailySpinCount, 1);
   assert.ok((spin1.nextProgress.giftHistory ?? []).length === 1);
 
   const s1 = getDailySpinStatus(spin1.nextProgress, '2026-12-31');
-  assert.equal(s1.nextCost, 40);
+  assert.equal(s1.nextCost, 80);
   assert.equal(s1.isDiscountedFirst, false);
 });
 

@@ -87,8 +87,8 @@ export interface PieceGrantOutcome {
  * "2 bài học · 3 bài học · 4 bài học" cadence based on parent settings.
  */
 export function getDailyMilestoneTargets(lessonsPerPiece: number): [number, number, number] {
-  const base = Math.max(1, Math.min(4, Math.round(lessonsPerPiece)));
-  return [base, base + 1, base + 2];
+  const base = Math.max(2, Math.min(8, Math.round(lessonsPerPiece)));
+  return [base, base + 2, base + 4];
 }
 
 /**
@@ -145,7 +145,7 @@ export function grantSeasonalPiece(
     pickSeasonalPiece(seasonId, progress.ownedPieceIds, seed);
 
   const alreadyOwned = progress.ownedPieceIds.includes(piece.id);
-  const threshold = progress.settings.duplicateThreshold || 5;
+  const threshold = progress.settings.duplicateThreshold || 8;
 
   let ownedPieceIds = progress.ownedPieceIds;
   let ownedWearableIds = progress.ownedWearableIds;
@@ -199,7 +199,7 @@ export function fuseDuplicatesIntoCard(
   progress: UserProgress,
   rewardCardId: string
 ): { ok: boolean; nextProgress: UserProgress } {
-  const threshold = progress.settings.duplicateThreshold || 5;
+  const threshold = progress.settings.duplicateThreshold || 8;
   if (progress.duplicatePieceCount < threshold) {
     return { ok: false, nextProgress: progress };
   }

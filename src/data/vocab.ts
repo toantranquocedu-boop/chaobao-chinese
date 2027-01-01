@@ -5,6 +5,8 @@ import { HSK23_MASTER_VOCAB } from './hsk23MasterPack';
 import { HSK23_STANDARD_VOCAB } from './hsk23StandardPack';
 import { HSK3_BOOST_VOCAB } from './hsk3Boost';
 import { HSK45_VOCAB } from './hsk45Vocab';
+import { HSK5_STANDARD_VOCAB } from './hsk5StandardVocab';
+import { HSK5_VOLUME2_VOCAB } from './hsk5Volume2Vocab';
 
 const BASE_VOCAB: VocabItem[] = [
   // Unit 1: Greetings (8)
@@ -23,7 +25,7 @@ const BASE_VOCAB: VocabItem[] = [
   { id: 'gege', hanzi: '哥哥', pinyin: 'gēge', meaning: 'Anh trai', emoji: '👦', tip: 'Thanh 1 ngân cao rồi thả nhẹ chữ sau.', exampleHanzi: '哥哥喜欢踢球。', examplePinyin: 'Gēge xǐhuan tīqiú.', exampleMeaning: 'Anh trai thích đá bóng.', category: 'Gia đình' },
   { id: 'jiejie', hanzi: '姐姐', pinyin: 'jiějie', meaning: 'Chị gái', emoji: '👧', tip: 'Chữ 姐 cũng có bộ 女 (phụ nữ) giống chữ 妈!', exampleHanzi: '姐姐在看书。', examplePinyin: 'Jiějie zài kànshū.', exampleMeaning: 'Chị gái đang đọc sách.', category: 'Gia đình' },
   { id: 'didi', hanzi: '弟弟', pinyin: 'dìdi', meaning: 'Em trai', emoji: '🧒', tip: 'Hai chữ giống nhau đọc thành 2 thanh: nặng rồi nhẹ.', exampleHanzi: '弟弟三岁了。', examplePinyin: 'Dìdi sān suì le.', exampleMeaning: 'Em trai 3 tuổi rồi.', category: 'Gia đình' },
-  { id: 'meimei', hanzi: '妹妹', pinyin: 'mèimei', meaning: 'Em gái', emoji: '👶', tip: 'Bộ 女 bên trái nhắc bé đây là người con gái trong nhà.', exampleHanzi: '妹妹很可爱。', examplePinyin: 'Mèimei hěn kěài.', exampleMeaning: 'Em gái rất đáng yêu.', category: 'Gia đình' },
+  { id: 'meimei', hanzi: '妹妹', pinyin: 'mèimei', meaning: 'Em gái', emoji: '👶', tip: 'Bộ 女 bên trái nhắc bé đây là người con gái trong nhà.', exampleHanzi: '妹妹很可爱。', examplePinyin: "Mèimei hěn kě'ài.", exampleMeaning: 'Em gái rất đáng yêu.', category: 'Gia đình' },
   { id: 'ai', hanzi: '爱', pinyin: 'ài', meaning: 'Yêu', emoji: '❤️', tip: 'Chữ 爱 (ái) đọc giống "ái" — yêu thương!', exampleHanzi: '我爱爸爸妈妈。', examplePinyin: 'Wǒ ài bàba māma.', exampleMeaning: 'Con yêu bố mẹ.', category: 'Gia đình' },
   { id: 'jia', hanzi: '家', pinyin: 'jiā', meaning: 'Nhà / Gia đình', emoji: '🏠', tip: 'Trên là mái nhà 宀, dưới là em heo nhỏ 豕 — ngôi nhà ấm áp!', exampleHanzi: '我爱我的家。', examplePinyin: 'Wǒ ài wǒ de jiā.', exampleMeaning: 'Tớ yêu ngôi nhà của tớ.', category: 'Gia đình' },
 
@@ -43,7 +45,7 @@ const BASE_VOCAB: VocabItem[] = [
   { id: 'mao', hanzi: '猫', pinyin: 'māo', meaning: 'Con mèo', emoji: '🐱', tip: 'Nghe giống tiếng mèo kêu "meo" nên nhớ siêu nhanh!', exampleHanzi: '我喜欢小猫。', examplePinyin: 'Wǒ xǐhuan xiǎo māo.', exampleMeaning: 'Tớ thích mèo con.', category: 'Con vật' },
   { id: 'gou', hanzi: '狗', pinyin: 'gǒu', meaning: 'Con chó', emoji: '🐶', tip: 'Có bộ thú 犭 ở bên trái giống chữ 猫.', exampleHanzi: '小狗很聪明。', examplePinyin: 'Xiǎo gǒu hěn cōngming.', exampleMeaning: 'Cún con rất thông minh.', category: 'Con vật' },
   { id: 'yu', hanzi: '鱼', pinyin: 'yú', meaning: 'Con cá', emoji: '🐟', tip: 'Dưới chữ 鱼 có 1 nét ngang giống mặt nước.', exampleHanzi: '小鱼在水里。', examplePinyin: 'Xiǎo yú zài shuǐ lǐ.', exampleMeaning: 'Cá nhỏ ở trong nước.', category: 'Con vật' },
-  { id: 'xiongmao', hanzi: '熊猫', pinyin: 'xióngmāo', meaning: 'Gấu trúc', emoji: '🐼', tip: 'Nghĩa là "gấu mèo" — chính là bạn ChaoBao!', exampleHanzi: '熊猫很可爱！', examplePinyin: 'Xióngmāo hěn kěài!', exampleMeaning: 'Gấu trúc dễ thương lắm!', category: 'Con vật' },
+  { id: 'xiongmao', hanzi: '熊猫', pinyin: 'xióngmāo', meaning: 'Gấu trúc', emoji: '🐼', tip: 'Nghĩa là "gấu mèo" — chính là bạn ChaoBao!', exampleHanzi: '熊猫很可爱！', examplePinyin: "Xióngmāo hěn kě'ài!", exampleMeaning: 'Gấu trúc dễ thương lắm!', category: 'Con vật' },
   { id: 'hongse', hanzi: '红色', pinyin: 'hóngsè', meaning: 'Màu đỏ', emoji: '🔴', tip: '红 (hồng/đỏ) + 色 (màu sắc).', exampleHanzi: '红色的苹果。', examplePinyin: 'Hóngsè de píngguǒ.', exampleMeaning: 'Quả táo màu đỏ.', category: 'Màu sắc' },
   { id: 'lanse', hanzi: '蓝色', pinyin: 'lánsè', meaning: 'Màu xanh dương', emoji: '🔵', tip: 'Màu bầu trời và màu áo ChaoBao!', exampleHanzi: '天空是蓝色的。', examplePinyin: 'Tiānkōng shì lánsè de.', exampleMeaning: 'Bầu trời màu xanh dương.', category: 'Màu sắc' },
   { id: 'lvse', hanzi: '绿色', pinyin: 'lǜsè', meaning: 'Màu xanh lá', emoji: '🟢', tip: 'Nhớ chu tròn môi ở âm ü (lǜ)!', exampleHanzi: '绿色的小树。', examplePinyin: 'Lǜsè de xiǎo shù.', exampleMeaning: 'Cây nhỏ màu xanh lá.', category: 'Màu sắc' },
@@ -103,7 +105,7 @@ const BASE_VOCAB: VocabItem[] = [
   { id: 'mingtian', hanzi: '明天', pinyin: 'míngtiān', meaning: 'Ngày mai', emoji: '📆', tip: 'Chữ 明 ghép 日 (mặt trời) + 月 (mặt trăng) = sáng rỡ!', exampleHanzi: '明天见！', examplePinyin: 'Míngtiān jiàn!', exampleMeaning: 'Ngày mai gặp lại nhé!', category: 'Thời gian' },
   { id: 'zuotian', hanzi: '昨天', pinyin: 'zuótiān', meaning: 'Hôm qua', emoji: '⏮️', tip: 'Có bộ 日 (ngày) nhắc chuyện đã qua.', exampleHanzi: '昨天我去学校。', examplePinyin: 'Zuótiān wǒ qù xuéxiào.', exampleMeaning: 'Hôm qua tớ đi học.', category: 'Thời gian' },
   { id: 'qichuang', hanzi: '起床', pinyin: 'qǐchuáng', meaning: 'Thức dậy', emoji: '⏰', tip: '起 (dậy) + 床 (giường) = Bước ra khỏi giường!', exampleHanzi: '我七点起床。', examplePinyin: 'Wǒ qī diǎn qǐchuáng.', exampleMeaning: 'Tớ thức dậy lúc 7 giờ.', category: 'Thời gian' },
-  { id: 'shuijiao', hanzi: '睡觉', pinyin: 'shuìjiào', meaning: 'Đi ngủ', emoji: '😴', tip: 'Ngủ sớm để cao lớn và thông minh nhé!', exampleHanzi: '晚安，我要睡觉了。', examplePinyin: 'Wǎnān, wǒ yào shuìjiào le.', exampleMeaning: 'Chúc ngủ ngon, con đi ngủ đây.', category: 'Thời gian' },
+  { id: 'shuijiao', hanzi: '睡觉', pinyin: 'shuìjiào', meaning: 'Đi ngủ', emoji: '😴', tip: 'Ngủ sớm để cao lớn và thông minh nhé!', exampleHanzi: '晚安，我要睡觉了。', examplePinyin: "Wǎn'ān, wǒ yào shuìjiào le.", exampleMeaning: 'Chúc ngủ ngon, con đi ngủ đây.', category: 'Thời gian' },
   { id: 'zaofan', hanzi: '早饭', pinyin: 'zǎofàn', meaning: 'Bữa sáng', emoji: '🥐', tip: '早 (sáng sớm) + 饭 (cơm/bữa ăn).', exampleHanzi: '我吃早饭了。', examplePinyin: 'Wǒ chī zǎofàn le.', exampleMeaning: 'Con ăn sáng rồi ạ.', category: 'Thời gian' },
   { id: 'xianzaidi', hanzi: '现在', pinyin: 'xiànzài', meaning: 'Bây giờ', emoji: '🕒', tip: 'Chỉ ngay thời điểm hiện tại.', exampleHanzi: '现在几点了？', examplePinyin: 'Xiànzài jǐ diǎn le?', exampleMeaning: 'Bây giờ mấy giờ rồi?', category: 'Thời gian' },
 
@@ -116,7 +118,7 @@ const BASE_VOCAB: VocabItem[] = [
   { id: 'nuli', hanzi: '努力', pinyin: 'nǔlì', meaning: 'Chăm chỉ / Cố gắng', emoji: '🏆', tip: 'Có chữ 力 (sức mạnh) ở dưới và bên phải!', exampleHanzi: '我每天努力学习！', examplePinyin: 'Wǒ měitiān nǔlì xuéxí!', exampleMeaning: 'Tớ chăm chỉ học mỗi ngày!', category: 'Cảm xúc' },
 ];
 
-export const VOCAB_LIST: VocabItem[] = [
+const RAW_VOCAB_LIST: VocabItem[] = [
   ...BASE_VOCAB,
   ...HSK2_BOOST_VOCAB,
   ...HSK3_BOOST_VOCAB,
@@ -124,7 +126,16 @@ export const VOCAB_LIST: VocabItem[] = [
   ...HSK23_MASTER_VOCAB,
   ...HSK23_STANDARD_VOCAB,
   ...HSK45_VOCAB,
+  ...HSK5_STANDARD_VOCAB,
+  ...HSK5_VOLUME2_VOCAB,
 ];
+
+const seenVocabIds = new Set<string>();
+export const VOCAB_LIST: VocabItem[] = RAW_VOCAB_LIST.filter((v) => {
+  if (seenVocabIds.has(v.id)) return false;
+  seenVocabIds.add(v.id);
+  return true;
+});
 
 export const VOCAB_MAP: Record<string, VocabItem> = Object.fromEntries(
   VOCAB_LIST.map((v) => [v.id, v])

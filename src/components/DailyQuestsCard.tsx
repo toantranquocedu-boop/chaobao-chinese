@@ -1,5 +1,6 @@
 import { CheckCircle2, Coins, Gift, Sparkles } from 'lucide-react';
 import type { UserProgress } from '../types/learning';
+import type { Hsk5MasteryTab } from './Hsk5MasteryModal';
 
 interface DailyQuestsCardProps {
   progress: UserProgress;
@@ -7,7 +8,20 @@ interface DailyQuestsCardProps {
   onClaimDailyCardChest: () => void;
   onOpenChaoAi: () => void;
   onStartNextLesson: () => void;
+  onChangeTargetHsk?: (level: 1 | 2 | 3 | 4 | 5) => void;
+  onOpenHsk5Mastery?: (tab?: Hsk5MasteryTab) => void;
 }
+
+const HSK_LEVEL_TARGETS: Record<
+  1 | 2 | 3 | 4 | 5,
+  { label: string; lessons: number; minutes: number; chaoTurns: number; desc: string }
+> = {
+  1: { label: 'HSK 1', lessons: 2, minutes: 10, chaoTurns: 4, desc: 'Làm quen Pinyin & hội thoại cơ bản' },
+  2: { label: 'HSK 2', lessons: 3, minutes: 12, chaoTurns: 5, desc: 'Tăng phản xạ nghe nói đời sống' },
+  3: { label: 'HSK 3', lessons: 3, minutes: 15, chaoTurns: 6, desc: 'Mở rộng mẫu câu & đọc hiểu ngắn' },
+  4: { label: 'HSK 4', lessons: 3, minutes: 18, chaoTurns: 6, desc: 'Nâng cấp từ nối & giao tiếp dài' },
+  5: { label: 'HSK 5', lessons: 2, minutes: 20, chaoTurns: 5, desc: 'Phân biệt từ · Đọc hiểu · Viết 80 chữ' },
+};
 
 export function DailyQuestsCard({
   progress,
@@ -15,45 +29,87 @@ export function DailyQuestsCard({
   onClaimDailyCardChest,
   onOpenChaoAi,
   onStartNextLesson,
+  onChangeTargetHsk,
+  onOpenHsk5Mastery,
 }: DailyQuestsCardProps) {
   const claimed = progress.claimedQuestIds ?? [];
+  const targetLevel = (progress.settings.targetHskLevel ?? 5) as 1 | 2 | 3 | 4 | 5;
+  const cfg = HSK_LEVEL_TARGETS[targetLevel];
+
   const lessonsToday = progress.dailyLessonsCount ?? 0;
   const chaoToday = progress.dailyChaoTurns ?? 0;
+  const synToday = progress.dailySynonymDrills ?? 0;
+  const readsToday = progress.dailyHsk5Reads ?? 0;
+  const writesToday = progress.dailyHsk5Writes ?? 0;
   const minToday = Math.round(progress.todayMinutes);
-  const goalMin = progress.settings.dailyGoalMin;
+  const goalMin = Math.max(progress.settings.dailyGoalMin, cfg.minutes);
 
-  const quests = [
-    {
-      id: 'q-lesson',
-      emoji: '🎓',
-      title: 'Hoàn thành 1 bài học hôm nay',
-      cur: Math.min(1, lessonsToday),
-      target: 1,
-      coins: 20,
-      actionLabel: 'Học ngay',
-      onAction: onStartNextLesson,
-    },
-    {
-      id: 'q-chao',
-      emoji: '🤖',
-      title: 'Trò chuyện 2 lượt cùng AI Chao',
-      cur: Math.min(2, chaoToday),
-      target: 2,
-      coins: 15,
-      actionLabel: 'Nói chuyện',
-      onAction: onOpenChaoAi,
-    },
-    {
-      id: 'q-goal',
-      emoji: '⏱️',
-      title: `Học đủ mục tiêu ${goalMin} phút`,
-      cur: Math.min(goalMin, minToday),
-      target: goalMin,
-      coins: 25,
-      actionLabel: 'Học tiếp',
-      onAction: onStartNextLesson,
-    },
-  ];
+  const quests =
+    targetLevel === 5
+      ? [
+          {
+            id: 'q-h5-syn',
+            emoji: '⚖️',
+            title: 'Luyện 4 câu phân biệt từ gần nghĩa HSK 5',
+            cur: Math.min(4, synToday),
+            target: 4,
+            coins: 20,
+            actionLabel: 'Luyện ngay',
+            onAction: () => (onOpenHsk5Mastery ? onOpenHsk5Mastery('synonyms') : onStartNextLesson()),
+          },
+          {
+            id: 'q-h5-read',
+            emoji: '📖',
+            title: 'Đọc hiểu 1 bài đọc HSK 5 (bấm dịch từ)',
+            cur: Math.min(1, readsToday),
+            target: 1,
+            coins: 20,
+            actionLabel: 'Đọc ngay',
+            onAction: () => (onOpenHsk5Mastery ? onOpenHsk5Mastery('reading') : onStartNextLesson()),
+          },
+          {
+            id: 'q-h5-write',
+            emoji: '✍️',
+            title: 'Chấm 1 bài văn HSK 5 hoặc tô 3 chữ Hán',
+            cur: Math.min(1, writesToday),
+            target: 1,
+            coins: 25,
+            actionLabel: 'Viết bài',
+            onAction: () => (onOpenHsk5Mastery ? onOpenHsk5Mastery('writing') : onStartNextLesson()),
+          },
+        ]
+      : [
+          {
+            id: `q-lesson-h${targetLevel}`,
+            emoji: '🎓',
+            title: `Hoàn thành ${cfg.lessons} bài học mục tiêu ${cfg.label}`,
+            cur: Math.min(cfg.lessons, lessonsToday),
+            target: cfg.lessons,
+            coins: 20,
+            actionLabel: 'Học ngay',
+            onAction: onStartNextLesson,
+          },
+          {
+            id: `q-chao-h${targetLevel}`,
+            emoji: '🤖',
+            title: `Trò chuyện ${cfg.chaoTurns} lượt cùng AI Chao`,
+            cur: Math.min(cfg.chaoTurns, chaoToday),
+            target: cfg.chaoTurns,
+            coins: 15,
+            actionLabel: 'Nói chuyện',
+            onAction: onOpenChaoAi,
+          },
+          {
+            id: `q-goal-h${targetLevel}`,
+            emoji: '⏱️',
+            title: `Học đủ mục tiêu ${goalMin} phút (${cfg.label})`,
+            cur: Math.min(goalMin, minToday),
+            target: goalMin,
+            coins: 25,
+            actionLabel: 'Học tiếp',
+            onAction: onStartNextLesson,
+          },
+        ];
 
   const doneCount = quests.filter((q) => q.cur >= q.target).length;
   const chestClaimed = claimed.includes('q-daily-chest');
@@ -61,31 +117,16 @@ export function DailyQuestsCard({
 
   return (
     <section
-      className="card"
-      aria-label="Nhiệm vụ hàng ngày tặng thẻ"
-      style={{
-        marginBottom: 14,
-        padding: 18,
-        border: '2px solid rgba(255, 184, 77, 0.45)',
-        background: 'linear-gradient(135deg, rgba(255, 176, 32, 0.14) 0%, var(--surface) 60%, rgba(73, 192, 248, 0.1) 100%)',
-      }}
+      className="card daily-quests-card"
+      aria-label="Nhiệm vụ hàng ngày theo cấp HSK"
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-          marginBottom: 14,
-        }}
-      >
+      <div className="dq-header">
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.06rem', fontWeight: 800, color: '#FFD166', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={18} color="#FFB84D" /> Nhiệm vụ hàng ngày ({doneCount}/{quests.length})
+          <h2 className="dq-title">
+            <Sparkles size={18} color="#FFB84D" /> Mục tiêu ngày · {cfg.label} ({doneCount}/{quests.length})
           </h2>
-          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-            Làm xong 3 nhiệm vụ → Mở miễn phí <strong>1 Rương Thẻ Quà</strong> + <strong>+20 Xu</strong>!
+          <p className="dq-sub">
+            {cfg.desc} — xong cả 3 nhận <strong>1 Rương Thẻ Quà</strong> + <strong>+15 Xu</strong>!
           </p>
         </div>
 
@@ -93,7 +134,6 @@ export function DailyQuestsCard({
           type="button"
           className={`btn btn-sm ${chestReady ? 'btn-sun' : 'btn-soft'}`}
           disabled={!chestReady && !chestClaimed}
-          style={chestClaimed ? { color: '#58CC02', borderColor: 'rgba(88, 204, 2, 0.5)' } : undefined}
           onClick={onClaimDailyCardChest}
         >
           {chestClaimed ? (
@@ -102,7 +142,7 @@ export function DailyQuestsCard({
             </>
           ) : chestReady ? (
             <>
-              <Gift size={16} /> Mở Rương Thẻ Quà Ngay!
+              <Gift size={16} /> Mở Rương Thẻ Quà!
             </>
           ) : (
             <>
@@ -112,7 +152,25 @@ export function DailyQuestsCard({
         </button>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* HSK 1-5 Level Goal Selector */}
+      {onChangeTargetHsk && (
+        <div className="dq-level-bar" role="group" aria-label="Chọn cấp độ mục tiêu hàng ngày">
+          <span className="dq-level-label">Mục tiêu cấp:</span>
+          {([1, 2, 3, 4, 5] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`dq-level-btn ${targetLevel === lv ? 'is-active' : ''}`}
+              aria-pressed={targetLevel === lv}
+              onClick={() => onChangeTargetHsk(lv)}
+            >
+              HSK {lv}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="dq-list">
         {quests.map((q) => {
           const isDone = q.cur >= q.target;
           const isClaimed = claimed.includes(q.id);
@@ -121,39 +179,24 @@ export function DailyQuestsCard({
           return (
             <div
               key={q.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '10px 12px',
-                borderRadius: 14,
-                background: isClaimed ? 'rgba(88, 204, 2, 0.12)' : 'var(--surface-soft)',
-                border: `1.5px solid ${isClaimed ? 'rgba(88, 204, 2, 0.45)' : isDone ? '#FFB84D' : 'var(--border)'}`,
-                flexWrap: 'wrap',
-              }}
+              className={`dq-item ${isClaimed ? 'is-claimed' : isDone ? 'is-ready' : ''}`}
             >
-              <span style={{ fontSize: '1.45rem' }} aria-hidden="true">
+              <span className="dq-emoji" aria-hidden="true">
                 {q.emoji}
               </span>
-              <div style={{ flex: 1, minWidth: 160 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                  <strong style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>{q.title}</strong>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: isDone ? '#58CC02' : 'var(--ink-muted)' }}>
+              <div className="dq-main">
+                <div className="dq-row-top">
+                  <strong>{q.title}</strong>
+                  <span className={`dq-count ${isDone ? 'is-done' : ''}`}>
                     {q.cur}/{q.target}
                   </span>
                 </div>
-                <progress
-                  className="cb-progress"
-                  value={pct}
-                  max={100}
-                  style={{ marginTop: 6, height: 8 }}
-                  aria-label={q.title}
-                />
+                <progress className="cb-progress dq-progress" value={pct} max={100} aria-label={q.title} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div>
                 {isClaimed ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 800, color: '#58CC02' }}>
+                  <span className="dq-claimed-tag">
                     <CheckCircle2 size={15} /> Đã nhận
                   </span>
                 ) : isDone ? (
@@ -165,11 +208,7 @@ export function DailyQuestsCard({
                     <Coins size={14} /> Nhận +{q.coins} Xu
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn btn-soft btn-sm"
-                    onClick={q.onAction}
-                  >
+                  <button type="button" className="btn btn-soft btn-sm" onClick={q.onAction}>
                     {q.actionLabel}
                   </button>
                 )}

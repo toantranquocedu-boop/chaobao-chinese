@@ -1,20 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines,
   Compass,
+  Eye,
+  EyeOff,
   Flame,
   Gift,
   Heart,
   Home,
   MessageCircleHeart,
   Store,
+  TrainFront,
 } from 'lucide-react';
 import { AiLessonModal } from './components/AiLessonModal';
 import { ChaoChat } from './components/ChaoChat';
 import { ChestRevealModal } from './components/ChestRevealModal';
 import { CustomizableCharacter } from './components/CustomizableCharacter';
 import { DiscoverTab } from './components/DiscoverTab';
+import { DuHoaKyTab } from './components/DuHoaKyTab';
 import { Hsk3MockModal } from './components/Hsk3MockModal';
+import { Hsk5MasteryModal, type Hsk5MasteryTab } from './components/Hsk5MasteryModal';
 import { LearningPath } from './components/LearningPath';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PasscodeGate } from './components/PasscodeGate';
@@ -29,6 +34,9 @@ import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
 import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
 import type { RewardCardData } from './data/rewardCards';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
+import type { DuHoaKyStation, DuHoaKyTier } from './data/duHoaKyData';
+import { computeRankFromPct, createMistakeKey } from './data/duHoaKyExpansion';
+import type { DuHoaKyMissedItem, DuHoaKyRoundResult } from './components/DuHoaKySecretGames';
 import type { LessonData, SeasonId, TabId, UserProgress, UserSettings, WearableSlot } from './types/learning';
 import { playChime } from './utils/audio';
 import {
@@ -52,6 +60,8 @@ import {
   getTodayKey,
   loadProgress,
   mergeProgress,
+  recordExamMistake,
+  resolveExamMistake,
   saveProgress,
   scheduleSrsReview,
   setActiveAccount as persistActiveAccount,
@@ -70,6 +80,7 @@ const DOCK_ITEMS: {
   { id: 'learn', label: 'Lộ trình', color: '#FF9600', icon: Home },
   { id: 'pinyin', label: 'Pinyin', color: '#FFC800', icon: AudioLines },
   { id: 'chao', label: 'AI Chao', color: '#49C0F8', icon: MessageCircleHeart },
+  { id: 'duhoaky', label: 'Du Hoa Ký', color: '#2EC4B6', icon: TrainFront },
   { id: 'review', label: 'Ôn tập', color: '#FF85B3', icon: Heart },
   { id: 'discover', label: 'Tri thức', color: '#58CC02', icon: Compass },
   { id: 'rewards', label: 'Quà & Shop', color: '#CE82FF', icon: Store },
@@ -84,6 +95,8 @@ export function App() {
   const [placementOpen, setPlacementOpen] = useState(false);
   const [aiLessonOpen, setAiLessonOpen] = useState(false);
   const [hsk3MockOpen, setHsk3MockOpen] = useState(false);
+  const [hsk5MasteryOpen, setHsk5MasteryOpen] = useState(false);
+  const [hsk5MasteryTab, setHsk5MasteryTab] = useState<Hsk5MasteryTab>('synonyms');
   const [rewardsHubTab, setRewardsHubTab] = useState<RewardsHubTab | null>(null);
   const [unlocked, setUnlocked] = useState<boolean>(() => {
     try {
@@ -106,6 +119,20 @@ export function App() {
     titleVi: string;
   }>({ open: false, card: null, bonusCoins: 20, titleVi: 'Rương Báu Bí Ẩn!' });
   const [toast, setToast] = useState<string>('');
+  const prevStreakRef = useRef<number>(progress.streakDays);
+  const streakBadgeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (progress.streakDays > prevStreakRef.current) {
+      const el = streakBadgeRef.current;
+      if (el) {
+        el.classList.remove('is-pulsing');
+        void el.offsetWidth;
+        el.classList.add('is-pulsing');
+      }
+    }
+    prevStreakRef.current = progress.streakDays;
+  }, [progress.streakDays]);
 
   useEffect(() => {
     saveProgress(progress, activeAccount);
@@ -127,7 +154,7 @@ export function App() {
     setProgress(merged);
     window.setTimeout(() => {
       showToast(
-        `Đã đồng bộ TK ${accountId}: ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP (${merged.settings.childName})!`
+        `Đã đồng bộ ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP cho ${merged.settings.childName}!`
       );
     }, 250);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -181,8 +208,8 @@ export function App() {
       let next = touchStreak(prev, res.minutes);
       const oldRec = next.completedLessons[res.lessonId];
       const earnedStars = oldRec ? Math.max(0, res.stars - oldRec.stars) : res.stars;
-      const bonusCoins = res.stars === 3 ? 25 : 15;
-      const lessonsPerPiece = Math.max(1, next.settings.lessonsPerPiece || 2);
+      const bonusCoins = res.stars === 3 ? 15 : 10;
+      const lessonsPerPiece = Math.max(2, next.settings.lessonsPerPiece || 4);
       const nextToward = (next.lessonsTowardPiece ?? 0) + 1;
 
       next = {
@@ -212,7 +239,7 @@ export function App() {
           Date.now() + Object.keys(next.completedLessons).length
         );
         next = outcome.nextProgress;
-        const threshold = next.settings.duplicateThreshold || 5;
+        const threshold = next.settings.duplicateThreshold || 8;
         if (outcome.isDuplicate) {
           pieceNotice = ` · +1 mảnh trùng (${next.duplicatePieceCount}/${threshold} đổi thẻ!)`;
         } else {
@@ -239,7 +266,7 @@ export function App() {
     });
 
     setActiveLesson(null);
-    const earned = res.stars === 3 ? 25 : 15;
+    const earned = res.stars === 3 ? 15 : 10;
     showToast(`Hoàn thành! +${res.xp} XP & +${earned} Xu${pieceNotice}`);
 
     if (seasonBonusCard && completedSeasonTitle) {
@@ -268,7 +295,7 @@ export function App() {
       undefined,
       Date.now() + milestoneIndex * 13
     );
-    const threshold = progress.settings.duplicateThreshold || 5;
+    const threshold = progress.settings.duplicateThreshold || 8;
     let nextState: UserProgress = {
       ...outcome.nextProgress,
       claimedDailyMilestones: [...progress.claimedDailyMilestones, milestoneIndex],
@@ -321,7 +348,7 @@ export function App() {
       undefined,
       Date.now() + progress.ownedPieceIds.length * 7 + progress.duplicatePieceCount
     );
-    const threshold = progress.settings.duplicateThreshold || 5;
+    const threshold = progress.settings.duplicateThreshold || 8;
     let nextState = outcome.nextProgress;
 
     let bonusCard: RewardCardData | null = null;
@@ -356,7 +383,7 @@ export function App() {
   };
 
   const handleFuseDuplicates = () => {
-    const threshold = progress.settings.duplicateThreshold || 5;
+    const threshold = progress.settings.duplicateThreshold || 8;
     if (progress.duplicatePieceCount < threshold) {
       showToast(`Bé cần đủ ${threshold} mảnh trùng lặp để ghép thành 1 thẻ mới!`);
       return;
@@ -451,7 +478,7 @@ export function App() {
 
   const handleClaimChest = (chestId: string, preferredCardId?: string) => {
     const reward = pickRewardCard(progress.unlockedCardIds, preferredCardId);
-    const bonusCoins = 25;
+    const bonusCoins = 20;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + bonusCoins,
@@ -487,7 +514,7 @@ export function App() {
     const existing = progress.claimedQuestIds ?? [];
     if (existing.includes('q-daily-chest')) return;
     const reward = pickRewardCard(progress.unlockedCardIds);
-    const bonusCoins = 20;
+    const bonusCoins = 15;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + bonusCoins,
@@ -505,10 +532,10 @@ export function App() {
   };
 
   const handleOpenMysteryChest = () => {
-    const cost = 40;
+    const cost = 100;
     if (progress.coins < cost) return;
     const reward = pickRewardCard(progress.unlockedCardIds);
-    const bonusCoins = 10;
+    const bonusCoins = 5;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins - cost + bonusCoins,
@@ -637,9 +664,9 @@ export function App() {
       const next = touchStreak(prev, 0.4);
       return {
         ...next,
-        xp: next.xp + 5,
-        spendableXp: next.spendableXp + 5,
-        coins: next.coins + 5,
+        xp: next.xp + 3,
+        spendableXp: next.spendableXp + 3,
+        coins: next.coins + 3,
       };
     });
   };
@@ -686,9 +713,9 @@ export function App() {
       const next = touchStreak(prev, 0.4);
       return {
         ...next,
-        xp: next.xp + 3,
-        spendableXp: next.spendableXp + 3,
-        coins: next.coins + 2,
+        xp: next.xp + 2,
+        spendableXp: next.spendableXp + 2,
+        coins: next.coins + 1,
         chaoTurnsCount: next.chaoTurnsCount + 1,
         dailyChaoTurns: (next.dailyChaoTurns ?? 0) + 1,
       };
@@ -723,23 +750,33 @@ export function App() {
       showToast(`Bé trả lời đúng ${score}/${total} câu! (Đã nhận thưởng truyện này rồi)`);
       return;
     }
-    const outcome = grantSeasonalPiece(
-      progress,
-      progress.settings.activeSeason,
-      undefined,
-      Date.now() + score * 17
-    );
-    const base = touchStreak(outcome.nextProgress, 2);
-    const bonusXp = 40;
+    const earnedPiece = score >= total && total > 0;
+    const base = earnedPiece
+      ? touchStreak(
+          grantSeasonalPiece(
+            progress,
+            progress.settings.activeSeason,
+            undefined,
+            Date.now() + score * 17
+          ).nextProgress,
+          2
+        )
+      : touchStreak(progress, 2);
+    const bonusXp = earnedPiece ? 30 : 20;
+    const bonusCoins = earnedPiece ? 15 : 10;
     setProgress({
       ...base,
       xp: base.xp + bonusXp,
       spendableXp: base.spendableXp + bonusXp,
-      stars: base.stars + 1,
-      coins: base.coins + 25,
+      stars: base.stars + (earnedPiece ? 1 : 0),
+      coins: base.coins + bonusCoins,
       readStoryIds: [...base.readStoryIds, storyId],
     });
-    showToast(`Xuất sắc (${score}/${total})! Nhận +${bonusXp} XP & +1 mảnh ghép lễ hội!`);
+    showToast(
+      earnedPiece
+        ? `Hoàn hảo (${score}/${total})! Nhận +${bonusXp} XP, +${bonusCoins} Xu & +1 mảnh ghép lễ hội!`
+        : `Giỏi lắm (${score}/${total})! Nhận +${bonusXp} XP & +${bonusCoins} Xu (đúng 100% để nhận mảnh ghép!).`
+    );
   };
 
   const handlePlacementComplete = (level: number, score: number) => {
@@ -764,7 +801,7 @@ export function App() {
     const fresh = createInitialProgress(activeAccount);
     setProgress(fresh);
     saveProgress(fresh, activeAccount);
-    showToast(`Đã đặt lại tiến độ Tài khoản ${activeAccount}.`);
+    showToast('Đã đặt lại tiến độ học.');
   };
 
   const handleStartQuickLesson = () => {
@@ -774,7 +811,6 @@ export function App() {
   };
 
   const handleUnlock = (targetAccount: AccountId, remember: boolean) => {
-    // Save current account safely before switching so zero data is ever lost
     saveProgress(progress, activeAccount);
     persistActiveAccount(targetAccount);
     const nextProgress = loadProgress(targetAccount);
@@ -859,12 +895,18 @@ export function App() {
           </button>
 
           <button
+            ref={streakBadgeRef}
             type="button"
             className="winter-hud-metric winter-hud-metric--streak"
             onClick={() => setProfileOpen(true)}
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget) {
+                e.currentTarget.classList.remove('is-pulsing');
+              }
+            }}
             aria-label={`Chuỗi học tập: ${progress.streakDays} ngày`}
           >
-            <Flame size={20} fill="#FF9600" color="#FF5A26" />
+            <Flame size={20} fill="#FF9600" color="#FF5A26" className="winter-streak-flame" />
             <span className="winter-hud-val winter-hud-val--streak">{progress.streakDays}</span>
           </button>
 
@@ -880,6 +922,20 @@ export function App() {
             <span className="winter-hud-val winter-hud-val--coins">
               {progress.ownedPieceIds.length} mảnh
             </span>
+          </button>
+
+          <button
+            type="button"
+            className={`winter-pinyin-btn ${progress.settings.showPinyinDefault ? 'is-on' : 'is-off'}`}
+            aria-pressed={progress.settings.showPinyinDefault}
+            onClick={() =>
+              handleUpdateSettings({ showPinyinDefault: !progress.settings.showPinyinDefault })
+            }
+            aria-label={progress.settings.showPinyinDefault ? 'Ẩn Pinyin' : 'Hiện Pinyin'}
+            title="Bật hoặc tắt hiển thị Pinyin toàn ứng dụng"
+          >
+            {progress.settings.showPinyinDefault ? <Eye size={14} /> : <EyeOff size={14} />}
+            <span>PY</span>
           </button>
         </div>
       </header>
@@ -924,6 +980,17 @@ export function App() {
                 onOpenShop={() => setRewardsHubTab('shop')}
                 onOpenAiLesson={() => setAiLessonOpen(true)}
                 onOpenHsk3Mock={() => setHsk3MockOpen(true)}
+                onOpenHsk5Mastery={(nextTab) => {
+                  setHsk5MasteryTab(nextTab ?? 'synonyms');
+                  setHsk5MasteryOpen(true);
+                }}
+                onChangeTargetHsk={(lv) => {
+                  setProgress((prev) => ({
+                    ...prev,
+                    settings: { ...prev.settings, targetHskLevel: lv },
+                  }));
+                  showToast(`Đã chuyển mục tiêu hàng ngày sang ${`HSK ${lv}`}!`);
+                }}
                 onClaimChest={handleClaimChest}
                 onClaimQuest={handleClaimQuest}
                 onClaimDailyCardChest={handleClaimDailyCardChest}
@@ -942,6 +1009,7 @@ export function App() {
                 onCompleteScenario={handleCompleteScenario}
                 onAiTurn={handleAiTurn}
                 onUpdateSettings={handleUpdateSettings}
+                onSaveWordToReview={handleSaveWordToReview}
               />
             )}
             {tab === 'review' && (
@@ -950,6 +1018,114 @@ export function App() {
                 onRateCard={handleRateCard}
                 onEarnXp={handleEarnXp}
                 onStartQuickLesson={handleStartQuickLesson}
+                onResolveExamMistake={(mistakeId) => {
+                  setProgress((prev) => resolveExamMistake(prev, mistakeId));
+                  showToast('Đã đánh dấu nắm vững lỗi sai này!');
+                }}
+              />
+            )}
+            {tab === 'duhoaky' && (
+              <DuHoaKyTab
+                progress={progress}
+                onFinishStation={(station: DuHoaKyStation, tier: DuHoaKyTier, result: DuHoaKyRoundResult) => {
+                  const pct = Math.round((result.correct / Math.max(1, result.total)) * 100);
+                  const passed = pct >= 60;
+                  const rank = computeRankFromPct(pct);
+                  const earnedXp = passed
+                    ? Math.max(20, Math.round(station.xpReward * (pct / 100)))
+                    : 10;
+                  const earnedCoins = passed
+                    ? Math.max(10, Math.round(station.coinsReward * (pct / 100)))
+                    : 5;
+                  setProgress((prev) => {
+                    const next = touchStreak(prev, 4);
+                    const prevStamp = next.duHoaKyStamps?.[station.id];
+                    const tiers = passed
+                      ? Array.from(new Set([...(prevStamp?.tiers ?? []), tier]))
+                      : prevStamp?.tiers ?? [];
+                    const bestPct = Math.max(prevStamp?.bestPct ?? 0, pct);
+                    const prevHs = next.duHoaKyHighScores?.[station.id];
+                    const bestPoints = Math.max(prevHs?.bestPoints ?? 0, result.points);
+                    const bestCombo = Math.max(prevHs?.bestCombo ?? 0, result.maxCombo);
+                    const bestRank = computeRankFromPct(Math.max(prevHs?.bestPct ?? 0, pct));
+                    const runs = [
+                      { points: result.points, pct, combo: result.maxCombo, tier, at: Date.now() },
+                      ...(prevHs?.runs ?? []),
+                    ]
+                      .sort((a, b) => b.points - a.points)
+                      .slice(0, 5);
+                    return {
+                      ...next,
+                      xp: next.xp + earnedXp,
+                      spendableXp: next.spendableXp + earnedXp,
+                      coins: next.coins + earnedCoins,
+                      duHoaKyStamps: {
+                        ...(next.duHoaKyStamps ?? {}),
+                        [station.id]: {
+                          bestPct,
+                          tiers,
+                          stampedAt: passed ? Date.now() : prevStamp?.stampedAt ?? 0,
+                        },
+                      },
+                      duHoaKyHighScores: {
+                        ...(next.duHoaKyHighScores ?? {}),
+                        [station.id]: {
+                          bestPoints,
+                          bestPct: Math.max(prevHs?.bestPct ?? 0, pct),
+                          bestCombo,
+                          bestRank,
+                          runs,
+                        },
+                      },
+                    };
+                  });
+                  showToast(
+                    passed
+                      ? `Đóng dấu ga ${station.cityVi}! Hạng ${rank} · ${result.points} điểm · +${earnedXp} XP & +${earnedCoins} Xu`
+                      : `Chuyến tàu ${station.cityVi}: ${pct}% · +${earnedXp} XP (cần 60% để đóng dấu)`
+                  );
+                }}
+                onRecordMistake={(station: DuHoaKyStation, item: DuHoaKyMissedItem) => {
+                  const id = createMistakeKey(station.id, item.prompt, item.answer);
+                  setProgress((prev) => {
+                    const list = prev.duHoaKyMistakes ?? [];
+                    const existing = list.find((m) => m.id === id);
+                    const nextList = existing
+                      ? list.map((m) =>
+                          m.id === id
+                            ? { ...m, wrongCount: m.wrongCount + 1, lastMissedAt: Date.now() }
+                            : m
+                        )
+                      : [
+                          {
+                            id,
+                            stationId: station.id,
+                            stationName: station.cityVi,
+                            prompt: item.prompt,
+                            hanzi: item.hanzi,
+                            pinyin: item.pinyin,
+                            answer: item.answer,
+                            wrongCount: 1,
+                            lastMissedAt: Date.now(),
+                          },
+                          ...list,
+                        ].slice(0, 80);
+                    return { ...prev, duHoaKyMistakes: nextList };
+                  });
+                }}
+                onMasterMistake={(mistakeId: string) => {
+                  setProgress((prev) => ({
+                    ...prev,
+                    xp: prev.xp + 5,
+                    spendableXp: prev.spendableXp + 5,
+                    duHoaKyMistakes: (prev.duHoaKyMistakes ?? []).filter((m) => m.id !== mistakeId),
+                  }));
+                  showToast('Đã nắm vững từ này! +5 XP');
+                }}
+                onClearAllMistakes={() => {
+                  setProgress((prev) => ({ ...prev, duHoaKyMistakes: [] }));
+                  showToast('Đã làm sạch sổ tay sửa lỗi Du Hoa Ký');
+                }}
               />
             )}
             {tab === 'discover' && (
@@ -1008,7 +1184,7 @@ export function App() {
                     <span className="duo-dock-badge">{dueCount}</span>
                   )}
                   {item.id === 'rewards' &&
-                    progress.duplicatePieceCount >= (progress.settings.duplicateThreshold || 5) && (
+                    progress.duplicatePieceCount >= (progress.settings.duplicateThreshold || 8) && (
                       <span className="duo-dock-badge">!</span>
                     )}
                 </span>
@@ -1031,100 +1207,194 @@ export function App() {
       )}
 
       {/* Parent Profile & Settings Dialog */}
-      <ProfileModal
-        open={profileOpen}
-        accountId={activeAccount}
-        progress={progress}
-        onClose={() => setProfileOpen(false)}
-        onUpdateSettings={handleUpdateSettings}
-        onResetProgress={handleResetProgress}
-        onRestoreProgress={(incoming, targetAccount) => {
-          const base = targetAccount === activeAccount ? progress : loadProgress(targetAccount);
-          const merged = mergeProgress(base, incoming);
-          saveProgress(merged, targetAccount);
-          if (targetAccount === activeAccount) {
-            setProgress(merged);
-          } else {
-            // Switch cleanly so user immediately sees their restored account
-            saveProgress(progress, activeAccount);
-            persistActiveAccount(targetAccount);
-            setActiveAccountState(targetAccount);
-            setProgress(merged);
-          }
-          showToast(
-            `Đã khôi phục TK ${targetAccount}: ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP!`
-          );
-        }}
-        onLockNow={handleLockNow}
-        onOpenAiTab={() => {
-          setRewardsHubTab(null);
-          setTab('chao');
-        }}
-      />
+      {profileOpen && (
+        <ProfileModal
+          open={profileOpen}
+          accountId={activeAccount}
+          progress={progress}
+          onClose={() => setProfileOpen(false)}
+          onUpdateSettings={handleUpdateSettings}
+          onResetProgress={handleResetProgress}
+          onRestoreProgress={(incoming, targetAccount) => {
+            const base = targetAccount === activeAccount ? progress : loadProgress(targetAccount);
+            const merged = mergeProgress(base, incoming);
+            saveProgress(merged, targetAccount);
+            if (targetAccount === activeAccount) {
+              setProgress(merged);
+            } else {
+              saveProgress(progress, activeAccount);
+              persistActiveAccount(targetAccount);
+              setActiveAccountState(targetAccount);
+              setProgress(merged);
+            }
+            showToast(`Đã khôi phục ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP!`);
+          }}
+          onLockNow={handleLockNow}
+          onOpenAiTab={() => {
+            setRewardsHubTab(null);
+            setTab('chao');
+          }}
+        />
+      )}
 
       {/* AI Placement Test Modal */}
-      <PlacementTestModal
-        open={placementOpen}
-        childName={progress.settings.childName}
-        speechRate={progress.settings.speechRate}
-        onClose={() => setPlacementOpen(false)}
-        onComplete={handlePlacementComplete}
-      />
+      {placementOpen && (
+        <PlacementTestModal
+          open={placementOpen}
+          childName={progress.settings.childName}
+          speechRate={progress.settings.speechRate}
+          onClose={() => setPlacementOpen(false)}
+          onComplete={handlePlacementComplete}
+        />
+      )}
 
       {/* Endless AI Custom Lesson Modal */}
-      <AiLessonModal
-        open={aiLessonOpen}
-        childName={progress.settings.childName}
-        speechRate={progress.settings.speechRate}
-        soundFx={progress.settings.soundFx}
-        onClose={() => setAiLessonOpen(false)}
-        onComplete={(xp, coins) => {
-          setProgress((prev) => {
-            const next = touchStreak(prev, 4);
-            return {
-              ...next,
-              xp: next.xp + xp,
-              spendableXp: next.spendableXp + xp,
-              coins: next.coins + coins,
-            };
-          });
-          showToast(`Hoàn thành bài AI! +${xp} XP & +${coins} Xu vàng!`);
-        }}
-      />
+      {aiLessonOpen && (
+        <AiLessonModal
+          open={aiLessonOpen}
+          childName={progress.settings.childName}
+          speechRate={progress.settings.speechRate}
+          soundFx={progress.settings.soundFx}
+          onClose={() => setAiLessonOpen(false)}
+          onComplete={(xp, coins) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, 4);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+              };
+            });
+            showToast(`Hoàn thành bài AI! +${xp} XP & +${coins} Xu vàng!`);
+          }}
+        />
+      )}
 
       {/* Split HSK 2 & HSK 3 Mock Exam Modal */}
-      <Hsk3MockModal
-        open={hsk3MockOpen}
-        childName={progress.settings.childName}
-        equippedCostume={progress.equippedCostume}
-        speechRate={progress.settings.speechRate}
-        soundFx={progress.settings.soundFx}
-        onClose={() => setHsk3MockOpen(false)}
-        onComplete={(xp, coins) => {
-          setProgress((prev) => {
-            const next = touchStreak(prev, 5);
-            return {
-              ...next,
-              xp: next.xp + xp,
-              spendableXp: next.spendableXp + xp,
-              coins: next.coins + coins,
-            };
-          });
-          showToast(`Hoàn thành đề thi thử HSK! +${xp} XP & +${coins} Xu vàng!`);
-        }}
-      />
+      {hsk3MockOpen && (
+        <Hsk3MockModal
+          open={hsk3MockOpen}
+          childName={progress.settings.childName}
+          equippedCostume={progress.equippedCostume}
+          speechRate={progress.settings.speechRate}
+          soundFx={progress.settings.soundFx}
+          onClose={() => setHsk3MockOpen(false)}
+          onComplete={(xp, coins) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, 5);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+              };
+            });
+            showToast(`Hoàn thành đề thi thử HSK! +${xp} XP & +${coins} Xu vàng!`);
+          }}
+        />
+      )}
+
+      {/* Official HSK 5（上）Standard Course Mastery Hub Modal */}
+      {hsk5MasteryOpen && (
+        <Hsk5MasteryModal
+          open={hsk5MasteryOpen}
+          initialTab={hsk5MasteryTab}
+          childName={progress.settings.childName}
+          readHsk5Ids={progress.readHsk5Ids ?? []}
+          showPinyin={progress.settings.showPinyinDefault}
+          speechRate={progress.settings.speechRate}
+          soundFx={progress.settings.soundFx}
+          onClose={() => setHsk5MasteryOpen(false)}
+          onSaveWordToReview={handleSaveWordToReview}
+          onRecordMistake={(entry) => {
+            setProgress((prev) => recordExamMistake(prev, entry));
+          }}
+          onSynonymAnswered={() => {
+            setProgress((prev) => ({
+              ...prev,
+              dailySynonymDrills: (prev.dailySynonymDrills ?? 0) + 1,
+            }));
+          }}
+          onHanziDone={(ch) => {
+            setProgress((prev) => ({
+              ...prev,
+              xp: prev.xp + 10,
+              spendableXp: prev.spendableXp + 10,
+              dailyHsk5Writes: (prev.dailyHsk5Writes ?? 0) + 1,
+            }));
+            showToast(`Viết chuẩn chữ "${ch}"! +10 XP`);
+          }}
+          onEssayGraded={(xp, coins, score, topicTitle) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, 6);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+                dailyHsk5Writes: (next.dailyHsk5Writes ?? 0) + 1,
+              };
+            });
+            showToast(`Chấm xong "${topicTitle}": ${score}/100! +${xp} XP & +${coins} Xu`);
+          }}
+          onCompleteReading={(readingId, score, total, titleVi) => {
+            setProgress((prev) => {
+              const already = (prev.readHsk5Ids ?? []).includes(readingId);
+              const next = touchStreak(prev, 5);
+              const xp = already ? 10 : Math.max(25, score * 12);
+              const coins = already ? 5 : 15;
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+                dailyHsk5Reads: (next.dailyHsk5Reads ?? 0) + 1,
+                readHsk5Ids: Array.from(new Set([...(next.readHsk5Ids ?? []), readingId])),
+              };
+            });
+            showToast(`Hoàn thành đọc hiểu "${titleVi}" (${score}/${total} câu)!`);
+          }}
+          onDictationCompleted={(xp, coins, accuracy) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, 4);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+              };
+            });
+            showToast(`Chép chính tả đạt ${accuracy}%! +${xp} XP & +${coins} Xu`);
+          }}
+          onCompleteExam={(xp, coins, examTitle) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, 10);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+              };
+            });
+            showToast(`Hoàn thành ${examTitle}! +${xp} XP & +${coins} Xu vàng!`);
+          }}
+        />
+      )}
 
       {/* Treasure Chest & Collectible Card Reveal Modal */}
-      <ChestRevealModal
-        open={chestState.open}
-        card={chestState.card}
-        bonusCoins={chestState.bonusCoins}
-        titleVi={chestState.titleVi}
-        childName={progress.settings.childName}
-        soundFx={progress.settings.soundFx}
-        speechRate={progress.settings.speechRate}
-        onClose={() => setChestState((prev) => ({ ...prev, open: false }))}
-      />
+      {chestState.open && (
+        <ChestRevealModal
+          open={chestState.open}
+          card={chestState.card}
+          bonusCoins={chestState.bonusCoins}
+          titleVi={chestState.titleVi}
+          childName={progress.settings.childName}
+          soundFx={progress.settings.soundFx}
+          speechRate={progress.settings.speechRate}
+          onClose={() => setChestState((prev) => ({ ...prev, open: false }))}
+        />
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

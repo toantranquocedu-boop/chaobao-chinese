@@ -549,3 +549,70 @@ export function playUnboxingChime(rarity: 'R' | 'SR' | 'SSR', enabled = true): v
     tone(783.99, 0.1, 0.24, 0.075);
   }
 }
+
+export function playDuHoaKySfx(
+  kind: 'whistle' | 'combo' | 'tick' | 'wrong' | 'unlock' | 'record',
+  enabled = true,
+  comboLevel = 1
+): void {
+  if (!enabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const tone = (
+    freq: number,
+    start: number,
+    dur: number,
+    vol: number,
+    type: OscillatorType = 'triangle',
+    endFreq?: number
+  ) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now + start);
+    if (endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + start + dur);
+    }
+    gain.gain.setValueAtTime(0.001, now + start);
+    gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + start);
+    osc.stop(now + start + dur + 0.03);
+  };
+
+  if (kind === 'whistle') {
+    // Warm twin-tone vintage steam train whistle
+    tone(523.25, 0, 0.28, 0.065, 'sine', 540);
+    tone(659.25, 0, 0.28, 0.045, 'triangle', 672);
+    tone(523.25, 0.34, 0.42, 0.07, 'sine', 512);
+    tone(659.25, 0.34, 0.42, 0.05, 'triangle', 645);
+  } else if (kind === 'combo') {
+    const semis = Math.min(10, Math.max(0, comboLevel - 1));
+    const root = 523.25 * Math.pow(2, semis / 12);
+    tone(root, 0, 0.12, 0.075, 'triangle');
+    tone(root * 1.25, 0.07, 0.18, 0.08, 'triangle');
+    if (comboLevel >= 3) {
+      tone(root * 1.5, 0.14, 0.22, 0.085, 'sine');
+    }
+  } else if (kind === 'tick') {
+    tone(880, 0, 0.045, 0.03, 'square', 660);
+  } else if (kind === 'wrong') {
+    tone(220, 0, 0.16, 0.07, 'sawtooth', 165);
+    tone(185, 0.11, 0.2, 0.06, 'sine', 135);
+  } else if (kind === 'unlock') {
+    tone(587.33, 0, 0.14, 0.08, 'triangle');
+    tone(739.99, 0.1, 0.14, 0.085, 'triangle');
+    tone(880, 0.2, 0.18, 0.09, 'triangle');
+    tone(1174.66, 0.3, 0.36, 0.1, 'sine');
+  } else if (kind === 'record') {
+    tone(523.25, 0, 0.12, 0.08, 'triangle');
+    tone(659.25, 0.09, 0.12, 0.08, 'triangle');
+    tone(783.99, 0.18, 0.14, 0.085, 'triangle');
+    tone(1046.5, 0.27, 0.2, 0.095, 'triangle');
+    tone(1318.5, 0.38, 0.42, 0.1, 'sine');
+  }
+}

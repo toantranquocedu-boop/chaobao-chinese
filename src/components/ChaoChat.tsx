@@ -1,28 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookmarkPlus,
+  BookOpen,
+  Check,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
+  Languages,
+  MessageSquare,
   Mic,
   MicOff,
   PhoneCall,
+  PhoneOff,
+  RotateCcw,
   Send,
   Sparkles,
   Volume2,
   X,
+  Zap,
 } from 'lucide-react';
 import { CHAO_SCENARIOS } from '../data/chaoScenarios';
 import type {
   ChaoAiAnalysis,
   ChaoOption,
   ChaoScenario,
+  ChaoTutorMode,
+  ChaoWordToken,
   UserProgress,
   UserSettings,
 } from '../types/learning';
-import { askChaoAi, checkServerGeminiStatus, getCachedServerGeminiReady, testGeminiApiKey } from '../utils/chaoAi';
-import { playChime, speakChinese, speakPraiseThenChinese, speakTutorSequence, speakVietnamese, stopSpeaking, unlockSpeech } from '../utils/audio';
+import {
+  askChaoAi,
+  checkServerGeminiStatus,
+  clearChaoHistory,
+  extractWordBreakdown,
+  getCachedServerGeminiReady,
+  loadChaoHistory,
+  MODE_META,
+  saveChaoHistory,
+  testGeminiApiKey,
+} from '../utils/chaoAi';
+import type { StoredChaoMessage } from '../utils/chaoAi';
+import {
+  playChime,
+  speakChinese,
+  speakPraiseThenChinese,
+  speakTutorSequence,
+  speakVietnamese,
+  stopSpeaking,
+  unlockSpeech,
+} from '../utils/audio';
 import type { SpeechSegment } from '../utils/audio';
 import { scorePronunciation, startChineseListening } from '../utils/speech';
+import { ChaoAnalysisCard } from './ChaoAnalysisCard';
 import { ChaoMascot } from './ChaoMascot';
 import { ToneText } from './ToneText';
 
@@ -31,20 +63,76 @@ interface ChaoChatProps {
   onCompleteScenario: (scenarioId: string) => void;
   onAiTurn: () => void;
   onUpdateSettings: (patch: Partial<UserSettings>) => void;
+  onSaveWordToReview?: (vocabId: string, hanzi: string) => void;
 }
 
-type ChaoMode = 'chat' | 'call' | 'roleplay';
+type StudioTab = ChaoTutorMode | 'call' | 'roleplay';
+type HskTarget = 'HSK 1–2' | 'HSK 3' | 'HSK 4–5' | 'Giao tiếp + HSK 5';
 
-interface LiveMessage {
-  id: string;
-  sender: 'chao' | 'kid';
-  hanzi: string;
-  pinyin: string;
-  meaning: string;
-  feedbackVi?: string;
-  analysis?: ChaoAiAnalysis;
-  source?: 'gemini' | 'builtin';
-}
+const BALANCED_PRESETS: Record<
+  'daily' | 'hsk5',
+  { label: string; hanzi: string; pinyin: string; meaning: string }[]
+> = {
+  daily: [
+    {
+      label: 'Thử lỗi 比 + 很',
+      hanzi: '飞机比火车很快。',
+      pinyin: 'Fēijī bǐ huǒchē hěn kuài.',
+      meaning: 'Chao sẽ sửa lỗi dùng 很 trong câu 比',
+    },
+    {
+      label: 'Thử lỗi từ hỏi + 吗',
+      hanzi: '你周末想去哪里吗？',
+      pinyin: 'Nǐ zhōumò xiǎng qù nǎlǐ ma?',
+      meaning: 'Soi lỗi thừa trợ từ 吗 cuối câu hỏi',
+    },
+    {
+      label: 'Giao tiếp với bạn',
+      hanzi: '今天我有开心，因为天气很好。',
+      pinyin: 'Jīntiān wǒ yǒu kāixīn, yīnwèi tiānqì hěn hǎo.',
+      meaning: 'Thử lỗi dịch sát “có vui” thành 有开心',
+    },
+    {
+      label: 'Luyện bổ ngữ 得',
+      hanzi: '她说中文说得非常流利。',
+      pinyin: 'Tā shuō Zhōngwén shuō de fēicháng liúlì.',
+      meaning: 'Kiểm tra mẫu động từ + 得 + trạng thái',
+    },
+  ],
+  hsk5: [
+    {
+      label: 'Nâng cấp 因为…所以…',
+      hanzi: '因为我坚持每天练习，所以我进步很快。',
+      pinyin: 'Yīnwèi wǒ jiānchí měitiān liànxí, suǒyǐ wǒ jìnbù hěn kuài.',
+      meaning: 'Gợi ý chuyển sang 由于…因此…',
+    },
+    {
+      label: 'Cấu trúc 不仅…而且…',
+      hanzi: '学习中文不仅能了解文化，而且能交到更多朋友。',
+      pinyin: 'Xuéxí Zhōngwén bùjǐn néng liǎojiě wénhuà, érqiě néng jiāodào gèng duō péngyou.',
+      meaning: 'Mẫu câu cộng điểm cao khi thi nói HSK 5',
+    },
+    {
+      label: 'Bày tỏ quan điểm',
+      hanzi: '虽然网上学习很方便，但是我还是喜欢和老师面对面交流。',
+      pinyin: 'Suīrán wǎngshàng xuéxí hěn fāngbiàn, dànshì wǒ háishi xǐhuan hé lǎoshī miànduìmiàn jiāoliú.',
+      meaning: 'Nâng cấp 虽然…但是… lên 尽管…然而…',
+    },
+    {
+      label: 'Sở thích & mục tiêu',
+      hanzi: '我喜欢阅读历史故事。',
+      pinyin: 'Wǒ xǐhuan yuèdú lìshǐ gùshi.',
+      meaning: 'Chao gợi ý viết lại phong cách HSK 5',
+    },
+  ],
+};
+
+const STUDY_MODES: ChaoTutorMode[] = ['chat', 'reflex', 'grammar', 'translate', 'story'];
+const SPEED_OPTIONS = [
+  { label: '0.75x', value: 0.75 },
+  { label: '0.9x', value: 0.9 },
+  { label: '1.0x', value: 1.0 },
+];
 
 interface SpeechRecognitionLangSession {
   stop: () => void;
@@ -65,7 +153,12 @@ function listenWithLang(
       lang: string;
       interimResults: boolean;
       maxAlternatives: number;
-      onresult: ((e: { resultIndex?: number; results: ArrayLike<{ isFinal?: boolean; [j: number]: { transcript: string } }> }) => void) | null;
+      onresult:
+        | ((e: {
+            resultIndex?: number;
+            results: ArrayLike<{ isFinal?: boolean; [j: number]: { transcript: string } }>;
+          }) => void)
+        | null;
       onerror: ((e: { error: string }) => void) | null;
       onend: (() => void) | null;
       start: () => void;
@@ -75,7 +168,12 @@ function listenWithLang(
       lang: string;
       interimResults: boolean;
       maxAlternatives: number;
-      onresult: ((e: { resultIndex?: number; results: ArrayLike<{ isFinal?: boolean; [j: number]: { transcript: string } }> }) => void) | null;
+      onresult:
+        | ((e: {
+            resultIndex?: number;
+            results: ArrayLike<{ isFinal?: boolean; [j: number]: { transcript: string } }>;
+          }) => void)
+        | null;
       onerror: ((e: { error: string }) => void) | null;
       onend: (() => void) | null;
       start: () => void;
@@ -84,7 +182,10 @@ function listenWithLang(
   };
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   if (!Ctor) {
-    callbacks.onError('Trình duyệt chưa hỗ trợ Micro trực tiếp. Anh có thể gõ tin nhắn hoặc mở bằng Chrome/Edge nhé!', 'unsupported');
+    callbacks.onError(
+      'Trình duyệt chưa hỗ trợ Micro trực tiếp. Anh có thể gõ tin nhắn hoặc mở bằng Chrome/Edge nhé!',
+      'unsupported'
+    );
     return null;
   }
   const rec = new Ctor();
@@ -118,7 +219,10 @@ function listenWithLang(
   rec.onerror = (e) => {
     if (e.error === 'aborted') return;
     if (e.error === 'not-allowed') {
-      callbacks.onError('Chưa bật quyền Micro. Anh bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép Micro nhé.', e.error);
+      callbacks.onError(
+        'Chưa bật quyền Micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép Micro nhé.',
+        e.error
+      );
     } else if (e.error === 'no-speech') {
       callbacks.onError('Chao vẫn đang lắng nghe... Bé nói gần hơn chút nhé!', e.error);
     } else {
@@ -149,53 +253,76 @@ function listenWithLang(
   }
 }
 
+function makeWelcomeMessage(childName: string, hasGeminiKey: boolean): StoredChaoMessage {
+  const hanzi = `你好，${childName}！我是你的AI老师超宝！`;
+  return {
+    id: 'welcome-1',
+    sender: 'chao',
+    hanzi,
+    pinyin: `Nǐ hǎo, ${childName}! Wǒ shì nǐ de AI lǎoshī Chāobǎo!`,
+    meaning: `Xin chào ${childName}! Tớ là gia sư AI ChaoBao. Chạm từng từ bên dưới câu nói để xem nghĩa, nghe phát âm chậm và lưu vào Ôn tập nhé!`,
+    wordBreakdown: extractWordBreakdown(hanzi, 8),
+    source: hasGeminiKey ? 'gemini' : 'builtin',
+    mode: 'chat',
+  };
+}
+
+function isStudyMode(tab: StudioTab): tab is ChaoTutorMode {
+  return STUDY_MODES.includes(tab as ChaoTutorMode);
+}
+
 export function ChaoChat({
   progress,
   onCompleteScenario,
   onAiTurn,
   onUpdateSettings,
+  onSaveWordToReview,
 }: ChaoChatProps) {
   const childName = progress.settings.childName;
+  const showPinyin = progress.settings.showPinyinDefault;
+  const speechRate = progress.settings.speechRate;
+  const dailyTurns = progress.dailyChaoTurns ?? 0;
+
   const [cloudGeminiActive, setCloudGeminiActive] = useState<boolean>(() =>
     getCachedServerGeminiReady()
   );
-  const [checkingCloud, setCheckingCloud] = useState<boolean>(() => !getCachedServerGeminiReady());
   const hasLocalKey = Boolean(progress.settings.geminiApiKey.trim());
   const hasGeminiKey = hasLocalKey || cloudGeminiActive;
-  const [mode, setMode] = useState<ChaoMode>('chat');
-  const [hskTarget, setHskTarget] = useState<'HSK 1' | 'HSK 2' | 'HSK 2→3' | 'HSK 4–5'>('HSK 2→3');
-  const [hideChatPinyin, setHideChatPinyin] = useState(false);
+
+  const [studioTab, setStudioTab] = useState<StudioTab>('chat');
+  const [hskTarget, setHskTarget] = useState<HskTarget>('Giao tiếp + HSK 5');
+  const [coachPresetTab, setCoachPresetTab] = useState<'daily' | 'hsk5'>('daily');
+  const [focusedAnalysisMsgId, setFocusedAnalysisMsgId] = useState<string | null>(null);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [heroBroken, setHeroBroken] = useState(false);
   const [peekedMsgIds, setPeekedMsgIds] = useState<string[]>([]);
+  const [selectedWord, setSelectedWord] = useState<{ msgId: string; word: ChaoWordToken } | null>(
+    null
+  );
+  const [savedWordIds, setSavedWordIds] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     void checkServerGeminiStatus().then((active) => {
-      if (!cancelled) {
-        setCloudGeminiActive(active);
-        setCheckingCloud(false);
-      }
+      if (!cancelled) setCloudGeminiActive(active);
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // --- Free-form AI Chat State ---
-  const [chatMessages, setChatMessages] = useState<LiveMessage[]>(() => [
-    {
-      id: 'welcome-1',
-      sender: 'chao',
-      hanzi: `你好，${childName}！我是你的AI老师超宝！`,
-      pinyin: `Nǐ hǎo, ${childName}! Wǒ shì nǐ de AI lǎoshī Chāobǎo!`,
-      meaning: `Xin chào ${childName}! Tớ là gia sư AI ChaoBao của cậu! Cậu có thể bấm Micro nói tiếng Trung/Việt hoặc hỏi "con mèo tiếng Trung là gì?" nhé!`,
-      source: hasGeminiKey ? 'gemini' : 'builtin',
-    },
-  ]);
-  const [suggestions, setSuggestions] = useState([
-    { hanzi: '你好！', pinyin: 'Nǐ hǎo!', meaning: 'Xin chào Chao!' },
-    { hanzi: 'Con mèo tiếng Trung là gì?', pinyin: '', meaning: 'Hỏi từ vựng nhanh' },
-    { hanzi: '我喜欢熊猫！', pinyin: 'Wǒ xǐhuan xióngmāo!', meaning: 'Tớ thích gấu trúc!' },
-  ]);
+  // --- Persistent AI Chat State ---
+  const [chatMessages, setChatMessages] = useState<StoredChaoMessage[]>(() => {
+    const saved = loadChaoHistory();
+    return saved.length > 0 ? saved : [makeWelcomeMessage(childName, hasGeminiKey)];
+  });
+
+  useEffect(() => {
+    saveChaoHistory(chatMessages);
+  }, [chatMessages]);
+
+  const activeStudyMode: ChaoTutorMode = isStudyMode(studioTab) ? studioTab : 'chat';
+  const [suggestions, setSuggestions] = useState(MODE_META.chat.starters);
   const [inputText, setInputText] = useState('');
   const [micLang, setMicLang] = useState<'zh-CN' | 'vi-VN'>('zh-CN');
   const [isThinking, setIsThinking] = useState(false);
@@ -208,40 +335,50 @@ export function ChaoChat({
   const noSpeechRetriesRef = useRef(0);
   const chatAutoListenTimerRef = useRef<number | null>(null);
 
-  // --- Live Voice Call State ---
+  // --- Live Voice Call 2.0 State ---
   const [callActive, setCallActive] = useState(false);
   const [autoCallLoop, setAutoCallLoop] = useState(true);
-  const [callStatus, setCallStatus] = useState<'idle' | 'listening' | 'thinking' | 'speaking'>('idle');
+  const [callStatus, setCallStatus] = useState<'idle' | 'listening' | 'thinking' | 'speaking'>(
+    'idle'
+  );
+  const [callTurns, setCallTurns] = useState(0);
+  const [callScores, setCallScores] = useState<number[]>([]);
+  const [callRecap, setCallRecap] = useState<{ turns: number; avgScore: number } | null>(null);
+  const [callPeekPinyin, setCallPeekPinyin] = useState(false);
   const callActiveRef = useRef(false);
   const autoCallLoopRef = useRef(true);
   const autoListenTimerRef = useRef<number | null>(null);
-  const [lastCallReply, setLastCallReply] = useState<LiveMessage>({
+  const [lastCallReply, setLastCallReply] = useState<StoredChaoMessage>({
     id: 'call-init',
     sender: 'chao',
     hanzi: `你好，${childName}！准备好了吗？`,
     pinyin: `Nǐ hǎo, ${childName}! Zhǔnbèi hǎo le ma?`,
-    meaning: `Chào ${childName}! Sẵn sàng gọi thoại luyện nói với Chao chưa nào?`,
+    meaning: `Chào ${childName}! Sẵn sàng gọi thoại luyện nói trực tiếp với Chao chưa nào?`,
   });
   const [lastHeardText, setLastHeardText] = useState('');
 
   // --- Roleplay State ---
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'HSK 1' | 'HSK 2' | 'HSK 3'>('ALL');
   const [scenario, setScenario] = useState<ChaoScenario | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
-  const [roleMessages, setRoleMessages] = useState<LiveMessage[]>([]);
+  const [roleMessages, setRoleMessages] = useState<StoredChaoMessage[]>([]);
   const [roleDone, setRoleDone] = useState(false);
   const [roleNote, setRoleNote] = useState('');
 
-  // --- Gemini Key Dialog ---
+  // --- Optional Gemini Key Modal ---
   const keyDialogRef = useRef<HTMLDialogElement | null>(null);
   const [keyDraft, setKeyDraft] = useState(progress.settings.geminiApiKey);
   const [keyTesting, setKeyTesting] = useState(false);
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
   const micSessionRef = useRef<{ stop: () => void } | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [chatMessages, isThinking]);
+    if (isStudyMode(studioTab)) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [chatMessages, isThinking, studioTab]);
 
   useEffect(() => {
     autoCallLoopRef.current = autoCallLoop;
@@ -255,9 +392,7 @@ export function ChaoChat({
     return () => {
       callActiveRef.current = false;
       handsFreeRef.current = false;
-      if (autoListenTimerRef.current !== null) {
-        window.clearTimeout(autoListenTimerRef.current);
-      }
+      if (autoListenTimerRef.current !== null) window.clearTimeout(autoListenTimerRef.current);
       if (chatAutoListenTimerRef.current !== null) {
         window.clearTimeout(chatAutoListenTimerRef.current);
       }
@@ -266,15 +401,59 @@ export function ChaoChat({
     };
   }, []);
 
+  const filteredScenarios = useMemo(() => {
+    if (roleFilter === 'ALL') return CHAO_SCENARIOS;
+    return CHAO_SCENARIOS.filter((s) => s.levelLabel.toUpperCase().includes(roleFilter));
+  }, [roleFilter]);
+
+  const toggleGlobalPinyin = () => {
+    const next = !showPinyin;
+    onUpdateSettings({ showPinyinDefault: next });
+    setPeekedMsgIds([]);
+    setCallPeekPinyin(false);
+  };
+
+  const handleSwitchTab = (nextTab: StudioTab) => {
+    if (studioTab === 'call' && nextTab !== 'call') {
+      endCall(false);
+    }
+    setStudioTab(nextTab);
+    setSelectedWord(null);
+    setMicNotice('');
+    if (isStudyMode(nextTab)) {
+      setSuggestions(MODE_META[nextTab].starters);
+    }
+  };
+
+  const handleResetChat = () => {
+    stopSpeaking();
+    clearChaoHistory();
+    setSelectedWord(null);
+    setPeekedMsgIds([]);
+    setChatMessages([makeWelcomeMessage(childName, hasGeminiKey)]);
+    setSuggestions(MODE_META[activeStudyMode].starters);
+  };
+
+  const handleSelectWord = (msgId: string, word: ChaoWordToken) => {
+    unlockSpeech();
+    setSelectedWord({ msgId, word });
+    speakChinese(word.hanzi, Math.max(0.65, speechRate * 0.8));
+  };
+
+  const handleSaveWord = (word: ChaoWordToken) => {
+    if (!onSaveWordToReview) return;
+    const id = word.vocabId ?? `chao-${word.hanzi}`;
+    onSaveWordToReview(id, word.hanzi);
+    setSavedWordIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
   const buildTutorSegments = (
     replyHanzi: string,
     analysis?: ChaoAiAnalysis,
     kidSaid?: string
   ): SpeechSegment[] => {
     const segs: SpeechSegment[] = [];
-    if (analysis?.praise) {
-      segs.push({ lang: 'vi', text: analysis.praise });
-    }
+    if (analysis?.praise) segs.push({ lang: 'vi', text: analysis.praise });
     const cleanKid = (kidSaid ?? '').replace(/[\s，。！？,.!?]/g, '');
     const cleanBetter = (analysis?.betterHanzi ?? '').replace(/[\s，。！？,.!?]/g, '');
     const cleanReply = replyHanzi.replace(/[\s，。！？,.!?]/g, '');
@@ -285,7 +464,7 @@ export function ChaoChat({
       (analysis?.score ?? 100) < 90;
 
     if (shouldReadCorrection && analysis?.betterHanzi) {
-      segs.push({ lang: 'vi', text: 'Con nghe câu nói chuẩn tiếng Trung nhé.' });
+      segs.push({ lang: 'vi', text: 'Con nghe câu chuẩn hơn nhé.' });
       segs.push({ lang: 'zh', text: analysis.betterHanzi });
     }
     segs.push({ lang: 'zh', text: replyHanzi });
@@ -300,15 +479,10 @@ export function ChaoChat({
   ) => {
     setIsSpeaking(true);
     setCallStatus((prev) => (prev === 'thinking' || prev === 'speaking' ? 'speaking' : prev));
-    const finish = () => {
+    speakTutorSequence(buildTutorSegments(replyHanzi, analysis, kidSaid), speechRate, () => {
       setIsSpeaking(false);
       onDone?.();
-    };
-    speakTutorSequence(
-      buildTutorSegments(replyHanzi, analysis, kidSaid),
-      progress.settings.speechRate,
-      finish
-    );
+    });
   };
 
   const clearChatAutoTimer = () => {
@@ -356,9 +530,7 @@ export function ChaoChat({
     clearChatAutoTimer();
     if (!handsFreeRef.current) return;
     chatAutoListenTimerRef.current = window.setTimeout(() => {
-      if (handsFreeRef.current) {
-        startChatListening();
-      }
+      if (handsFreeRef.current) startChatListening();
     }, 450);
   };
 
@@ -377,20 +549,6 @@ export function ChaoChat({
       handsFreeRef.current = true;
       setHandsFreeChat(true);
       startChatListening();
-    }
-  };
-
-  const speakReply = (text: string, onDone?: () => void, praiseVi?: string) => {
-    setIsSpeaking(true);
-    setCallStatus((prev) => (prev === 'thinking' || prev === 'speaking' ? 'speaking' : prev));
-    const finish = () => {
-      setIsSpeaking(false);
-      onDone?.();
-    };
-    if (praiseVi) {
-      speakPraiseThenChinese(praiseVi, text, progress.settings.speechRate, finish);
-    } else {
-      speakChinese(text, progress.settings.speechRate, finish);
     }
   };
 
@@ -424,14 +582,17 @@ export function ChaoChat({
         setLiveTranscript('');
         setCallStatus('idle');
         setMicNotice(msg);
-        if (code === 'no-speech' && callActiveRef.current && autoCallLoopRef.current && noSpeechRetriesRef.current < 3) {
+        if (
+          code === 'no-speech' &&
+          callActiveRef.current &&
+          autoCallLoopRef.current &&
+          noSpeechRetriesRef.current < 3
+        ) {
           noSpeechRetriesRef.current += 1;
           scheduleAutoListen();
         }
       },
-      onEnd: () => {
-        setCallStatus((prev) => (prev === 'listening' ? 'idle' : prev));
-      },
+      onEnd: () => setCallStatus((prev) => (prev === 'listening' ? 'idle' : prev)),
     });
   };
 
@@ -439,13 +600,16 @@ export function ChaoChat({
     clearAutoListenTimer();
     if (!callActiveRef.current || !autoCallLoopRef.current) return;
     autoListenTimerRef.current = window.setTimeout(() => {
-      if (callActiveRef.current && autoCallLoopRef.current) {
-        beginCallListening();
-      }
+      if (callActiveRef.current && autoCallLoopRef.current) beginCallListening();
     }, 550);
   };
 
-  const sendToAi = async (rawText: string, displayPinyin = '', displayMeaning = '', fromCall = false) => {
+  const sendToAi = async (
+    rawText: string,
+    displayPinyin = '',
+    displayMeaning = '',
+    fromCall = false
+  ) => {
     const trimmed = rawText.trim();
     if (!trimmed) return;
     unlockSpeech();
@@ -453,17 +617,19 @@ export function ChaoChat({
     setMicNotice('');
     setInputText('');
 
-    const kidMsg: LiveMessage = {
+    const kidMsg: StoredChaoMessage = {
       id: `kid-${Date.now()}`,
       sender: 'kid',
       hanzi: trimmed,
       pinyin: displayPinyin,
       meaning: displayMeaning,
+      mode: activeStudyMode,
     };
 
     if (fromCall) {
       setLastHeardText(trimmed);
       setCallStatus('thinking');
+      setCallPeekPinyin(false);
     } else {
       setChatMessages((prev) => [...prev, kidMsg]);
       setIsThinking(true);
@@ -478,6 +644,7 @@ export function ChaoChat({
       userText: trimmed,
       childName,
       history,
+      mode: fromCall ? 'chat' : activeStudyMode,
       hskLevel: hskTarget,
       apiKey: progress.settings.geminiApiKey,
     });
@@ -485,7 +652,12 @@ export function ChaoChat({
     onAiTurn();
     playChime('correct', progress.settings.soundFx);
 
-    const chaoMsg: LiveMessage = {
+    const breakdown =
+      reply.wordBreakdown && reply.wordBreakdown.length > 0
+        ? reply.wordBreakdown
+        : extractWordBreakdown(reply.hanzi, 8);
+
+    const chaoMsg: StoredChaoMessage = {
       id: `chao-${Date.now() + 1}`,
       sender: 'chao',
       hanzi: reply.hanzi,
@@ -493,11 +665,17 @@ export function ChaoChat({
       meaning: reply.meaning,
       feedbackVi: reply.feedbackVi,
       analysis: reply.analysis,
+      wordBreakdown: breakdown,
       source: reply.source,
+      mode: fromCall ? 'chat' : activeStudyMode,
     };
 
     if (fromCall) {
       setLastCallReply(chaoMsg);
+      setCallTurns((n) => n + 1);
+      if (reply.analysis?.score) {
+        setCallScores((prev) => [...prev, reply.analysis!.score]);
+      }
       setSuggestions(reply.suggestions);
       speakTutorReply(reply.hanzi, reply.analysis, trimmed, () => {
         setCallStatus('idle');
@@ -506,6 +684,9 @@ export function ChaoChat({
     } else {
       setIsThinking(false);
       setChatMessages((prev) => [...prev, chaoMsg]);
+      if (chaoMsg.analysis) {
+        setFocusedAnalysisMsgId(chaoMsg.id);
+      }
       setSuggestions(reply.suggestions);
       if (progress.settings.aiVoiceAutoSpeak || handsFreeRef.current) {
         speakTutorReply(reply.hanzi, reply.analysis, trimmed, () => {
@@ -528,23 +709,37 @@ export function ChaoChat({
 
   const startCall = () => {
     unlockSpeech();
+    setCallRecap(null);
+    setCallTurns(0);
+    setCallScores([]);
     callActiveRef.current = true;
     setCallActive(true);
     setCallStatus('speaking');
     setMicNotice('');
-    speakReply(lastCallReply.hanzi, () => {
+    setIsSpeaking(true);
+    speakChinese(lastCallReply.hanzi, speechRate, () => {
+      setIsSpeaking(false);
       setCallStatus('idle');
       scheduleAutoListen();
     });
   };
 
-  const endCall = () => {
+  const endCall = (showSummary = true) => {
+    const hadTurns = callTurns > 0;
+    if (showSummary && hadTurns) {
+      const avg =
+        callScores.length > 0
+          ? Math.round(callScores.reduce((a, b) => a + b, 0) / callScores.length)
+          : 85;
+      setCallRecap({ turns: callTurns, avgScore: avg });
+    }
     callActiveRef.current = false;
     clearAutoListenTimer();
     micSessionRef.current?.stop();
     stopSpeaking();
     setCallActive(false);
     setCallStatus('idle');
+    setIsSpeaking(false);
   };
 
   const toggleCallMic = () => {
@@ -569,7 +764,7 @@ export function ChaoChat({
       { id: 'r0', sender: 'chao', hanzi: s.introHanzi, pinyin: s.introPinyin, meaning: s.introMeaning },
       { id: 'r1', sender: 'chao', hanzi: first.chaoHanzi, pinyin: first.chaoPinyin, meaning: first.chaoMeaning },
     ]);
-    speakChinese(first.chaoHanzi, progress.settings.speechRate);
+    speakChinese(first.chaoHanzi, speechRate);
   };
 
   const handlePickOption = (opt: ChaoOption) => {
@@ -589,7 +784,7 @@ export function ChaoChat({
         meaning: opt.chaoReplyMeaning,
       },
     ]);
-    speakChinese(opt.chaoReplyHanzi, progress.settings.speechRate, () => {
+    speakChinese(opt.chaoReplyHanzi, speechRate, () => {
       if (nextStepIdx < scenario.steps.length) {
         const nextStep = scenario.steps[nextStepIdx];
         setRoleMessages((prev) => [
@@ -602,7 +797,7 @@ export function ChaoChat({
             meaning: nextStep.chaoMeaning,
           },
         ]);
-        speakChinese(nextStep.chaoHanzi, progress.settings.speechRate);
+        speakChinese(nextStep.chaoHanzi, speechRate);
         setStepIdx(nextStepIdx);
       } else {
         setRoleDone(true);
@@ -636,7 +831,7 @@ export function ChaoChat({
             bestOpt = opt;
           }
         }
-        setRoleNote(`Chao nghe ${childName} nói "${transcript}" (${bestScore}/100 điểm)!`);
+        setRoleNote(`Chao nghe ${childName} nói "${transcript}" (${bestScore}/100 điểm)`);
         handlePickOption(bestOpt);
       },
       onError: (msg) => {
@@ -647,209 +842,364 @@ export function ChaoChat({
     });
   };
 
+  const analyzedTurns = useMemo(
+    () => chatMessages.filter((m) => m.sender === 'chao' && Boolean(m.analysis)),
+    [chatMessages]
+  );
+  const activeAnalysisMsg = useMemo(() => {
+    if (focusedAnalysisMsgId) {
+      const hit = analyzedTurns.find((m) => m.id === focusedAnalysisMsgId);
+      if (hit) return hit;
+    }
+    return analyzedTurns[analyzedTurns.length - 1] ?? null;
+  }, [analyzedTurns, focusedAnalysisMsgId]);
+  const grammarIssueHistory = useMemo(
+    () => analyzedTurns.filter((m) => (m.analysis?.issues?.length ?? 0) > 0 || Boolean(m.analysis?.betterHanzi)).slice(-4).reverse(),
+    [analyzedTurns]
+  );
+  const sessionAvgScore = useMemo(() => {
+    if (analyzedTurns.length === 0) return null;
+    const sum = analyzedTurns.reduce((acc, m) => acc + (m.analysis?.score ?? 0), 0);
+    return Math.round(sum / analyzedTurns.length);
+  }, [analyzedTurns]);
+
+  const goalTurns = Math.min(dailyTurns, 5);
+  const activeModeInfo = MODE_META[activeStudyMode];
+
+  const tabItems: { id: StudioTab; label: string; icon: typeof Sparkles }[] = [
+    { id: 'chat', label: 'Trò chuyện', icon: MessageSquare },
+    { id: 'reflex', label: 'Phản xạ', icon: Zap },
+    { id: 'grammar', label: 'Ngữ pháp', icon: Sparkles },
+    { id: 'translate', label: 'Từ điển', icon: Languages },
+    { id: 'story', label: 'Kể chuyện', icon: BookOpen },
+    { id: 'call', label: 'Gọi thoại', icon: PhoneCall },
+    { id: 'roleplay', label: 'Đóng vai', icon: CheckCircle2 },
+  ];
+
   return (
-    <div>
-      <div className="section-header">
-        <div>
-          <h1>Gia Sư AI CHAO — Giao Tiếp Trực Tiếp</h1>
-          <p>
-            Trò chuyện & gọi thoại tiếng Trung trực tiếp cùng {childName}!{' '}
-            <strong style={{ color: hasGeminiKey ? 'var(--jade-dark)' : 'var(--brand-dark)' }}>
-              {cloudGeminiActive && !hasLocalKey
-                ? 'Đang bật Gemini AI Live (Cloud · dùng mọi máy!)'
-                : hasLocalKey
-                  ? 'Đang bật Gemini AI Live (máy này)'
-                  : checkingCloud
-                    ? 'Đang kết nối Gemini AI...'
-                    : 'AI tích hợp sẵn (miễn phí)'}
-            </strong>
-          </p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-soft btn-sm"
-            onClick={() => {
-              setKeyDraft(progress.settings.geminiApiKey);
-              keyDialogRef.current?.showModal();
-            }}
-          >
-            <KeyRound size={15} /> {hasGeminiKey ? 'Cài đặt Gemini AI' : 'Nâng cấp Gemini AI'}
-          </button>
-        </div>
-      </div>
+    <div className="chao-studio-root">
+      {/* HERO HEADER */}
+      <section className="chao-studio-hero">
+        {!heroBroken && (
+          <img
+            src="/chao/chao-studio-hero.jpg"
+            alt=""
+            className="chao-studio-hero-bg"
+            onError={() => setHeroBroken(true)}
+          />
+        )}
+        <div className="chao-studio-hero-scrim" aria-hidden="true" />
 
-      {/* HSK Target Level & Cai Pinyin Bridge Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--ink-muted)' }}>
-            Cấp độ AI:
-          </span>
-          {(['HSK 1', 'HSK 2', 'HSK 2→3', 'HSK 4–5'] as const).map((lvl) => (
+        <div className="chao-studio-hero-inner">
+          <div className="chao-studio-identity">
+            <div className="chao-studio-avatar-wrap">
+              {!avatarBroken ? (
+                <img
+                  src="/chao/chao-3d-avatar.jpg"
+                  alt="Gia sư AI ChaoBao 3D"
+                  className="chao-studio-avatar-img"
+                  onError={() => setAvatarBroken(true)}
+                />
+              ) : (
+                <ChaoMascot size={68} mood="happy" />
+              )}
+            </div>
+            <div>
+              <div className="chao-studio-kicker">
+                {hskTarget} · Lượt hôm nay: {goalTurns}/5 · Lưu tự động
+              </div>
+              <h1 className="chao-studio-title">Gia Sư AI ChaoBao</h1>
+              <p className="chao-studio-sub">
+                {hasGeminiKey
+                  ? 'Sẵn sàng đối thoại tiếng Trung, sửa ngữ pháp HSK 2–3 và chấm phát âm trực tiếp.'
+                  : 'Chế độ AI nội bộ miễn phí · Đầy đủ 5 chế độ học, tra từ và sửa câu mẫu.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="chao-studio-hero-actions">
             <button
-              key={lvl}
               type="button"
-              className="toggle-chip"
-              aria-pressed={hskTarget === lvl}
-              onClick={() => setHskTarget(lvl)}
+              className={`chao-pinyin-btn ${showPinyin ? 'is-on' : 'is-off'}`}
+              aria-pressed={showPinyin}
+              onClick={toggleGlobalPinyin}
+              title="Bật hoặc tắt hiển thị Pinyin toàn ứng dụng"
             >
-              {lvl === 'HSK 2→3' ? '⭐ HSK 2→3' : lvl}
+              {showPinyin ? <Eye size={15} /> : <EyeOff size={15} />}
+              Pinyin: {showPinyin ? 'BẬT' : 'TẮT'}
             </button>
-          ))}
+            <button
+              type="button"
+              className="chao-hero-sec-btn"
+              onClick={handleResetChat}
+              title="Bắt đầu cuộc trò chuyện mới"
+            >
+              <RotateCcw size={14} /> Mới
+            </button>
+            <button
+              type="button"
+              className="chao-hero-sec-btn"
+              onClick={() => {
+                setKeyDraft(progress.settings.geminiApiKey);
+                keyDialogRef.current?.showModal();
+              }}
+              aria-label="Cài đặt khóa Gemini AI"
+              title="Cài đặt khóa Gemini AI (tùy chọn)"
+            >
+              <KeyRound size={14} />
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className="toggle-chip"
-          aria-pressed={hideChatPinyin}
-          onClick={() => {
-            setHideChatPinyin((v) => !v);
-            setPeekedMsgIds([]);
-          }}
-        >
-          {hideChatPinyin ? '🙈 Đang ẩn Pinyin (chạm để xem)' : '👁 Hiện Pinyin'}
-        </button>
-      </div>
 
-      {/* Mode Tabs */}
-      <div className="cb-tablist" role="tablist" aria-label="Chế độ học cùng AI Chao">
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={mode === 'chat'}
-          onClick={() => {
-            endCall();
-            setMode('chat');
-          }}
-        >
-          <Sparkles size={16} /> Trò chuyện AI tự do
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={mode === 'call'}
-          onClick={() => setMode('call')}
-        >
-          <PhoneCall size={16} /> Gọi thoại trực tiếp
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="cb-tab"
-          aria-selected={mode === 'roleplay'}
-          onClick={() => {
-            endCall();
-            setMode('roleplay');
-          }}
-        >
-          Đóng vai theo tình huống
-        </button>
-      </div>
+        {/* HSK Level & Speed Controls */}
+        <div className="chao-studio-toolbar">
+          <div className="chao-studio-control-group">
+            <span className="chao-studio-ctrl-label">Cấp độ</span>
+            {(['HSK 1–2', 'HSK 3', 'HSK 4–5', 'Giao tiếp + HSK 5'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                className={`chao-ctrl-btn ${hskTarget === lvl ? 'is-active' : ''}`}
+                aria-pressed={hskTarget === lvl}
+                onClick={() => setHskTarget(lvl)}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
+          <div className="chao-studio-control-group">
+            <span className="chao-studio-ctrl-label">Tốc độ</span>
+            {SPEED_OPTIONS.map((sp) => {
+              const isCurrent = Math.abs(speechRate - sp.value) < 0.06;
+              return (
+                <button
+                  key={sp.label}
+                  type="button"
+                  className={`chao-ctrl-btn ${isCurrent ? 'is-active' : ''}`}
+                  aria-pressed={isCurrent}
+                  onClick={() => onUpdateSettings({ speechRate: sp.value })}
+                >
+                  {sp.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-      {/* TAB 1: FREE-FORM AI CHAT */}
-      {mode === 'chat' && (
-        <div role="tabpanel" className="chat-panel">
-          <div className="chat-messages">
+      {/* UNIFIED 7-TAB NAVIGATION */}
+      <nav className="chao-mode-strip" role="tablist" aria-label="Chế độ học cùng AI ChaoBao">
+        {tabItems.map((item) => {
+          const Icon = item.icon;
+          const active = studioTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={`chao-mode-tab ${active ? 'is-active' : ''}`}
+              onClick={() => handleSwitchTab(item.id)}
+            >
+              <Icon size={15} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* TAB GROUP 1: 5 STUDY/CHAT MODES — SPACIOUS 2-COLUMN DESKTOP/TABLET STUDIO */}
+      {isStudyMode(studioTab) && (
+        <div role="tabpanel" className="chao-studio-workspace">
+          <div className="chao-studio-panel">
+            <div className="chao-mode-banner">
+              <strong>{activeModeInfo.label}</strong>
+              <span>{activeModeInfo.description}</span>
+            </div>
+
+          <div className="chao-studio-messages">
             {chatMessages.map((m) => {
               const isKid = m.sender === 'kid';
+              const isPeeked = peekedMsgIds.includes(m.id);
+              const canShowMsgPinyin = Boolean(m.pinyin) && (showPinyin || isKid || isPeeked);
+              const canOfferPeek = Boolean(m.pinyin) && !showPinyin && !isKid && !isPeeked;
+
               return (
-                <div key={m.id} className={`dialogue-row ${isKid ? 'dialogue-row--right' : ''}`}>
-                  <div className="dialogue-avatar" aria-hidden="true">
-                    {isKid ? '🧒' : '🐼'}
+                <div key={m.id} className={`chao-msg-row ${isKid ? 'is-kid' : 'is-chao'}`}>
+                  <div className="chao-msg-avatar" aria-hidden="true">
+                    {isKid ? (
+                      <span>🧒</span>
+                    ) : !avatarBroken ? (
+                      <img
+                        src="/chao/chao-3d-avatar.jpg"
+                        alt=""
+                        className="chao-msg-avatar-img"
+                        onError={() => setAvatarBroken(true)}
+                      />
+                    ) : (
+                      <span>🐼</span>
+                    )}
                   </div>
-                  <div
-                    className={`dialogue-bubble ${isKid ? 'dialogue-bubble--right' : ''}`}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => speakChinese(m.hanzi, progress.settings.speechRate)}
-                  >
-                    <div className="dialogue-speaker">
-                      <span>
-                        {isKid ? childName : 'AI ChaoBao'}{' '}
+
+                  <div className={`chao-msg-bubble ${isKid ? 'is-kid' : 'is-chao'}`}>
+                    <div className="chao-msg-head">
+                      <span className="chao-msg-speaker">
+                        {isKid ? childName : 'ChaoBao'}
                         {!isKid && (
-                          <span className="ai-source-pill">
-                            {m.source === 'gemini' ? 'Gemini AI' : 'AI sẵn'}
+                          <span className="chao-msg-meta">
+                            · {m.source === 'gemini' ? 'Gemini AI' : 'AI nội bộ'}
                           </span>
                         )}
                       </span>
-                      <Volume2 size={15} color="var(--brand)" />
+                      <button
+                        type="button"
+                        className="chao-speak-btn"
+                        aria-label="Nghe câu này"
+                        onClick={() => speakChinese(m.hanzi, speechRate)}
+                      >
+                        <Volume2 size={15} />
+                      </button>
                     </div>
-                    <div className="dialogue-hanzi hanzi" style={{ fontSize: '1.22rem' }}>
+
+                    <div
+                      className="chao-msg-hanzi hanzi"
+                      onClick={() => speakChinese(m.hanzi, speechRate)}
+                    >
                       {m.hanzi}
                     </div>
-                    {m.pinyin && (!hideChatPinyin || isKid || peekedMsgIds.includes(m.id)) && (
-                      <div className="dialogue-pinyin">
+
+                    {canShowMsgPinyin && (
+                      <div className="chao-msg-pinyin dialogue-pinyin">
                         <ToneText text={m.pinyin} />
                       </div>
                     )}
-                    {m.pinyin && hideChatPinyin && !isKid && !peekedMsgIds.includes(m.id) && (
+
+                    {canOfferPeek && (
                       <button
                         type="button"
-                        className="toggle-chip"
-                        style={{ marginTop: 4, fontSize: '0.72rem', padding: '3px 8px' }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPeekedMsgIds((prev) => [...prev, m.id]);
-                        }}
+                        className="chao-peek-btn"
+                        onClick={() => setPeekedMsgIds((prev) => [...prev, m.id])}
                       >
-                        Chạm xem Pinyin gợi ý
+                        <Eye size={13} /> Chạm xem Pinyin
                       </button>
                     )}
-                    {m.meaning && <div className="dialogue-vi">{m.meaning}</div>}
-                    {m.analysis && (
-                      <div
-                        className="ai-analysis-card"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="ai-analysis-head">
-                          <span>📊 Phân tích câu trả lời</span>
-                          <span className="ai-score-badge">{m.analysis.score}/100</span>
-                        </div>
-                        <div className="ai-analysis-praise">✨ {m.analysis.praise}</div>
-                        {m.analysis.betterHanzi && (
-                          <button
-                            type="button"
-                            className="ai-better-row"
-                            onClick={() => speakChinese(m.analysis!.betterHanzi!, progress.settings.speechRate)}
-                          >
-                            <div>
-                              <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block', fontWeight: 700 }}>
-                                Cách nói chuẩn / tự nhiên hơn:
-                              </span>
-                              <strong className="hanzi" style={{ fontSize: '1.04rem' }}>
-                                {m.analysis.betterHanzi}
-                              </strong>
-                              {m.analysis.betterPinyin && (
-                                <span style={{ marginLeft: 6, fontSize: '0.82rem' }}>
-                                  <ToneText text={m.analysis.betterPinyin} />
+
+                    {m.meaning && <div className="chao-msg-vi">{m.meaning}</div>}
+
+                    {/* Interactive Word-by-Word Chips */}
+                    {!isKid && m.wordBreakdown && m.wordBreakdown.length > 0 && (
+                      <div className="chao-word-strip" aria-label="Từ vựng trong câu">
+                        {m.wordBreakdown.map((w, idx) => {
+                          const isSelected =
+                            selectedWord?.msgId === m.id && selectedWord.word.hanzi === w.hanzi;
+                          return (
+                            <button
+                              key={`${m.id}-${w.hanzi}-${idx}`}
+                              type="button"
+                              className={`chao-word-chip ${isSelected ? 'is-selected' : ''}`}
+                              onClick={() => handleSelectWord(m.id, w)}
+                            >
+                              <span className="hanzi">{w.hanzi}</span>
+                              {showPinyin && (
+                                <span className="chao-word-chip-py">
+                                  <ToneText text={w.pinyin} />
                                 </span>
                               )}
-                            </div>
-                            <Volume2 size={15} color="var(--brand)" />
-                          </button>
-                        )}
-                        {m.analysis.tipVi && (
-                          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: 4 }}>
-                            {m.analysis.tipVi}
-                          </div>
-                        )}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
-                    {m.feedbackVi && (
-                      <div className="ai-feedback-note">{m.feedbackVi}</div>
+
+                    {/* Expanded Inline Word Lookup Card */}
+                    {selectedWord?.msgId === m.id && (
+                      <div className="chao-lookup-card">
+                        <div className="chao-lookup-main">
+                          <div className="chao-lookup-top">
+                            <span className="hanzi chao-lookup-hanzi">
+                              {selectedWord.word.hanzi}
+                            </span>
+                            {showPinyin && (
+                              <span className="chao-lookup-py">
+                                <ToneText text={selectedWord.word.pinyin} />
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className="chao-mini-action"
+                              onClick={() =>
+                                speakChinese(selectedWord.word.hanzi, Math.max(0.65, speechRate * 0.8))
+                              }
+                            >
+                              <Volume2 size={13} /> Nghe
+                            </button>
+                          </div>
+                          <div className="chao-lookup-vi">{selectedWord.word.meaning}</div>
+                          {selectedWord.word.tip && (
+                            <div className="chao-lookup-tip">{selectedWord.word.tip}</div>
+                          )}
+                        </div>
+                        <div className="chao-lookup-actions">
+                          {onSaveWordToReview && (
+                            <button
+                              type="button"
+                              className={`chao-save-btn ${
+                                savedWordIds.includes(
+                                  selectedWord.word.vocabId ?? `chao-${selectedWord.word.hanzi}`
+                                )
+                                  ? 'is-saved'
+                                  : ''
+                              }`}
+                              onClick={() => handleSaveWord(selectedWord.word)}
+                            >
+                              {savedWordIds.includes(
+                                selectedWord.word.vocabId ?? `chao-${selectedWord.word.hanzi}`
+                              ) ? (
+                                <>
+                                  <Check size={14} /> Đã lưu
+                                </>
+                              ) : (
+                                <>
+                                  <BookmarkPlus size={14} /> Lưu Ôn tập
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="chao-speak-btn"
+                            aria-label="Đóng thẻ từ vựng"
+                            onClick={() => setSelectedWord(null)}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      </div>
                     )}
+
+                    {/* Rubric Analysis & Shadowing Card */}
+                    {m.analysis && (
+                      <ChaoAnalysisCard
+                        analysis={m.analysis}
+                        showPinyin={showPinyin}
+                        speechRate={speechRate}
+                      />
+                    )}
+
+                    {m.feedbackVi && <div className="chao-msg-note">{m.feedbackVi}</div>}
                   </div>
                 </div>
               );
             })}
+
             {isThinking && (
-              <div className="dialogue-row">
-                <div className="dialogue-avatar" aria-hidden="true">
-                  🐼
+              <div className="chao-msg-row is-chao">
+                <div className="chao-msg-avatar" aria-hidden="true">
+                  <span>🐼</span>
                 </div>
-                <div className="dialogue-bubble">
-                  <div style={{ fontWeight: 700, color: 'var(--brand-dark)', fontSize: '0.9rem' }}>
-                    ChaoBao đang nghĩ câu trả lời cho {childName}...
+                <div className="chao-msg-bubble is-chao">
+                  <div className="chao-thinking-text">
+                    ChaoBao đang phân tích và soạn câu trả lời cho {childName}...
                   </div>
                 </div>
               </div>
@@ -857,85 +1207,77 @@ export function ChaoChat({
             <div ref={chatEndRef} />
           </div>
 
-          <div className="chat-composer">
-            {/* Hands-Free Automatic Conversation Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          {/* COMPOSER */}
+          <div className="chao-composer">
+            <div className="chao-composer-top">
               <button
                 type="button"
-                className={`btn btn-sm ${handsFreeChat ? 'btn-coral' : 'btn-jade'}`}
+                className={`chao-handsfree-btn ${handsFreeChat ? 'is-live' : ''}`}
                 onClick={toggleHandsFreeChat}
               >
                 {handsFreeChat ? <MicOff size={15} /> : <PhoneCall size={15} />}
-                {handsFreeChat ? 'Dừng trò chuyện tự động' : 'Bắt đầu nói chuyện tự động (rảnh tay)'}
+                {handsFreeChat ? 'Dừng trò chuyện rảnh tay' : 'Nói chuyện rảnh tay'}
               </button>
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: handsFreeChat ? 'var(--jade-dark)' : 'var(--ink-soft)' }}>
+              <span className="chao-composer-hint">
                 {handsFreeChat
                   ? isListening
-                    ? '🟢 Đang nghe bé nói...'
+                    ? 'Đang nghe bé nói...'
                     : isThinking
-                      ? '🧠 AI đang chấm & nghĩ câu trả lời...'
+                      ? 'Đang chấm điểm & phản hồi...'
                       : isSpeaking
-                        ? '🔊 AI đang khen/sửa & hỏi tiếp...'
-                        : '🔄 Tự động nghe lượt tiếp theo...'
-                  : 'Nói 1 lần → AI nhận xét tiếng Việt → sửa mẫu tiếng Trung chuẩn → tự nghe tiếp!'}
+                        ? 'Chao đang đọc mẫu...'
+                        : 'Đang chờ lượt tiếp theo...'
+                  : 'Chạm bong bóng để nghe lại · Chạm từ vựng để tra & lưu'}
               </span>
             </div>
 
-            {/* Quick Suggestion Chips */}
-            <div className="chat-suggestions" aria-label="Câu gợi ý nhanh">
+            <div className="chao-suggestions" aria-label="Câu gợi ý nhanh">
               {suggestions.map((s, idx) => (
                 <button
-                  key={idx}
+                  key={`${s.hanzi}-${idx}`}
                   type="button"
-                  className="toggle-chip"
-                  style={{ textAlign: 'left' }}
+                  className="chao-suggest-btn"
                   onClick={() => void sendToAi(s.hanzi, s.pinyin, s.meaning)}
                 >
-                  <span className="hanzi">{s.hanzi}</span>
-                  {s.meaning && (
-                    <span style={{ fontWeight: 500, color: 'var(--ink-muted)', marginLeft: 5 }}>
-                      ({s.meaning})
+                  <span className="hanzi chao-suggest-zh">{s.hanzi}</span>
+                  {showPinyin && s.pinyin && (
+                    <span className="chao-suggest-py dialogue-pinyin">
+                      <ToneText text={s.pinyin} />
                     </span>
                   )}
+                  {s.meaning && <span className="chao-suggest-vi">{s.meaning}</span>}
                 </button>
               ))}
             </div>
 
             {liveTranscript && (
-              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--jade-dark)', background: 'var(--jade-soft)', padding: '8px 12px', borderRadius: 12, marginTop: 8 }}>
-                🎙️ Đang nghe: &ldquo;{liveTranscript}&rdquo;
-              </div>
+              <div className="chao-live-transcript">Đang nghe: &ldquo;{liveTranscript}&rdquo;</div>
             )}
 
-            {micNotice && (
-              <div style={{ fontSize: '0.82rem', color: '#9a5b00', background: 'var(--sun-soft)', padding: '8px 12px', borderRadius: 12, marginTop: 8, fontWeight: 600 }}>
-                {micNotice}
-              </div>
-            )}
+            {micNotice && <div className="chao-mic-notice">{micNotice}</div>}
 
-            <div className="ai-input-row">
+            <div className="chao-input-row">
               <button
                 type="button"
-                className="toggle-chip"
-                aria-pressed={micLang === 'zh-CN'}
-                title="Đổi ngôn ngữ nhận diện micro (Tiếng Trung / Tiếng Việt)"
+                className="chao-lang-btn"
                 onClick={() => setMicLang((l) => (l === 'zh-CN' ? 'vi-VN' : 'zh-CN'))}
+                title="Đổi ngôn ngữ micro"
               >
-                {micLang === 'zh-CN' ? '🇨🇳 Trung' : '🇻🇳 Việt'}
+                {micLang === 'zh-CN' ? '中文' : 'Tiếng Việt'}
               </button>
 
               <button
                 type="button"
-                className={`btn btn-icon ${isListening ? 'btn-coral' : 'btn-primary'}`}
+                className={`chao-mic-circle ${isListening ? 'is-listening' : ''}`}
                 onClick={toggleChatMic}
-                aria-label={isListening ? 'Dừng nói' : 'Bấm để nói chuyện với AI Chao'}
+                aria-label={isListening ? 'Dừng ghi âm' : 'Bấm để nói'}
               >
-                {isListening ? <MicOff size={20} /> : <Mic size={20} />}
+                {isListening ? <MicOff size={18} /> : <Mic size={18} />}
               </button>
 
               <input
                 type="text"
-                className="ai-text-input"
+                className="chao-text-input"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => {
@@ -943,74 +1285,192 @@ export function ChaoChat({
                     void sendToAi(inputText);
                   }
                 }}
-                placeholder={`Nói/gõ tiếng Trung hoặc hỏi "con mèo tiếng Trung là gì?"...`}
-                aria-label="Nhập câu hỏi hoặc câu tiếng Trung gửi cho AI Chao"
+                placeholder={activeModeInfo.placeholder}
+                aria-label="Nhập câu hỏi hoặc câu tiếng Trung gửi cho AI ChaoBao"
               />
 
               <button
                 type="button"
-                className="btn btn-primary btn-icon"
+                className="chao-send-btn"
                 disabled={!inputText.trim() || isThinking}
                 onClick={() => void sendToAi(inputText)}
-                aria-label="Gửi tin nhắn cho AI Chao"
+                aria-label="Gửi tin nhắn"
               >
-                <Send size={18} />
+                <Send size={17} />
               </button>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, fontSize: '0.76rem', color: 'var(--ink-soft)', fontWeight: 600, gap: 8, flexWrap: 'wrap' }}>
-              <span>
-                {isListening
-                  ? `Đang nghe (${micLang === 'zh-CN' ? 'tiếng Trung' : 'tiếng Việt'})...`
-                  : isSpeaking
-                    ? '🔊 ChaoBao đang đọc to...'
-                    : 'Chạm bong bóng bất kỳ để nghe phát âm chuẩn!'}
-              </span>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                <button
-                  type="button"
-                  className="toggle-chip"
-                  style={{ fontSize: '0.72rem', padding: '3px 8px' }}
-                  onClick={() => {
-                    unlockSpeech();
-                    speakPraiseThenChinese(
-                      `Chào ${childName}! Loa đã sẵn sàng rồi nhé!`,
-                      `你好，${childName}！`,
-                      progress.settings.speechRate
-                    );
-                  }}
-                >
-                  <Volume2 size={13} /> Thử loa AI
-                </button>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={progress.settings.aiVoiceAutoSpeak}
-                    onChange={(e) => onUpdateSettings({ aiVoiceAutoSpeak: e.target.checked })}
-                  />
-                  Tự đọc trả lời
-                </label>
-              </div>
+
+            <div className="chao-composer-foot">
+              <button
+                type="button"
+                className="chao-foot-action"
+                onClick={() => {
+                  unlockSpeech();
+                  speakPraiseThenChinese(
+                    `Chào ${childName}! Loa đã sẵn sàng rồi nhé!`,
+                    `你好，${childName}！`,
+                    speechRate
+                  );
+                }}
+              >
+                <Volume2 size={13} /> Thử loa AI
+              </button>
+              <label className="chao-foot-toggle">
+                <input
+                  type="checkbox"
+                  checked={progress.settings.aiVoiceAutoSpeak}
+                  onChange={(e) => onUpdateSettings({ aiVoiceAutoSpeak: e.target.checked })}
+                />
+                Tự đọc trả lời
+              </label>
             </div>
           </div>
+          </div>
+
+          {/* RIGHT COLUMN: DEDICATED LIVE GRAMMAR & HSK 5 COACH SIDEBAR */}
+          <aside className="chao-coach-sidebar" aria-label="Bảng sửa ngữ pháp trực tiếp và gợi ý HSK 5">
+            <div className="chao-coach-card">
+              <div className="chao-coach-head">
+                <div>
+                  <span className="chao-coach-kicker">Phân tích trực tiếp</span>
+                  <h2>Sửa ngữ pháp &amp; Nâng cấp HSK 5</h2>
+                </div>
+                {sessionAvgScore !== null && (
+                  <div className="chao-coach-avg">
+                    <strong>{sessionAvgScore}</strong>
+                    <span>TB phiên</span>
+                  </div>
+                )}
+              </div>
+
+              {activeAnalysisMsg?.analysis ? (
+                <>
+                  {activeAnalysisMsg.analysis.originalHanzi && (
+                    <div className="chao-coach-orig">
+                      <span>Câu bạn vừa nói:</span>
+                      <div className="hanzi">{activeAnalysisMsg.analysis.originalHanzi}</div>
+                    </div>
+                  )}
+                  <ChaoAnalysisCard
+                    analysis={activeAnalysisMsg.analysis}
+                    showPinyin={showPinyin}
+                    speechRate={speechRate}
+                    compact
+                  />
+                </>
+              ) : (
+                <div className="chao-coach-empty">
+                  Gửi một câu tiếng Trung (hoặc bấm câu mẫu bên dưới) để Chao phân tích ngữ pháp trực tiếp, chỉ lỗi từng cụm và gợi ý cách nói chuẩn HSK 5.
+                </div>
+              )}
+            </div>
+
+            {grammarIssueHistory.length > 0 && (
+              <div className="chao-coach-card">
+                <div className="chao-coach-subhead">Sổ lỗi vừa sửa ({grammarIssueHistory.length})</div>
+                <div className="chao-coach-history">
+                  {grammarIssueHistory.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`chao-coach-hist-item ${activeAnalysisMsg?.id === item.id ? 'is-active' : ''}`}
+                      onClick={() => setFocusedAnalysisMsgId(item.id)}
+                    >
+                      <span className="hanzi">{item.analysis?.betterHanzi || item.analysis?.originalHanzi}</span>
+                      <small>{item.analysis?.issues?.[0]?.reasonVi || item.analysis?.tipVi}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="chao-coach-card">
+              <div className="chao-coach-preset-tabs" role="tablist" aria-label="Chọn nhóm câu mẫu luyện tập">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={coachPresetTab === 'daily'}
+                  className={`chao-ctrl-btn ${coachPresetTab === 'daily' ? 'is-active' : ''}`}
+                  onClick={() => setCoachPresetTab('daily')}
+                >
+                  Giao tiếp hằng ngày
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={coachPresetTab === 'hsk5'}
+                  className={`chao-ctrl-btn ${coachPresetTab === 'hsk5' ? 'is-active' : ''}`}
+                  onClick={() => setCoachPresetTab('hsk5')}
+                >
+                  Ôn thi HSK 5
+                </button>
+              </div>
+              <div className="chao-coach-presets">
+                {BALANCED_PRESETS[coachPresetTab].map((p) => (
+                  <button
+                    key={p.hanzi}
+                    type="button"
+                    className="chao-coach-preset-btn"
+                    onClick={() => void sendToAi(p.hanzi, p.pinyin, p.meaning)}
+                  >
+                    <strong>{p.label}</strong>
+                    <span className="hanzi">{p.hanzi}</span>
+                    <small>{p.meaning}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
         </div>
       )}
 
-      {/* TAB 2: LIVE VOICE CALL */}
-      {mode === 'call' && (
-        <div role="tabpanel" className="voice-call-stage">
-          <div className={`call-mascot-ring ${callStatus === 'speaking' ? 'is-speaking' : ''} ${callStatus === 'listening' ? 'is-listening' : ''}`}>
-            <ChaoMascot
-              size={146}
-              mood={
-                callStatus === 'speaking'
-                  ? 'cheer'
-                  : callStatus === 'listening'
-                    ? 'happy'
-                    : callStatus === 'thinking'
-                      ? 'thinking'
-                      : 'idle'
-              }
-            />
+      {/* TAB 2: VOICE CALL 2.0 */}
+      {studioTab === 'call' && (
+        <div role="tabpanel" className="chao-call-stage">
+          <div className="chao-call-top-meta">
+            <span>{hskTarget} · Lượt gọi: {callTurns}</span>
+            <button
+              type="button"
+              className="chao-ctrl-btn"
+              aria-pressed={autoCallLoop}
+              onClick={() => setAutoCallLoop((v) => !v)}
+            >
+              Tự nghe tiếp: {autoCallLoop ? 'BẬT' : 'TẮT'}
+            </button>
+          </div>
+
+          <div
+            className={`chao-call-ring ${
+              callStatus === 'speaking'
+                ? 'is-speaking'
+                : callStatus === 'listening'
+                  ? 'is-listening'
+                  : callStatus === 'thinking'
+                    ? 'is-thinking'
+                    : ''
+            }`}
+          >
+            {!avatarBroken ? (
+              <img
+                src="/chao/chao-3d-avatar.jpg"
+                alt="AI ChaoBao"
+                className="chao-call-avatar-img"
+                onError={() => setAvatarBroken(true)}
+              />
+            ) : (
+              <ChaoMascot
+                size={130}
+                mood={
+                  callStatus === 'speaking'
+                    ? 'cheer'
+                    : callStatus === 'listening'
+                      ? 'happy'
+                      : callStatus === 'thinking'
+                        ? 'thinking'
+                        : 'idle'
+                }
+              />
+            )}
           </div>
 
           {(callStatus === 'speaking' || callStatus === 'listening') && (
@@ -1021,245 +1481,302 @@ export function ChaoChat({
             </div>
           )}
 
-          <div className="call-subtitle-card">
-            <div className="hanzi" style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 900 }}>
-              {lastCallReply.hanzi}
+          {callRecap && !callActive && (
+            <div className="chao-call-recap">
+              <div className="chao-call-recap-title">Tổng kết cuộc gọi</div>
+              <div className="chao-call-recap-stats">
+                <div>
+                  <strong>{callRecap.turns}</strong>
+                  <span>Lượt nói</span>
+                </div>
+                <div>
+                  <strong>{callRecap.avgScore}/100</strong>
+                  <span>Điểm TB</span>
+                </div>
+              </div>
+              <div className="chao-call-recap-actions">
+                <button type="button" className="chao-mini-action is-primary" onClick={startCall}>
+                  Gọi tiếp
+                </button>
+                <button
+                  type="button"
+                  className="chao-mini-action"
+                  onClick={() => handleSwitchTab('chat')}
+                >
+                  Về trò chuyện
+                </button>
+              </div>
             </div>
-            <div style={{ fontSize: '1.08rem', margin: '4px 0' }}>
-              <ToneText text={lastCallReply.pinyin} />
-            </div>
-            <div style={{ fontSize: '0.94rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-              {lastCallReply.meaning}
-            </div>
-            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          )}
+
+          <div className="chao-call-subtitle">
+            <div className="hanzi chao-call-hanzi">{lastCallReply.hanzi}</div>
+            {(showPinyin || callPeekPinyin) && lastCallReply.pinyin && (
+              <div className="chao-call-pinyin dialogue-pinyin">
+                <ToneText text={lastCallReply.pinyin} />
+              </div>
+            )}
+            {!showPinyin && !callPeekPinyin && lastCallReply.pinyin && (
               <button
                 type="button"
-                className="btn btn-soft btn-sm"
+                className="chao-peek-btn"
+                onClick={() => setCallPeekPinyin(true)}
+              >
+                <Eye size={13} /> Chạm xem Pinyin
+              </button>
+            )}
+            <div className="chao-call-vi">{lastCallReply.meaning}</div>
+
+            <div className="chao-call-sub-actions">
+              <button
+                type="button"
+                className="chao-mini-action"
                 onClick={() => {
                   unlockSpeech();
                   speakTutorReply(lastCallReply.hanzi, lastCallReply.analysis, lastHeardText);
                 }}
               >
-                <Volume2 size={15} /> Nghe lại Chao nói
+                <Volume2 size={14} /> Nghe lại
               </button>
               <button
                 type="button"
-                className="toggle-chip"
-                aria-pressed={autoCallLoop}
-                onClick={() => setAutoCallLoop((v) => !v)}
+                className="chao-mini-action"
+                onClick={() =>
+                  speakChinese(lastCallReply.hanzi, Math.max(0.65, speechRate * 0.8))
+                }
               >
-                {autoCallLoop ? '🔄 Tự nghe tiếp: BẬT' : '⏸ Tự nghe tiếp: TẮT'}
+                Chậm hơn
               </button>
             </div>
+
             {lastHeardText && (
-              <div style={{ marginTop: 10, fontSize: '0.84rem', color: 'var(--brand-dark)', fontWeight: 700 }}>
+              <div className="chao-call-heard">
                 {childName} vừa nói: &ldquo;{lastHeardText}&rdquo;
               </div>
             )}
+
+            {liveTranscript && (
+              <div className="chao-live-transcript">Đang nghe: &ldquo;{liveTranscript}&rdquo;</div>
+            )}
+
             {lastCallReply.analysis && (
-              <div className="ai-analysis-card" style={{ textAlign: 'left', marginTop: 12 }}>
-                <div className="ai-analysis-head">
-                  <span>📊 Phân tích câu trả lời</span>
-                  <span className="ai-score-badge">{lastCallReply.analysis.score}/100</span>
-                </div>
-                <div className="ai-analysis-praise">✨ {lastCallReply.analysis.praise}</div>
-                {lastCallReply.analysis.tipVi && (
-                  <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: 4 }}>
-                    {lastCallReply.analysis.tipVi}
-                  </div>
-                )}
-              </div>
+              <ChaoAnalysisCard
+                analysis={lastCallReply.analysis}
+                showPinyin={showPinyin || callPeekPinyin}
+                speechRate={speechRate}
+                compact
+              />
             )}
           </div>
 
-          {micNotice && (
-            <div style={{ fontSize: '0.84rem', color: '#9a5b00', background: 'var(--sun-soft)', padding: '8px 14px', borderRadius: 14, maxWidth: 460 }}>
-              {micNotice}
-            </div>
-          )}
+          {micNotice && <div className="chao-mic-notice">{micNotice}</div>}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className="chao-call-controls">
             {!callActive ? (
-              <button type="button" className="btn btn-jade btn-lg" onClick={startCall}>
-                <PhoneCall size={22} /> Bắt đầu gọi thoại với Chao
+              <button type="button" className="chao-call-start-btn" onClick={startCall}>
+                <PhoneCall size={20} /> Bắt đầu gọi thoại với ChaoBao
               </button>
             ) : (
               <>
                 <button
                   type="button"
-                  className="toggle-chip"
-                  aria-pressed={micLang === 'zh-CN'}
+                  className="chao-lang-btn"
                   onClick={() => setMicLang((l) => (l === 'zh-CN' ? 'vi-VN' : 'zh-CN'))}
                 >
-                  Nói bằng: {micLang === 'zh-CN' ? '🇨🇳 Tiếng Trung' : '🇻🇳 Tiếng Việt'}
+                  {micLang === 'zh-CN' ? '中文' : 'Tiếng Việt'}
                 </button>
                 <button
                   type="button"
-                  className={`mic-btn ${callStatus === 'listening' ? 'mic-btn--listening' : ''}`}
+                  className={`chao-call-mic-btn ${callStatus === 'listening' ? 'is-listening' : ''}`}
                   onClick={toggleCallMic}
-                  aria-label="Nói chuyện với AI Chao"
+                  aria-label="Nói chuyện với AI ChaoBao"
                 >
-                  {callStatus === 'listening' ? <MicOff size={34} /> : <Mic size={34} />}
+                  {callStatus === 'listening' ? <MicOff size={28} /> : <Mic size={28} />}
                 </button>
-                <button type="button" className="btn btn-coral btn-sm" onClick={endCall}>
-                  Kết thúc
+                <button
+                  type="button"
+                  className="chao-call-end-btn"
+                  onClick={() => endCall(true)}
+                >
+                  <PhoneOff size={17} /> Kết thúc
                 </button>
               </>
             )}
           </div>
 
-          <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+          <p className="chao-call-hint">
             {callStatus === 'listening'
-              ? 'Chao đang lắng nghe... Bé nói thật to nhé!'
+              ? 'Chao đang lắng nghe... Bé nói thật rõ nhé!'
               : callStatus === 'thinking'
-                ? 'Chao đang nghĩ câu trả lời...'
+                ? 'Chao đang chấm điểm & nghĩ câu trả lời...'
                 : callStatus === 'speaking'
                   ? 'Chao đang nói chuyện với bé...'
-                  : 'Bấm micro để nói từng câu trực tiếp giống gọi điện cho gia sư AI!'}
+                  : 'Bấm Bắt đầu để luyện phản xạ nói 1-1 như gọi điện cho gia sư.'}
           </p>
         </div>
       )}
 
-      {/* TAB 3: ROLEPLAY SCENARIOS */}
-      {mode === 'roleplay' && (
-        <div role="tabpanel">
+      {/* TAB 3: ROLEPLAY (10 HSK 1-3 SCENARIOS) */}
+      {studioTab === 'roleplay' && (
+        <div role="tabpanel" className="chao-roleplay-wrap">
           {!scenario ? (
-            <div className="scenario-grid">
-              {CHAO_SCENARIOS.map((s) => {
-                const isCompleted = progress.chaoCompletedIds.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="scenario-card"
-                    style={{ borderTop: `5px solid ${s.color}` }}
-                    onClick={() => startScenario(s)}
-                  >
-                    <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '2.2rem' }}>{s.emoji}</span>
-                      {isCompleted ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 800, color: 'var(--jade-dark)', background: 'var(--jade-soft)', padding: '4px 9px', borderRadius: 999 }}>
-                          <CheckCircle2 size={14} /> Đã xong
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: s.color }}>
-                          {s.levelLabel}
-                        </span>
-                      )}
-                    </div>
-                    <strong style={{ fontSize: '1.08rem', color: 'var(--ink)' }}>{s.title}</strong>
-                    <span style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>{s.subtitle}</span>
-                    <span style={{ marginTop: 'auto', fontSize: '0.82rem', fontWeight: 800, color: s.color }}>
-                      Bắt đầu đóng vai ›
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => setScenario(null)}>
-                  <ArrowLeft size={16} /> Đổi chủ đề
-                </button>
-                <strong style={{ fontSize: '1.08rem' }}>
-                  {scenario.emoji} {scenario.title}
-                </strong>
+            <>
+              <div className="chao-role-filters">
+                <div className="chao-role-filter-group">
+                  {(['ALL', 'HSK 1', 'HSK 2', 'HSK 3'] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      className={`chao-ctrl-btn ${roleFilter === lvl ? 'is-active' : ''}`}
+                      onClick={() => setRoleFilter(lvl)}
+                    >
+                      {lvl === 'ALL' ? `Tất cả (${CHAO_SCENARIOS.length})` : lvl}
+                    </button>
+                  ))}
+                </div>
+                <span className="chao-role-progress">
+                  Hoàn thành: {progress.chaoCompletedIds.length}/{CHAO_SCENARIOS.length}
+                </span>
               </div>
 
-              <div className="chat-panel">
-                <div className="chat-messages">
-                  {roleMessages.map((m) => {
-                    const isKid = m.sender === 'kid';
-                    return (
-                      <div key={m.id} className={`dialogue-row ${isKid ? 'dialogue-row--right' : ''}`}>
-                        <div className="dialogue-avatar" aria-hidden="true">
-                          {isKid ? '🧒' : '🐼'}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => speakChinese(m.hanzi, progress.settings.speechRate)}
-                          className={`dialogue-bubble ${isKid ? 'dialogue-bubble--right' : ''}`}
-                        >
-                          <div className="dialogue-speaker">
-                            <span>{isKid ? childName : 'ChaoBao'}</span>
-                            <Volume2 size={15} color="var(--brand)" />
-                          </div>
-                          <div className="dialogue-hanzi hanzi" style={{ fontSize: '1.22rem' }}>
-                            {m.hanzi}
-                          </div>
-                          {progress.settings.showPinyinDefault && (
-                            <div className="dialogue-pinyin">
-                              <ToneText text={m.pinyin} />
-                            </div>
+              <div className="chao-role-grid">
+                {filteredScenarios.map((s) => {
+                  const isCompleted = progress.chaoCompletedIds.includes(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`chao-role-card ${isCompleted ? 'is-done' : ''}`}
+                      onClick={() => startScenario(s)}
+                    >
+                      <div className="chao-role-card-head">
+                        <span className="chao-role-emoji" aria-hidden="true">
+                          {s.emoji}
+                        </span>
+                        <span className={`chao-role-level ${isCompleted ? 'is-done' : ''}`}>
+                          {isCompleted ? (
+                            <>
+                              <CheckCircle2 size={14} /> Đã xong
+                            </>
+                          ) : (
+                            s.levelLabel
                           )}
-                          <div className="dialogue-vi">{m.meaning}</div>
-                        </button>
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-                <div className="chat-composer">
-                  {roleDone ? (
-                    <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                      <ChaoMascot size={68} mood="cheer" />
-                      <div style={{ fontWeight: 800, fontSize: '1.08rem', color: 'var(--jade-dark)', margin: '6px 0 10px' }}>
-                        <Sparkles size={18} style={{ verticalAlign: '-3px' }} /> Giỏi quá! {childName} hoàn thành đóng vai (+20 XP)!
+                      <strong className="chao-role-title">{s.title}</strong>
+                      <span className="chao-role-sub">{s.subtitle}</span>
+                      <span className="chao-role-cta">Bắt đầu đóng vai ›</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="chao-studio-panel">
+              <div className="chao-role-active-head">
+                <button
+                  type="button"
+                  className="chao-mini-action"
+                  onClick={() => setScenario(null)}
+                >
+                  <ArrowLeft size={15} /> Đổi tình huống
+                </button>
+                <strong>
+                  {scenario.emoji} {scenario.title}
+                </strong>
+                <span className="chao-role-level">{scenario.levelLabel}</span>
+              </div>
+
+              <div className="chao-studio-messages">
+                {roleMessages.map((m) => {
+                  const isKid = m.sender === 'kid';
+                  return (
+                    <div key={m.id} className={`chao-msg-row ${isKid ? 'is-kid' : 'is-chao'}`}>
+                      <div className="chao-msg-avatar" aria-hidden="true">
+                        {isKid ? <span>🧒</span> : <span>🐼</span>}
                       </div>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setScenario(null)}>
-                        Chọn tình huống khác
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(m.hanzi, speechRate)}
+                        className={`chao-msg-bubble chao-msg-bubble--btn ${isKid ? 'is-kid' : 'is-chao'}`}
+                      >
+                        <div className="chao-msg-head">
+                          <span className="chao-msg-speaker">
+                            {isKid ? childName : 'ChaoBao'}
+                          </span>
+                          <Volume2 size={14} />
+                        </div>
+                        <div className="chao-msg-hanzi hanzi">{m.hanzi}</div>
+                        {showPinyin && m.pinyin && (
+                          <div className="chao-msg-pinyin dialogue-pinyin">
+                            <ToneText text={m.pinyin} />
+                          </div>
+                        )}
+                        <div className="chao-msg-vi">{m.meaning}</div>
                       </button>
                     </div>
-                  ) : (
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                          {scenario.steps[stepIdx]?.hintVi}
-                        </span>
+                  );
+                })}
+              </div>
+
+              <div className="chao-composer">
+                {roleDone ? (
+                  <div className="chao-role-done">
+                    <ChaoMascot size={68} mood="cheer" />
+                    <div className="chao-role-done-text">
+                      Giỏi quá! {childName} hoàn thành đóng vai (+20 XP)
+                    </div>
+                    <button
+                      type="button"
+                      className="chao-call-start-btn"
+                      onClick={() => setScenario(null)}
+                    >
+                      Chọn tình huống khác
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="chao-composer-top">
+                      <span className="chao-composer-hint">
+                        {scenario.steps[stepIdx]?.hintVi}
+                      </span>
+                      <button
+                        type="button"
+                        className={`chao-handsfree-btn ${isListening ? 'is-live' : ''}`}
+                        onClick={handleRoleVoice}
+                      >
+                        {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+                        {isListening ? 'Đang nghe...' : 'Nói bằng micro'}
+                      </button>
+                    </div>
+                    {roleNote && <div className="chao-mic-notice">{roleNote}</div>}
+                    <div className="chao-role-options">
+                      {scenario.steps[stepIdx]?.options.map((opt, idx) => (
                         <button
+                          key={idx}
                           type="button"
-                          className={`btn btn-sm ${isListening ? 'btn-coral' : 'btn-primary'}`}
-                          onClick={handleRoleVoice}
+                          className="chao-role-opt-btn"
+                          onClick={() => handlePickOption(opt)}
                         >
-                          {isListening ? <MicOff size={15} /> : <Mic size={15} />}
-                          {isListening ? 'Đang nghe...' : 'Nói bằng micro'}
-                        </button>
-                      </div>
-                      {roleNote && (
-                        <div style={{ marginTop: 8, fontSize: '0.82rem', fontWeight: 600, color: 'var(--brand-dark)' }}>
-                          {roleNote}
-                        </div>
-                      )}
-                      <div className="chat-option-list">
-                        {scenario.steps[stepIdx]?.options.map((opt, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            className="chat-option-btn"
-                            onClick={() => handlePickOption(opt)}
-                          >
-                            <div className="hanzi" style={{ fontSize: '1.12rem', fontWeight: 800 }}>
-                              {opt.hanzi}
-                            </div>
-                            <div style={{ fontSize: '0.8rem' }}>
+                          <div className="hanzi chao-role-opt-zh">{opt.hanzi}</div>
+                          {showPinyin && opt.pinyin && (
+                            <div className="chao-role-opt-py dialogue-pinyin">
                               <ToneText text={opt.pinyin} />
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                              {opt.meaning}
-                            </div>
-                          </button>
-                        ))}
-                      </div>
+                          )}
+                          <div className="chao-role-opt-vi">{opt.meaning}</div>
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
       )}
 
-      {/* Optional Gemini API Key Modal */}
+      {/* Optional Gemini API Key Dialog */}
       <dialog
         ref={keyDialogRef}
         className="cb-dialog"
@@ -1281,30 +1798,14 @@ export function ChaoChat({
         </div>
         <div className="dialog-body">
           <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
-            Dán <strong>API Key miễn phí của Google AI Studio</strong> vào đây để <strong>bé {childName}</strong> trò chuyện mở không giới hạn với AI CHAO: AI hỏi → bé trả lời → AI <strong>chấm điểm &amp; phân tích sửa lỗi</strong> ngay lập tức!
-          </p>
-          <ol style={{ margin: 0, paddingLeft: 20, fontSize: '0.84rem', color: 'var(--ink)', lineHeight: 1.6 }}>
-            <li>
-              Mở{' '}
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                style={{ color: 'var(--brand)', fontWeight: 700 }}
-              >
-                aistudio.google.com/apikey
-              </a>{' '}
-              (đăng nhập Gmail, hoàn toàn miễn phí).
-            </li>
-            <li>Bấm <strong>Create API key</strong> → copy chuỗi bắt đầu bằng <code>AIza...</code></li>
-            <li>Dán vào ô dưới đây → bấm <strong>Kiểm tra kết nối Key</strong> → <strong>Lưu &amp; Bật</strong>!</li>
-          </ol>
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--jade-dark)', fontWeight: 700 }}>
-            🔒 Key chỉ lưu trên trình duyệt máy anh (<code>localStorage</code>), không gửi tới máy chủ trung gian nào.
+            Nếu máy chủ chưa gắn sẵn khóa, anh có thể dán khóa Gemini miễn phí để dùng trên trình duyệt này.
           </p>
           <div>
-            <label htmlFor="gemini-key-input" style={{ display: 'block', fontWeight: 800, fontSize: '0.86rem', marginBottom: 6 }}>
-              Gemini API Key (miễn phí từ AI Studio)
+            <label
+              htmlFor="gemini-key-input"
+              style={{ display: 'block', fontWeight: 800, fontSize: '0.86rem', marginBottom: 6 }}
+            >
+              Gemini API Key
             </label>
             <input
               id="gemini-key-input"
@@ -1315,29 +1816,19 @@ export function ChaoChat({
                 setKeyStatus(null);
               }}
               placeholder="AIzaSy..."
-              className="ai-text-input"
+              className="chao-text-input"
               style={{ width: '100%' }}
             />
           </div>
           {keyStatus && (
-            <div
-              style={{
-                padding: '10px 12px',
-                borderRadius: 12,
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                background: keyStatus.ok ? 'var(--jade-soft)' : 'var(--coral-soft)',
-                color: keyStatus.ok ? 'var(--jade-dark)' : 'var(--coral-dark)',
-              }}
-            >
-              {keyStatus.ok ? '✅ ' : '⚠️ '}
+            <div className={`chao-shadow-result ${keyStatus.ok ? 'is-pass' : 'is-warn'}`}>
               {keyStatus.message}
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
-              className="btn btn-soft btn-sm"
+              className="chao-mini-action"
               disabled={keyTesting || !keyDraft.trim()}
               onClick={async () => {
                 setKeyTesting(true);
@@ -1347,12 +1838,12 @@ export function ChaoChat({
                 setKeyStatus(result);
               }}
             >
-              {keyTesting ? 'Đang kiểm tra...' : 'Kiểm tra kết nối Key'}
+              {keyTesting ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}
             </button>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="chao-mini-action"
                 onClick={() => {
                   setKeyDraft('');
                   setKeyStatus(null);
@@ -1364,13 +1855,13 @@ export function ChaoChat({
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="chao-mini-action is-primary"
                 onClick={() => {
                   onUpdateSettings({ geminiApiKey: keyDraft.trim() });
                   keyDialogRef.current?.close();
                 }}
               >
-                Lưu &amp; Bật Gemini Live
+                Lưu &amp; Bật
               </button>
             </div>
           </div>

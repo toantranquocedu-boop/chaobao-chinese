@@ -1,4 +1,4 @@
-export type TabId = 'learn' | 'pinyin' | 'chao' | 'review' | 'discover';
+export type TabId = 'learn' | 'pinyin' | 'chao' | 'duhoaky' | 'review' | 'discover';
 
 export type AvatarId = 'panda' | 'fox' | 'cat' | 'dragon';
 
@@ -162,9 +162,24 @@ export interface UserSettings {
   aiVoiceAutoSpeak: boolean;
   passcodeEnabled: boolean;
   passcode: string;
-  lessonsPerPiece: 1 | 2 | 3 | 4;
+  lessonsPerPiece: 2 | 3 | 4 | 5 | 6 | 8;
   activeSeason: SeasonId;
-  duplicateThreshold: 3 | 5 | 8;
+  duplicateThreshold: 5 | 8 | 10 | 12;
+  targetHskLevel?: 1 | 2 | 3 | 4 | 5;
+}
+
+export interface ExamMistakeEntry {
+  id: string;
+  source: 'hsk5-synonym' | 'hsk5-mock' | 'hsk5-reading' | 'hsk5-dictation' | 'hsk3-mock';
+  prompt: string;
+  hanzi?: string;
+  pinyin?: string;
+  wrongChoice: string;
+  correctChoice: string;
+  explainVi: string;
+  vocabId?: string;
+  recordedAt: number;
+  count: number;
 }
 
 export interface GiftHistoryEntry {
@@ -220,6 +235,33 @@ export interface UserProgress {
   equippedFrameId?: string;
   ownedTitleIds?: string[];
   activeTitleId?: string;
+  economyV2Applied?: boolean;
+  // Smart Exam Mistake Review & HSK 5 Writing/Reading daily tracking
+  examMistakes?: ExamMistakeEntry[];
+  dailyHsk5Writes?: number;
+  dailyHsk5Reads?: number;
+  dailySynonymDrills?: number;
+  readHsk5Ids?: string[];
+  // Du Hoa Ky railway mini-game passport stamps, mistakes & personal high-score board
+  duHoaKyStamps?: Record<string, { bestPct: number; tiers: string[]; stampedAt: number }>;
+  duHoaKyHighScores?: Record<string, {
+    bestPoints: number;
+    bestPct: number;
+    bestCombo: number;
+    bestRank: 'S' | 'A' | 'B' | 'C';
+    runs: { points: number; pct: number; combo: number; tier: string; at: number }[];
+  }>;
+  duHoaKyMistakes?: {
+    id: string;
+    stationId: string;
+    stationName: string;
+    prompt: string;
+    hanzi?: string;
+    pinyin?: string;
+    answer: string;
+    wrongCount: number;
+    lastMissedAt: number;
+  }[];
   settings: UserSettings;
 }
 
@@ -260,12 +302,40 @@ export interface SpeechMatchResult {
   chars: { char: string; matched: boolean }[];
 }
 
+export type ChaoTutorMode = 'chat' | 'reflex' | 'grammar' | 'translate' | 'story';
+
+export interface ChaoWordToken {
+  hanzi: string;
+  pinyin: string;
+  meaning: string;
+  vocabId?: string;
+  tip?: string;
+}
+
+export interface ChaoGrammarIssue {
+  wrong: string;
+  right: string;
+  reasonVi: string;
+  category?: 'grammar' | 'word-order' | 'vocab' | 'measure' | 'natural';
+}
+
 export interface ChaoAiAnalysis {
   score: number; // 0..100
   praise: string;
+  originalHanzi?: string;
   betterHanzi?: string;
   betterPinyin?: string;
   tipVi?: string;
+  grammarPattern?: string;
+  issues?: ChaoGrammarIssue[];
+  hsk5UpgradeHanzi?: string;
+  hsk5UpgradePinyin?: string;
+  hsk5NoteVi?: string;
+  subScores?: {
+    grammar: number; // 0..100
+    vocab: number; // 0..100
+    natural: number; // 0..100
+  };
 }
 
 export interface ChaoAiReply {
@@ -274,6 +344,8 @@ export interface ChaoAiReply {
   meaning: string;
   feedbackVi?: string;
   analysis?: ChaoAiAnalysis;
+  wordBreakdown?: ChaoWordToken[];
+  mode?: ChaoTutorMode;
   modelUsed?: string;
   source: 'gemini' | 'builtin';
   suggestions: { hanzi: string; pinyin: string; meaning: string }[];

@@ -563,6 +563,21 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function getShuffledOptionIndices(len: number, seed: string): number[] {
+  const arr = Array.from({ length: len }, (_, i) => i);
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  for (let i = arr.length - 1; i > 0; i--) {
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    const j = hash % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function Hsk3MockModal({
   open,
   childName,
@@ -853,17 +868,18 @@ export function Hsk3MockModal({
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {q.options.map((opt, idx) => {
-                const isRight = picked !== null && idx === q.correct;
-                const isWrong = picked === idx && idx !== q.correct;
+              {getShuffledOptionIndices(q.options.length, `${tier}-${step}-${q.prompt}`).map((origIdx) => {
+                const opt = q.options[origIdx];
+                const isRight = picked !== null && origIdx === q.correct;
+                const isWrong = picked === origIdx && origIdx !== q.correct;
                 return (
                   <button
-                    key={idx}
+                    key={origIdx}
                     type="button"
                     disabled={picked !== null}
                     className={`option-card ${isRight ? 'option-card--correct' : isWrong ? 'option-card--wrong' : ''}`}
                     style={{ padding: '12px 14px', textAlign: 'left', alignItems: 'flex-start' }}
-                    onClick={() => handlePick(idx)}
+                    onClick={() => handlePick(origIdx)}
                   >
                     <strong className="hanzi" style={{ fontSize: '0.98rem' }}>
                       {opt}
