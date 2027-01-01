@@ -18880,3 +18880,649 @@ html[data-theme='light'] .dhk-station-card .dhk-st-media img {
   aspect-ratio: 16 / 10;
   object-fit: cover;
 }
+
+/* =====================================================================
+ * COMPREHENSIVE ANSWER-BUTTON & CONTRAST FIX (BOTH DARK & LIGHT THEMES)
+ * Fixes missing base rules for .dhk-options-grid & .dhk-opt-btn, plus
+ * every white-on-white / low-contrast game, quiz, exam & drill surface.
+ * ===================================================================== */
+
+/* 1. Base rules (missing before -> caused browser default gray + white text!) */
+.dhk-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .dhk-options-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dhk-opt-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: #1f3641;
+  color: #f8fafc;
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.dhk-opt-btn:hover:not(:disabled) {
+  border-color: #f5d47a;
+  transform: translateY(-1px);
+}
+
+.dhk-opt-btn.is-picked {
+  border-color: #f5d47a;
+  background: rgba(245, 212, 122, 0.22);
+  color: #fffbeb;
+}
+
+.dhk-opt-btn.is-ok {
+  background: #15803d;
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+.dhk-opt-btn.is-bad {
+  background: #b91c1c;
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.dhk-extra-opt {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 14px 14px;
+}
+
+.dhk-opt-btn .dhk-opt-zh {
+  font-size: 1.32rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.dhk-opt-btn .dhk-opt-vi {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+.dhk-tone-btn.is-bad {
+  background: #b91c1c;
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.dhk-combo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.dhk-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* 2. Light Theme — Crisp high-contrast Du Hoa Ky game stages & ALL answers */
+html[data-theme='light'] .dhk-active-stage {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-game-stage,
+html[data-theme='light'] .dhk-intro-card,
+html[data-theme='light'] .dhk-mastery-card {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-mastery-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme='light'] .dhk-intro-card h2,
+html[data-theme='light'] .dhk-intro-card h3,
+html[data-theme='light'] .dhk-intro-title {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-intro-desc,
+html[data-theme='light'] .dhk-empty-note {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-hud {
+  background: #f1f5f9 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #1e293b !important;
+}
+
+html[data-theme='light'] .dhk-mini-btn {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-mini-btn:hover:not(:disabled) {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .dhk-listen-hero {
+  background: linear-gradient(155deg, #f0f9ff 0%, #fffbeb 100%) !important;
+  border: 1.5px solid #bae6fd !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-listen-prompt {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-listen-hint {
+  color: #334155 !important;
+}
+
+/* Primary & state-safe answer buttons (.dhk-opt-btn, .dhk-choice-btn, .dhk-tone-btn) */
+html[data-theme='light'] .dhk-opt-btn,
+html[data-theme='light'] .dhk-choice-btn,
+html[data-theme='light'] .dhk-tone-btn {
+  background: #f8fafc !important;
+  border: 2px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn:hover:not(:disabled),
+html[data-theme='light'] .dhk-choice-btn:hover:not(:disabled),
+html[data-theme='light'] .dhk-tone-btn:hover:not(:disabled) {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn .dhk-opt-zh {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn .dhk-opt-vi {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn.is-picked,
+html[data-theme='light'] .dhk-choice-btn.is-picked {
+  background: #dbeafe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn.is-ok,
+html[data-theme='light'] .dhk-choice-btn.is-ok,
+html[data-theme='light'] .dhk-tone-btn.is-ok {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+  box-shadow: 0 3px 0 rgba(22, 163, 74, 0.25) !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn.is-ok .dhk-opt-zh,
+html[data-theme='light'] .dhk-opt-btn.is-ok .dhk-opt-vi {
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn.is-bad,
+html[data-theme='light'] .dhk-choice-btn.is-bad,
+html[data-theme='light'] .dhk-tone-btn.is-bad {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+  box-shadow: 0 3px 0 rgba(220, 38, 38, 0.22) !important;
+}
+
+html[data-theme='light'] .dhk-opt-btn.is-bad .dhk-opt-zh,
+html[data-theme='light'] .dhk-opt-btn.is-bad .dhk-opt-vi {
+  color: #991b1b !important;
+}
+
+html[data-theme='light'] .dhk-opt-letter {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Tone Detective, Speed Link, Sort, Arena, Lantern & Hub Cards */
+html[data-theme='light'] .dhk-tone-card,
+html[data-theme='light'] .dhk-arena-card,
+html[data-theme='light'] .dhk-sort-card,
+html[data-theme='light'] .dhk-shadow-stage,
+html[data-theme='light'] .dhk-dialogue-box,
+html[data-theme='light'] .dhk-write-meaning,
+html[data-theme='light'] .dhk-exam-card,
+html[data-theme='light'] .dhk-exam-passage {
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-arena-card.is-boss {
+  background: linear-gradient(155deg, #fffbeb 0%, #ffedd5 100%) !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-theme='light'] .dhk-tone-zh,
+html[data-theme='light'] .dhk-exam-prompt,
+html[data-theme='light'] .dhk-exam-card h3,
+html[data-theme='light'] .dhk-dialogue-head h4,
+html[data-theme='light'] .dhk-dl-zh,
+html[data-theme='light'] .dhk-link-guide,
+html[data-theme='light'] .dhk-write-meaning strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-tone-plain,
+html[data-theme='light'] .dhk-dl-speaker {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .dhk-tone-meaning,
+html[data-theme='light'] .dhk-exam-card p,
+html[data-theme='light'] .dhk-dl-vi,
+html[data-theme='light'] .dhk-write-meaning small {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .dhk-link-tile {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-link-tile.is-sel {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #78350f !important;
+}
+
+html[data-theme='light'] .dhk-link-tile.is-bad {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+}
+
+html[data-theme='light'] .dhk-link-tile.is-done {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+  opacity: 0.9 !important;
+}
+
+html[data-theme='light'] .dhk-sort-card.is-ok {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+}
+
+html[data-theme='light'] .dhk-sort-card.is-bad {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+}
+
+html[data-theme='light'] .dhk-hub-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme='light'] .dhk-hub-card.is-primary {
+  background: linear-gradient(155deg, #ecfdf5 0%, #e0f2fe 100%) !important;
+  border-color: #0d9488 !important;
+}
+
+html[data-theme='light'] .dhk-hub-card.is-lesson {
+  border-color: #38bdf8 !important;
+}
+
+html[data-theme='light'] .dhk-hub-card.is-listen {
+  border-color: #fb923c !important;
+}
+
+html[data-theme='light'] .dhk-hub-card.is-bonus {
+  border-color: #f472b6 !important;
+}
+
+html[data-theme='light'] .dhk-hub-card h3,
+html[data-theme='light'] .dhk-hub-card strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-hub-card p,
+html[data-theme='light'] .dhk-hub-card small {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-lv-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-lv-zh {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-lv-speaker,
+html[data-theme='light'] .dhk-lv-tap {
+  color: #0284c7 !important;
+}
+
+html[data-theme='light'] .dhk-lv-meaning {
+  color: #15803d !important;
+}
+
+html[data-theme='light'] .dhk-lv-note {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-dl-row {
+  background: #f0fdfa !important;
+  border-color: #99f6e4 !important;
+}
+
+html[data-theme='light'] .dhk-dl-row.is-reply {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme='light'] .dhk-lantern-card {
+  background: linear-gradient(155deg, #fff1f2 0%, #fffbeb 100%) !important;
+  border-color: #fb7185 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt-zh {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt-vi {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt.is-best {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt.is-mid {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+}
+
+html[data-theme='light'] .dhk-rp-opt.is-low {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+}
+
+html[data-theme='light'] .dhk-q-pill,
+html[data-theme='light'] .dhk-char-chip,
+html[data-theme='light'] .dhk-skin-chip {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-q-pill.is-done {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .dhk-q-pill.is-cur,
+html[data-theme='light'] .dhk-char-chip.is-active,
+html[data-theme='light'] .dhk-skin-chip.is-active {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #78350f !important;
+}
+
+html[data-theme='light'] .dhk-write-result.is-good {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .dhk-write-result.is-warn {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #78350f !important;
+}
+
+html[data-theme='light'] .dhk-mistake-panel,
+html[data-theme='light'] .dhk-mistake-item,
+html[data-theme='light'] .dhk-wrong-item,
+html[data-theme='light'] .dhk-board-row {
+  background: #f8fafc !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-board-row.is-gold-beat {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-theme='light'] .dhk-badge-card.is-unlocked.tone-gold {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-theme='light'] .dhk-badge-card.is-unlocked.tone-emerald {
+  background: #ecfdf5 !important;
+  border-color: #10b981 !important;
+}
+
+html[data-theme='light'] .dhk-badge-card.is-unlocked.tone-sky {
+  background: #f0f9ff !important;
+  border-color: #0284c7 !important;
+}
+
+html[data-theme='light'] .dhk-badge-card.is-unlocked.tone-rose {
+  background: #fff1f2 !important;
+  border-color: #fb7185 !important;
+}
+
+html[data-theme='light'] .dhk-daily-strip {
+  background: linear-gradient(155deg, #f0fdfa 0%, #f0f9ff 100%) !important;
+  border: 1px solid #bae6fd !important;
+  color: #0f172a !important;
+}
+
+/* 3. Light Theme — HSK 5 drill & grading answer contrast */
+html[data-theme='light'] .hsk5-drill-meaning {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .hsk5-drill-opt {
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-drill-opt:hover:not(:disabled) {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+}
+
+html[data-theme='light'] .hsk5-drill-opt.is-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .hsk5-drill-opt.is-wrong {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+}
+
+html[data-theme='light'] .hsk5-drill-opt.is-correct-hint {
+  border-color: #16a34a !important;
+}
+
+html[data-theme='light'] .hsk5-drill-feedback.is-ok {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .hsk5-drill-feedback.is-bad {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+html[data-theme='light'] .hsk5-grade-label {
+  color: #15803d !important;
+}
+
+html[data-theme='light'] .hsk5-grade-meta p,
+html[data-theme='light'] .hsk5-rubric-top,
+html[data-theme='light'] .hsk5-grade-section {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .hsk5-source-tag {
+  background: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+html[data-theme='light'] .hsk5-rubric-item {
+  background: #f1f5f9 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 4. Light Theme — HSK 3 Mock Picker & SRS Tone Lab */
+html[data-theme='light'] .mock-picker-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme='light'] .mock-picker-card:hover {
+  border-color: #0284c7 !important;
+}
+
+html[data-theme='light'] .srs-tone-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .srs-tone-card:hover:not(:disabled) {
+  background: #f0f9ff !important;
+  border-color: #0284c7 !important;
+}
+
+html[data-theme='light'] .srs-tone-card.is-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .srs-tone-card.is-wrong {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+}
+
+/* 5. Light Theme — Nested text inside Du Hoa Ky Daily Plan, Mistakes, Board, Shadowing, Exam & Roleplay */
+html[data-theme='light'] .dhk-mk-zh,
+html[data-theme='light'] .dhk-br-pos,
+html[data-theme='light'] .dhk-daily-kicker,
+html[data-theme='light'] .dhk-daily-badge-sum,
+html[data-theme='light'] .dhk-daily-step.is-exam .dhk-ds-time,
+html[data-theme='light'] .dhk-shadow-note,
+html[data-theme='light'] .dhk-rp-head {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .dhk-daily-head h3,
+html[data-theme='light'] .dhk-daily-step strong,
+html[data-theme='light'] .dhk-shadow-zh,
+html[data-theme='light'] .dhk-wi-zh,
+html[data-theme='light'] .dhk-rp-zh,
+html[data-theme='light'] .dhk-wi-head {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-mk-ans,
+html[data-theme='light'] .dhk-br-city small,
+html[data-theme='light'] .dhk-br-score small,
+html[data-theme='light'] .dhk-daily-step small,
+html[data-theme='light'] .dhk-shadow-stats,
+html[data-theme='light'] .dhk-shadow-vi,
+html[data-theme='light'] .dhk-sr-heard,
+html[data-theme='light'] .dhk-wi-exp {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-daily-step {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-shadow-err {
+  color: #be123c !important;
+}
+
+html[data-theme='light'] .dhk-m-head h3,
+html[data-theme='light'] .dhk-m-head strong,
+html[data-theme='light'] .dhk-board-head h3 {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-mistake-head h3 {
+  color: #0f172a !important;
+}
+
+/* Keep the bottom-nav / topbar crisp on dark mode too; only dark scrim on stage banner keeps white text */
+html[data-theme='light'] .dhk-stage-banner,
+html[data-theme='light'] .dhk-stage-banner .dhk-stage-meta,
+html[data-theme='light'] .dhk-stage-banner .dhk-stage-bar {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .dhk-stage-banner .dhk-secondary-btn {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
