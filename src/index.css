@@ -18501,13 +18501,90 @@ html[data-theme='light'] .chao-studio-ctrl-label {
   color: #475569 !important;
 }
 
-/* HSK 5 Mastery Studio — crisp editorial Light theme */
-html[data-theme='light'] .hsk5-body,
+/* HSK 5 Mastery Studio — crisp editorial Light theme (fixes tab overlap & dark boxes) */
+html[data-theme='light'] .hsk5-shell {
+  background: #f4f8fc !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-theme='light'] .hsk5-head {
+  flex-shrink: 0 !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-title {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-close-btn {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme='light'] .hsk5-close-btn:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-tabs {
+  flex-shrink: 0 !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  padding: 10px 16px !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  min-height: 54px !important;
+  align-items: center !important;
+}
+
+html[data-theme='light'] .hsk5-tabs button {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme='light'] .hsk5-tabs button[aria-selected='true'],
+html[data-theme='light'] .hsk5-tabs button.is-active {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-color: #0369a1 !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+}
+
+html[data-theme='light'] .hsk5-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  background: #f4f8fc !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-syn-card,
 html[data-theme='light'] .hsk5-compare-col,
 html[data-theme='light'] .hsk5-dict-card,
 html[data-theme='light'] .hsk5-essay-card,
 html[data-theme='light'] .hsk5-exam-card,
-html[data-theme='light'] .hsk5-drill-row {
+html[data-theme='light'] .hsk5-drill-row,
+html[data-theme='light'] .hsk5-topic-card,
+html[data-theme='light'] .hsk5-q-card,
+html[data-theme='light'] .hsk5-term-row,
+html[data-theme='light'] .hsk5-passage,
+html[data-theme='light'] .hsk5-result-panel,
+html[data-theme='light'] .hsk5-stat-box,
+html[data-theme='light'] .hsk5-order-tray,
+html[data-theme='light'] .hsk5-order-bank {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.1) !important;
   border-radius: 18px !important;
@@ -18515,31 +18592,65 @@ html[data-theme='light'] .hsk5-drill-row {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
 }
 
+html[data-theme='light'] .hsk5-search-input,
 html[data-theme='light'] .hsk5-dict-input,
 html[data-theme='light'] .hsk5-essay-textarea {
-  background: #f8fafc !important;
+  background: #ffffff !important;
   color: #0f172a !important;
-  border: 1.5px solid rgba(15, 23, 42, 0.14) !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.16) !important;
   border-radius: 14px !important;
 }
 
-html[data-theme='light'] .hsk5-dict-input:focus,
-html[data-theme='light'] .hsk5-essay-textarea:focus {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
-  outline: none !important;
+html[data-theme='light'] .hsk5-search-input::placeholder,
+html[data-theme='light'] .hsk5-dict-input::placeholder,
+html[data-theme='light'] .hsk5-essay-textarea::placeholder {
+  color: #64748b !important;
 }
 
+html[data-theme='light'] .hsk5-search-icon {
+  color: #64748b !important;
+}
+
+html[data-theme='light'] .hsk5-pair-title,
+html[data-theme='light'] .hsk5-pair-dash,
+html[data-theme='light'] .hsk5-term-zh,
+html[data-theme='light'] .hsk5-q-prompt,
 html[data-theme='light'] .hsk5-exam-title,
 html[data-theme='light'] .hsk5-essay-title,
 html[data-theme='light'] .hsk5-col-head {
   color: #0f172a !important;
 }
 
+html[data-theme='light'] .hsk5-common-vi,
+html[data-theme='light'] .hsk5-term-vi,
+html[data-theme='light'] .hsk5-pinyin-sm,
+html[data-theme='light'] .hsk5-pinyin-xs,
 html[data-theme='light'] .hsk5-exam-sub,
 html[data-theme='light'] .hsk5-col-desc,
 html[data-theme='light'] .hsk5-ex-vi {
   color: #475569 !important;
+}
+
+html[data-theme='light'] .hsk5-audio-btn,
+html[data-theme='light'] .hsk5-inline-play,
+html[data-theme='light'] .hsk5-token {
+  background: #f0f9ff !important;
+  color: #0369a1 !important;
+  border: 1px solid #bae6fd !important;
+}
+
+html[data-theme='light'] .hsk5-lesson-tag {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #f59e0b !important;
+}
+
+html[data-theme='light'] .hsk5-search-input:focus,
+html[data-theme='light'] .hsk5-dict-input:focus,
+html[data-theme='light'] .hsk5-essay-textarea:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
+  outline: none !important;
 }
 
 /* Du Hoa Ky — balanced bright cards keeping rich train artwork */
