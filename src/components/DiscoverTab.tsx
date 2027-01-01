@@ -21,7 +21,7 @@ import { UNITS } from '../data/curriculum';
 import { DAILY_PHRASES, PICTOGRAPHS, STORIES } from '../data/discoverData';
 import { EXTRA_GRAMMAR_HANDBOOK } from '../data/grammarHandbook';
 import { CULTURE_KNOWLEDGE } from '../data/knowledgeData';
-import { VOCAB_LIST, VOCAB_MAP } from '../data/vocab';
+import { VOCAB_LIST, VOCAB_MAP, getVocabHskLevel } from '../data/vocab';
 import type { StoryData, UserProgress } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { ChaoMascot } from './ChaoMascot';
@@ -128,7 +128,9 @@ export function DiscoverTab({
   const [grammarLevel, setGrammarLevel] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
   const [grammarQuery, setGrammarQuery] = useState('');
   const [wordQuery, setWordQuery] = useState('');
+  const [wordLevel, setWordLevel] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
   const [wordStatus, setWordStatus] = useState<'all' | 'learned' | 'new'>('all');
+  const [wordLimit, setWordLimit] = useState(80);
   const recRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
@@ -188,6 +190,7 @@ export function DiscoverTab({
   const filteredWords = useMemo(() => {
     const q = stripDiacritics(wordQuery.trim());
     return VOCAB_LIST.filter((w) => {
+      if (wordLevel !== 'all' && getVocabHskLevel(w) !== wordLevel) return false;
       const srs = progress.srs[w.id];
       const learned = Boolean(srs);
       if (wordStatus === 'learned' && !learned) return false;
@@ -196,7 +199,15 @@ export function DiscoverTab({
       const hay = stripDiacritics(`${w.pinyin} ${w.meaning} ${w.category ?? ''}`);
       return hay.includes(q) || w.hanzi.includes(wordQuery.trim());
     });
-  }, [wordQuery, wordStatus, progress.srs]);
+  }, [wordQuery, wordLevel, wordStatus, progress.srs]);
+
+  const wordLevelCounts = useMemo(() => {
+    const counts: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const w of VOCAB_LIST) {
+      counts[getVocabHskLevel(w)] += 1;
+    }
+    return counts;
+  }, []);
 
   const filteredStories = useMemo(() => {
     if (storyLevelFilter === 'all') return STORIES;
@@ -799,12 +810,15 @@ export function DiscoverTab({
       {/* 2. WORDBOOK / DICTIONARY */}
       {subTab === 'wordbook' && (
         <div role="tabpanel">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
             <input
               type="search"
               className="ai-text-input"
               value={wordQuery}
-              onChange={(e) => setWordQuery(e.target.value)}
+              onChange={(e) => {
+                setWordQuery(e.target.value);
+                setWordLimit(80);
+              }}
               placeholder="Tìm từ vựng (chữ Hán, Pinyin hoặc nghĩa tiếng Việt)..."
               style={{ flex: 1, minWidth: 220 }}
               aria-label="Tìm từ vựng trong kho tri thức"
@@ -819,7 +833,34 @@ export function DiscoverTab({
                 type="button"
                 className="toggle-chip"
                 aria-pressed={wordStatus === val}
-                onClick={() => setWordStatus(val)}
+                onClick={() => {
+                  setWordStatus(val);
+                  setWordLimit(80);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+            {([
+              ['all', `Mọi cấp (${VOCAB_LIST.length})`],
+              [1, `HSK 1 (${wordLevelCounts[1]})`],
+              [2, `HSK 2 (${wordLevelCounts[2]})`],
+              [3, `HSK 3 (${wordLevelCounts[3]})`],
+              [4, `HSK 4 (${wordLevelCounts[4]})`],
+              [5, `HSK 5 (${wordLevelCounts[5]})`],
+            ] as const).map(([val, label]) => (
+              <button
+                key={String(val)}
+                type="button"
+                className="toggle-chip"
+                aria-pressed={wordLevel === val}
+                onClick={() => {
+                  setWordLevel(val);
+                  setWordLimit(80);
+                }}
               >
                 {label}
               </button>
@@ -827,8 +868,9 @@ export function DiscoverTab({
           </div>
 
           <div className="option-grid">
-            {filteredWords.slice(0, 60).map((w) => {
+            {filteredWords.slice(0, wordLimit).map((w) => {
               const srs = progress.srs[w.id];
+              const lvl = getVocabHskLevel(w);
               return (
                 <button
                   key={w.id}
@@ -851,6 +893,9 @@ export function DiscoverTab({
                       <span className="hanzi" style={{ fontSize: '1.35rem', fontWeight: 800 }}>
                         {w.hanzi}
                       </span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: lvl >= 5 ? '#fef3c7' : lvl === 4 ? '#e0f2fe' : '#f1f5f9', color: lvl >= 5 ? '#92400e' : lvl === 4 ? '#0369a1' : '#334155' }}>
+                        HSK {lvl}
+                      </span>
                       {srs && (
                         <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: srs.level >= 2 ? 'var(--jade-soft)' : 'var(--brand-soft)', color: srs.level >= 2 ? 'var(--jade-dark)' : 'var(--brand-dark)' }}>
                           {srs.level >= 2 ? 'Đã thuộc' : 'Đang ôn'}
@@ -869,10 +914,16 @@ export function DiscoverTab({
               );
             })}
           </div>
-          {filteredWords.length > 60 && (
-            <p style={{ textAlign: 'center', fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 12 }}>
-              Đang hiển thị 60/{filteredWords.length} từ — bé gõ ô tìm kiếm để lọc nhanh hơn nhé!
-            </p>
+          {filteredWords.length > wordLimit && (
+            <div style={{ textAlign: 'center', marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-soft btn-sm"
+                onClick={() => setWordLimit((n) => n + 100)}
+              >
+                Xem thêm từ vựng ({wordLimit}/{filteredWords.length})
+              </button>
+            </div>
           )}
         </div>
       )}

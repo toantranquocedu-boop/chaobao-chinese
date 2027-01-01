@@ -1,9 +1,11 @@
 import type { VocabItem } from '../types/learning';
 import { HSK2_BOOST_VOCAB } from './hsk2Boost';
+import { HSK2_EXTRA_VOCAB, HSK3_EXTRA_VOCAB } from './hsk23ExtraVocab';
 import { HSK23_NEW_VOCAB } from './hsk23Expansion';
 import { HSK23_MASTER_VOCAB } from './hsk23MasterPack';
 import { HSK23_STANDARD_VOCAB } from './hsk23StandardPack';
 import { HSK3_BOOST_VOCAB } from './hsk3Boost';
+import { HSK4_EXTRA_VOCAB, HSK5_EXTRA_VOCAB } from './hsk45ExtraVocab';
 import { HSK45_VOCAB } from './hsk45Vocab';
 import { HSK5_STANDARD_VOCAB } from './hsk5StandardVocab';
 import { HSK5_VOLUME2_VOCAB } from './hsk5Volume2Vocab';
@@ -121,13 +123,17 @@ const BASE_VOCAB: VocabItem[] = [
 const RAW_VOCAB_LIST: VocabItem[] = [
   ...BASE_VOCAB,
   ...HSK2_BOOST_VOCAB,
+  ...HSK2_EXTRA_VOCAB,
   ...HSK3_BOOST_VOCAB,
+  ...HSK3_EXTRA_VOCAB,
   ...HSK23_NEW_VOCAB,
   ...HSK23_MASTER_VOCAB,
   ...HSK23_STANDARD_VOCAB,
   ...HSK45_VOCAB,
+  ...HSK4_EXTRA_VOCAB,
   ...HSK5_STANDARD_VOCAB,
   ...HSK5_VOLUME2_VOCAB,
+  ...HSK5_EXTRA_VOCAB,
 ];
 
 const seenVocabIds = new Set<string>();
@@ -140,3 +146,37 @@ export const VOCAB_LIST: VocabItem[] = RAW_VOCAB_LIST.filter((v) => {
 export const VOCAB_MAP: Record<string, VocabItem> = Object.fromEntries(
   VOCAB_LIST.map((v) => [v.id, v])
 );
+
+const HSK2_ID_SET = new Set([
+  ...HSK2_BOOST_VOCAB.map((v) => v.id),
+  ...HSK2_EXTRA_VOCAB.map((v) => v.id),
+]);
+
+const HSK3_ID_SET = new Set([
+  ...HSK3_BOOST_VOCAB.map((v) => v.id),
+  ...HSK3_EXTRA_VOCAB.map((v) => v.id),
+]);
+
+const HSK4_ID_SET = new Set(HSK4_EXTRA_VOCAB.map((v) => v.id));
+
+const HSK5_ALL_ID_SET = new Set([
+  ...HSK5_STANDARD_VOCAB.map((v) => v.id),
+  ...HSK5_VOLUME2_VOCAB.map((v) => v.id),
+  ...HSK5_EXTRA_VOCAB.map((v) => v.id),
+]);
+
+/**
+ * Infers the HSK level (1..5) for any vocabulary item across all data packs.
+ */
+export function getVocabHskLevel(item: VocabItem): 1 | 2 | 3 | 4 | 5 {
+  const cat = item.category ?? '';
+  if (HSK5_ALL_ID_SET.has(item.id) || cat.startsWith('HSK 5')) return 5;
+  if (HSK4_ID_SET.has(item.id) || cat.startsWith('HSK 4')) return 4;
+  if (['Nhà cửa', 'Mua sắm', 'Sức khỏe', 'Thiên nhiên'].includes(cat)) return 4;
+  if (['Khoa học', 'Văn hóa', 'Thành ngữ', 'Ước mơ'].includes(cat)) return 5;
+  if (HSK3_ID_SET.has(item.id) || cat.startsWith('HSK 3')) return 3;
+  if (['Giao thông', 'Thời gian', 'Trang phục', 'Cảm xúc'].includes(cat)) return 3;
+  if (HSK2_ID_SET.has(item.id) || cat.startsWith('HSK 2')) return 2;
+  if (['Thời tiết', 'Sở thích', 'Cơ thể', 'Học tập', 'Vị trí', 'Địa điểm'].includes(cat)) return 2;
+  return 1;
+}

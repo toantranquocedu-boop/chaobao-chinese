@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { HSK23_MASTER_VOCAB } from '../data/hsk23MasterPack';
 import { HSK23_STANDARD_VOCAB } from '../data/hsk23StandardPack';
-import { VOCAB_LIST, VOCAB_MAP } from '../data/vocab';
+import { VOCAB_LIST, VOCAB_MAP, getVocabHskLevel } from '../data/vocab';
 import type { UserProgress, VocabItem } from '../types/learning';
 import { playChime, speakChinese } from '../utils/audio';
 import {
@@ -87,6 +87,7 @@ export function ReviewCenter({
   const [selectedCategory, setSelectedCategory] = useState<string>('Tất cả');
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabMasteryFilter, setVocabMasteryFilter] = useState<VocabMasteryFilter>('all');
+  const [vocabLimit, setVocabLimit] = useState(120);
   const [mistakeFilter, setMistakeFilter] = useState<MistakeSourceFilter>('all');
   const [listenPoolFilter, setListenPoolFilter] = useState<ListenPoolFilter>('mixed');
   const [sessionDone, setSessionDone] = useState(false);
@@ -1228,8 +1229,9 @@ export function ReviewCenter({
               </div>
 
               <div className="option-grid">
-                {filteredVocab.slice(0, 120).map((v) => {
+                {filteredVocab.slice(0, vocabLimit).map((v) => {
                   const srs = progress.srs[v.id];
+                  const lvl = getVocabHskLevel(v);
                   return (
                     <button
                       key={v.id}
@@ -1250,7 +1252,7 @@ export function ReviewCenter({
                               L{srs.level}
                             </span>
                           )}
-                          {isHsk5Vocab(v) && <span className="srs-mini-tag is-hsk5">HSK5</span>}
+                          <span className={`srs-mini-tag ${lvl >= 5 ? 'is-hsk5' : ''}`}>HSK{lvl}</span>
                         </div>
                         <div style={{ fontSize: '0.88rem' }}>
                           <ToneText text={v.pinyin} />
@@ -1264,10 +1266,16 @@ export function ReviewCenter({
                   );
                 })}
               </div>
-              {filteredVocab.length > 120 && (
-                <p className="srs-browser-more">
-                  Đang hiện 120 từ đầu tiên — gõ ô tìm kiếm hoặc lọc chủ đề để thu hẹp kết quả.
-                </p>
+              {filteredVocab.length > vocabLimit && (
+                <div style={{ textAlign: 'center', marginTop: 14 }}>
+                  <button
+                    type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => setVocabLimit((n) => n + 120)}
+                  >
+                    Xem thêm từ vựng ({vocabLimit}/{filteredVocab.length})
+                  </button>
+                </div>
               )}
             </section>
           )}
