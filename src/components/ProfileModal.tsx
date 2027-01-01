@@ -338,12 +338,11 @@ export function ProfileModal({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
                   type="text"
-                  inputMode="numeric"
                   maxLength={8}
                   value={progress.settings.passcode}
                   onChange={(e) =>
                     onUpdateSettings({
-                      passcode: e.target.value.replace(/\D/g, '').slice(0, 8) || '2026',
+                      passcode: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || (accountId === '2027' ? 'T2027' : '2026'),
                     })
                   }
                   aria-label="Đổi mật khẩu đăng nhập"

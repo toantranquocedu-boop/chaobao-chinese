@@ -21,12 +21,12 @@ export function PasscodeGate({
   const [error, setError] = useState('');
   const [shaking, setShaking] = useState(false);
   const [remember, setRemember] = useState(true);
-  const expectedLen = Math.max(4, accountPasscodes['2026'].length, accountPasscodes['2027'].length);
-  const maxLen = expectedLen;
-
   const findAccountByPin = (code: string): AccountId | null => {
-    if (code === accountPasscodes['2026'] || code === '2026') return '2026';
-    if (code === accountPasscodes['2027'] || code === '2027') return '2027';
+    const norm = code.trim().toUpperCase();
+    const p26 = (accountPasscodes['2026'] || '2026').trim().toUpperCase();
+    const p27 = (accountPasscodes['2027'] || 'T2027').trim().toUpperCase();
+    if (norm === p26 || norm === '2026') return '2026';
+    if (norm === p27 || norm === 'T2027') return '2027';
     return null;
   };
 
@@ -47,18 +47,18 @@ export function PasscodeGate({
     }
   };
 
-  const pushDigit = (d: string) => {
-    if (pin.length >= maxLen) return;
+  const pushChar = (ch: string) => {
+    if (pin.length >= 8) return;
     setError('');
     playChime('tap', soundFx);
-    const next = pin + d;
+    const next = pin + ch;
     setPin(next);
-    if (next.length === 4 || next.length === expectedLen) {
-      if (findAccountByPin(next) || next.length === expectedLen) {
-        window.setTimeout(() => checkCode(next), 120);
-      }
+    if (findAccountByPin(next)) {
+      window.setTimeout(() => checkCode(next), 120);
     }
   };
+
+  const maxLen = Math.max(5, accountPasscodes['2026'].length, accountPasscodes['2027'].length);
 
   const popDigit = () => {
     setError('');
@@ -76,12 +76,45 @@ export function PasscodeGate({
 
         <h1 className="passcode-title">Xin chào!</h1>
         <p className="passcode-sub">
-          Nhập mật khẩu <strong>{expectedLen} số</strong> để vào học ChaoBao nhé
+          Nhập mật khẩu để vào học ChaoBao nhé
         </p>
 
+        {/* PIN Input (supports letters & digits) */}
+        <input
+          type="password"
+          autoComplete="off"
+          aria-label="Nhập mật khẩu"
+          placeholder="Nhập mật khẩu..."
+          value={pin}
+          onChange={(e) => {
+            const val = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, maxLen);
+            setPin(val);
+            setError('');
+            if (findAccountByPin(val)) {
+              window.setTimeout(() => checkCode(val), 120);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && pin.trim()) checkCode(pin);
+          }}
+          style={{
+            width: '100%',
+            padding: '10px 14px',
+            borderRadius: 14,
+            border: '2px solid var(--border)',
+            textAlign: 'center',
+            fontSize: '1.15rem',
+            fontWeight: 800,
+            letterSpacing: '0.18em',
+            marginBottom: 10,
+            background: '#fff',
+            color: '#1e293b',
+          }}
+        />
+
         {/* PIN Dots */}
-        <div className="pin-dots" aria-label={`Đã nhập ${pin.length} trên ${expectedLen} số`}>
-          {Array.from({ length: expectedLen }).map((_, i) => (
+        <div className="pin-dots" aria-label={`Đã nhập ${pin.length} ký tự`}>
+          {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
             <span
               key={i}
               className={`pin-dot ${i < pin.length ? 'is-filled' : ''} ${error ? 'is-error' : ''}`}
@@ -98,7 +131,7 @@ export function PasscodeGate({
               key={d}
               type="button"
               className="pin-key"
-              onClick={() => pushDigit(d)}
+              onClick={() => pushChar(d)}
             >
               {d}
             </button>
@@ -116,7 +149,7 @@ export function PasscodeGate({
           <button
             type="button"
             className="pin-key"
-            onClick={() => pushDigit('0')}
+            onClick={() => pushChar('0')}
           >
             0
           </button>
@@ -124,7 +157,7 @@ export function PasscodeGate({
             type="button"
             className="pin-key pin-key--util"
             onClick={popDigit}
-            aria-label="Xóa 1 số"
+            aria-label="Xóa 1 ký tự"
           >
             <Delete size={22} />
           </button>
@@ -149,23 +182,6 @@ export function PasscodeGate({
             <Unlock size={18} /> Mở khóa vào học
           </button>
         </div>
-
-        {/* Keyboard fallback input hidden visually but allows direct typing */}
-        <input
-          type="password"
-          inputMode="numeric"
-          aria-label="Nhập mật khẩu bằng bàn phím"
-          className="sr-only-pin-input"
-          value={pin}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, '').slice(0, maxLen);
-            setPin(digits);
-            setError('');
-            if (digits.length === expectedLen || findAccountByPin(digits)) {
-              checkCode(digits);
-            }
-          }}
-        />
       </div>
     </div>
   );

@@ -31,6 +31,10 @@ export function setActiveAccount(accountId: AccountId): void {
   }
 }
 
+export function getDefaultPasscode(accountId: AccountId): string {
+  return accountId === '2027' ? 'T2027' : '2026';
+}
+
 export function getDefaultChildName(accountId: AccountId): string {
   return accountId === '2027' ? 'Tài khoản 2027' : 'Khôi Nguyên';
 }
@@ -120,7 +124,7 @@ export function createInitialProgress(accountId: AccountId = '2026'): UserProgre
     settings: {
       ...DEFAULT_SETTINGS,
       childName: getDefaultChildName(accountId),
-      passcode: accountId,
+      passcode: getDefaultPasscode(accountId),
     },
   };
 }
@@ -229,7 +233,10 @@ export function loadProgress(accountId: AccountId = getActiveAccount()): UserPro
             ? 15
             : (parsed.settings?.dailyGoalMin ?? DEFAULT_SETTINGS.dailyGoalMin),
         targetHskLevel: parsed.settings?.targetHskLevel ?? DEFAULT_SETTINGS.targetHskLevel,
-        passcode: parsed.settings?.passcode || accountId,
+        passcode:
+          accountId === '2027' && (!parsed.settings?.passcode || parsed.settings.passcode === '2027')
+            ? 'T2027'
+            : (parsed.settings?.passcode || getDefaultPasscode(accountId)),
       },
     };
   } catch {

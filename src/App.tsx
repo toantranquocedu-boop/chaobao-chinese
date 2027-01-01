@@ -846,7 +846,7 @@ export function App() {
       <PasscodeGate
         accountPasscodes={{
           '2026': p2026.settings.passcode || '2026',
-          '2027': p2027.settings.passcode || '2027',
+          '2027': p2027.settings.passcode && p2027.settings.passcode !== '2027' ? p2027.settings.passcode : 'T2027',
         }}
         accountNames={{
           '2026': p2026.settings.childName || 'Khôi Nguyên',
