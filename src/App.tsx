@@ -48,13 +48,16 @@ import type { GiftCartCheckoutResult, GiftCartItem, WheelSpinResult } from './ut
 import {
   createInitialProgress,
   decodeProgressSyncCode,
+  getActiveAccount,
   getTodayKey,
   loadProgress,
   mergeProgress,
   saveProgress,
   scheduleSrsReview,
+  setActiveAccount as persistActiveAccount,
   touchStreak,
 } from './utils/storage';
+import type { AccountId } from './utils/storage';
 
 const PIECE_PACK_XP_COST = 35;
 
@@ -74,7 +77,8 @@ const DOCK_ITEMS: {
 
 export function App() {
   const [tab, setTab] = useState<TabId>('learn');
-  const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+  const [activeAccount, setActiveAccountState] = useState<AccountId>(() => getActiveAccount());
+  const [progress, setProgress] = useState<UserProgress>(() => loadProgress(getActiveAccount()));
   const [activeLesson, setActiveLesson] = useState<LessonData | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
@@ -104,26 +108,28 @@ export function App() {
   const [toast, setToast] = useState<string>('');
 
   useEffect(() => {
-    saveProgress(progress);
-  }, [progress]);
+    saveProgress(progress, activeAccount);
+  }, [progress, activeAccount]);
 
-  // Auto-import progress when opened via a #sync=... transfer link (e.g., from Zalo -> Chrome/Safari)
+  // Auto-import progress when opened via a #sync=... transfer link (keeps 2026 & 2027 strictly isolated)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const hash = window.location.hash;
     if (!hash || !hash.includes('sync=')) return;
-    const incoming = decodeProgressSyncCode(hash);
-    if (!incoming) return;
-    setProgress((prev) => {
-      const merged = mergeProgress(prev, incoming);
-      saveProgress(merged);
-      window.setTimeout(() => {
-        showToast(
-          `Đã đồng bộ ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP cho ${merged.settings.childName}!`
-        );
-      }, 250);
-      return merged;
-    });
+    const decoded = decodeProgressSyncCode(hash);
+    if (!decoded) return;
+    const { accountId, progress: incoming } = decoded;
+    const existing = loadProgress(accountId);
+    const merged = mergeProgress(existing, incoming);
+    saveProgress(merged, accountId);
+    persistActiveAccount(accountId);
+    setActiveAccountState(accountId);
+    setProgress(merged);
+    window.setTimeout(() => {
+      showToast(
+        `Đã đồng bộ TK ${accountId}: ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP (${merged.settings.childName})!`
+      );
+    }, 250);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
@@ -755,9 +761,10 @@ export function App() {
   };
 
   const handleResetProgress = () => {
-    const fresh = createInitialProgress();
+    const fresh = createInitialProgress(activeAccount);
     setProgress(fresh);
-    showToast('Đã đặt lại tiến độ học.');
+    saveProgress(fresh, activeAccount);
+    showToast(`Đã đặt lại tiến độ Tài khoản ${activeAccount}.`);
   };
 
   const handleStartQuickLesson = () => {
@@ -766,7 +773,13 @@ export function App() {
     setActiveLesson(nextLesson);
   };
 
-  const handleUnlock = (remember: boolean) => {
+  const handleUnlock = (targetAccount: AccountId, remember: boolean) => {
+    // Save current account safely before switching so zero data is ever lost
+    saveProgress(progress, activeAccount);
+    persistActiveAccount(targetAccount);
+    const nextProgress = loadProgress(targetAccount);
+    setActiveAccountState(targetAccount);
+    setProgress(nextProgress);
     setUnlocked(true);
     try {
       if (remember) {
@@ -780,6 +793,7 @@ export function App() {
   };
 
   const handleLockNow = () => {
+    saveProgress(progress, activeAccount);
     setUnlocked(false);
     try {
       window.localStorage.removeItem('chaobao-unlocked-v1');
@@ -790,10 +804,18 @@ export function App() {
   };
 
   if (progress.settings.passcodeEnabled && !unlocked) {
+    const p2026 = loadProgress('2026');
+    const p2027 = loadProgress('2027');
     return (
       <PasscodeGate
-        expectedCode={progress.settings.passcode || '2026'}
-        childName={progress.settings.childName}
+        accountPasscodes={{
+          '2026': p2026.settings.passcode || '2026',
+          '2027': p2027.settings.passcode || '2027',
+        }}
+        accountNames={{
+          '2026': p2026.settings.childName || 'Khôi Nguyên',
+          '2027': p2027.settings.childName || 'Tài khoản 2027',
+        }}
         soundFx={progress.settings.soundFx}
         onUnlock={handleUnlock}
       />
@@ -1011,17 +1033,27 @@ export function App() {
       {/* Parent Profile & Settings Dialog */}
       <ProfileModal
         open={profileOpen}
+        accountId={activeAccount}
         progress={progress}
         onClose={() => setProfileOpen(false)}
         onUpdateSettings={handleUpdateSettings}
         onResetProgress={handleResetProgress}
-        onRestoreProgress={(incoming) => {
-          setProgress((prev) => {
-            const merged = mergeProgress(prev, incoming);
-            saveProgress(merged);
-            showToast(`Đã khôi phục ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP!`);
-            return merged;
-          });
+        onRestoreProgress={(incoming, targetAccount) => {
+          const base = targetAccount === activeAccount ? progress : loadProgress(targetAccount);
+          const merged = mergeProgress(base, incoming);
+          saveProgress(merged, targetAccount);
+          if (targetAccount === activeAccount) {
+            setProgress(merged);
+          } else {
+            // Switch cleanly so user immediately sees their restored account
+            saveProgress(progress, activeAccount);
+            persistActiveAccount(targetAccount);
+            setActiveAccountState(targetAccount);
+            setProgress(merged);
+          }
+          showToast(
+            `Đã khôi phục TK ${targetAccount}: ${merged.unlockedCardIds.length} thẻ & ${merged.xp} XP!`
+          );
         }}
         onLockNow={handleLockNow}
         onOpenAiTab={() => {

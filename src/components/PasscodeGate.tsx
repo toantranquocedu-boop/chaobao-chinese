@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Delete, Lock, Unlock } from 'lucide-react';
 import { playChime, speakVietnamese } from '../utils/audio';
+import type { AccountId } from '../utils/storage';
 import { ChaoMascot } from './ChaoMascot';
 
 interface PasscodeGateProps {
-  expectedCode: string;
-  childName: string;
+  accountPasscodes: Record<AccountId, string>;
+  accountNames: Record<AccountId, string>;
   soundFx: boolean;
-  onUnlock: (remember: boolean) => void;
+  onUnlock: (accountId: AccountId, remember: boolean) => void;
 }
 
 export function PasscodeGate({
-  expectedCode,
-  childName,
+  accountPasscodes,
+  accountNames,
   soundFx,
   onUnlock,
 }: PasscodeGateProps) {
@@ -20,16 +21,24 @@ export function PasscodeGate({
   const [error, setError] = useState('');
   const [shaking, setShaking] = useState(false);
   const [remember, setRemember] = useState(true);
-  const maxLen = Math.max(4, expectedCode.length);
+  const expectedLen = Math.max(4, accountPasscodes['2026'].length, accountPasscodes['2027'].length);
+  const maxLen = expectedLen;
+
+  const findAccountByPin = (code: string): AccountId | null => {
+    if (code === accountPasscodes['2026'] || code === '2026') return '2026';
+    if (code === accountPasscodes['2027'] || code === '2027') return '2027';
+    return null;
+  };
 
   const checkCode = (code: string) => {
-    if (code === expectedCode) {
+    const matched = findAccountByPin(code);
+    if (matched) {
       playChime('complete', soundFx);
-      speakVietnamese(`Chào mừng ${childName} vào lớp học tiếng Trung ChaoBao!`);
-      onUnlock(remember);
+      speakVietnamese(`Chào mừng ${accountNames[matched]} vào lớp học tiếng Trung ChaoBao!`);
+      onUnlock(matched, remember);
     } else {
       playChime('wrong', soundFx);
-      setError('Mật khẩu chưa đúng rồi! Thử lại nhé!');
+      setError('Mật khẩu chưa đúng rồi! Nhập 2026 hoặc 2027 nhé!');
       setShaking(true);
       window.setTimeout(() => {
         setShaking(false);
@@ -44,8 +53,10 @@ export function PasscodeGate({
     playChime('tap', soundFx);
     const next = pin + d;
     setPin(next);
-    if (next.length === expectedCode.length) {
-      window.setTimeout(() => checkCode(next), 120);
+    if (next.length === 4 || next.length === expectedLen) {
+      if (findAccountByPin(next) || next.length === expectedLen) {
+        window.setTimeout(() => checkCode(next), 120);
+      }
     }
   };
 
@@ -58,19 +69,19 @@ export function PasscodeGate({
     <div className="passcode-overlay">
       <div className={`passcode-card ${shaking ? 'is-shaking' : ''}`}>
         <div className="passcode-badge">
-          <Lock size={13} /> LỚP HỌC RIÊNG CỦA {childName.toUpperCase()}
+          <Lock size={13} /> CHAOBAO — CHỌN TÀI KHOẢN
         </div>
 
         <ChaoMascot size={96} mood={error ? 'thinking' : 'happy'} />
 
-        <h1 className="passcode-title">Chào {childName}!</h1>
+        <h1 className="passcode-title">Xin chào!</h1>
         <p className="passcode-sub">
-          Nhập mật khẩu <strong>{expectedCode.length} số</strong> để mở khóa ChaoBao nhé
+          Nhập <strong>2026</strong> ({accountNames['2026']}) hoặc <strong>2027</strong> ({accountNames['2027']})
         </p>
 
         {/* PIN Dots */}
-        <div className="pin-dots" aria-label={`Đã nhập ${pin.length} trên ${expectedCode.length} số`}>
-          {Array.from({ length: expectedCode.length }).map((_, i) => (
+        <div className="pin-dots" aria-label={`Đã nhập ${pin.length} trên ${expectedLen} số`}>
+          {Array.from({ length: expectedLen }).map((_, i) => (
             <span
               key={i}
               className={`pin-dot ${i < pin.length ? 'is-filled' : ''} ${error ? 'is-error' : ''}`}
@@ -150,7 +161,7 @@ export function PasscodeGate({
             const digits = e.target.value.replace(/\D/g, '').slice(0, maxLen);
             setPin(digits);
             setError('');
-            if (digits.length === expectedCode.length) {
+            if (digits.length === expectedLen || findAccountByPin(digits)) {
               checkCode(digits);
             }
           }}

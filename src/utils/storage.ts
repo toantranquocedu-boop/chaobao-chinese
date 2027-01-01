@@ -1,6 +1,39 @@
 import type { UserProgress, UserSettings } from '../types/learning';
 
-const STORAGE_KEY = 'chaobao-chinese-progress-v1';
+export type AccountId = '2026' | '2027';
+
+export const ACCOUNT_IDS: AccountId[] = ['2026', '2027'];
+
+const STORAGE_KEY_2026 = 'chaobao-chinese-progress-v1';
+const STORAGE_KEY_2027 = 'chaobao-chinese-progress-2027';
+const ACTIVE_ACCOUNT_KEY = 'chaobao-active-account-v1';
+
+export function getStorageKey(accountId: AccountId): string {
+  return accountId === '2027' ? STORAGE_KEY_2027 : STORAGE_KEY_2026;
+}
+
+export function getActiveAccount(): AccountId {
+  if (typeof window === 'undefined') return '2026';
+  try {
+    const saved = window.localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+    return saved === '2027' ? '2027' : '2026';
+  } catch {
+    return '2026';
+  }
+}
+
+export function setActiveAccount(accountId: AccountId): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACTIVE_ACCOUNT_KEY, accountId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getDefaultChildName(accountId: AccountId): string {
+  return accountId === '2027' ? 'Tài khoản 2027' : 'Khôi Nguyên';
+}
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -36,7 +69,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   duplicateThreshold: 5,
 };
 
-export function createInitialProgress(): UserProgress {
+export function createInitialProgress(accountId: AccountId = '2026'): UserProgress {
   return {
     xp: 120,
     spendableXp: 120,
@@ -77,22 +110,27 @@ export function createInitialProgress(): UserProgress {
     equippedFrameId: 'frame-obsidian',
     ownedTitleIds: ['title-rookie'],
     activeTitleId: 'title-rookie',
-    settings: { ...DEFAULT_SETTINGS },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      childName: getDefaultChildName(accountId),
+      passcode: accountId,
+    },
   };
 }
 
-export function loadProgress(): UserProgress {
-  if (typeof window === 'undefined') return createInitialProgress();
+export function loadProgress(accountId: AccountId = getActiveAccount()): UserProgress {
+  if (typeof window === 'undefined') return createInitialProgress(accountId);
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialProgress();
+    const raw = window.localStorage.getItem(getStorageKey(accountId));
+    if (!raw) return createInitialProgress(accountId);
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     const today = getTodayKey();
     const sameDay = parsed.todayDate === today;
     const rawName = parsed.settings?.childName?.trim();
-    // Migrate previous default placeholder "Bé An" to Khôi Nguyên
-    const childName = !rawName || rawName === 'Bé An' ? 'Khôi Nguyên' : rawName;
-    const base = createInitialProgress();
+    const fallbackName = getDefaultChildName(accountId);
+    // Migrate previous default placeholder "Bé An" to account default
+    const childName = !rawName || rawName === 'Bé An' ? fallbackName : rawName;
+    const base = createInitialProgress(accountId);
     return {
       ...base,
       ...parsed,
@@ -162,20 +200,21 @@ export function loadProgress(): UserProgress {
           : ['title-rookie'],
       activeTitleId: parsed.activeTitleId ?? 'title-rookie',
       settings: {
-        ...DEFAULT_SETTINGS,
+        ...base.settings,
         ...(parsed.settings ?? {}),
         childName,
+        passcode: parsed.settings?.passcode || accountId,
       },
     };
   } catch {
-    return createInitialProgress();
+    return createInitialProgress(accountId);
   }
 }
 
-export function saveProgress(progress: UserProgress): void {
+export function saveProgress(progress: UserProgress, accountId: AccountId = getActiveAccount()): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    window.localStorage.setItem(getStorageKey(accountId), JSON.stringify(progress));
   } catch {
     // Storage quota or private mode
   }
@@ -277,18 +316,29 @@ function fromBase64Url(b64url: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-export function encodeProgressSyncCode(progress: UserProgress): string {
+export function encodeProgressSyncCode(
+  progress: UserProgress,
+  accountId: AccountId = '2026'
+): string {
   const payload = {
-    ...progress,
-    settings: {
-      ...progress.settings,
-      geminiApiKey: '', // Never put local API key inside shareable sync code/URL
+    accountId,
+    data: {
+      ...progress,
+      settings: {
+        ...progress.settings,
+        geminiApiKey: '', // Never put local API key inside shareable sync code/URL
+      },
     },
   };
-  return 'CB1:' + toBase64Url(JSON.stringify(payload));
+  return 'CB2:' + toBase64Url(JSON.stringify(payload));
 }
 
-export function decodeProgressSyncCode(raw: string): UserProgress | null {
+export interface DecodedSyncPayload {
+  accountId: AccountId;
+  progress: UserProgress;
+}
+
+export function decodeProgressSyncCode(raw: string): DecodedSyncPayload | null {
   try {
     let token = raw.trim();
     if (!token) return null;
@@ -296,16 +346,31 @@ export function decodeProgressSyncCode(raw: string): UserProgress | null {
     if (hashIdx !== -1) {
       token = decodeURIComponent(token.slice(hashIdx + 6).split('&')[0]);
     }
-    if (token.startsWith('CB1:')) {
+    let isV2 = false;
+    if (token.startsWith('CB2:')) {
+      token = token.slice(4);
+      isV2 = true;
+    } else if (token.startsWith('CB1:')) {
       token = token.slice(4);
     }
     const jsonText = token.startsWith('{') ? token : fromBase64Url(token);
-    const parsed = JSON.parse(jsonText) as Partial<UserProgress>;
+    const outer = JSON.parse(jsonText) as { accountId?: string; data?: Partial<UserProgress> } & Partial<UserProgress>;
+    let accountId: AccountId = '2026';
+    let parsed: Partial<UserProgress>;
+
+    if ((isV2 || outer.data) && outer.data && typeof outer.data === 'object') {
+      accountId = outer.accountId === '2027' ? '2027' : '2026';
+      parsed = outer.data;
+    } else {
+      accountId = outer.accountId === '2027' ? '2027' : '2026';
+      parsed = outer;
+    }
+
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.unlockedCardIds)) {
       return null;
     }
-    const base = createInitialProgress();
-    return {
+    const base = createInitialProgress(accountId);
+    const progress: UserProgress = {
       ...base,
       ...parsed,
       spendableXp:
@@ -336,10 +401,11 @@ export function decodeProgressSyncCode(raw: string): UserProgress | null {
       lessonsTowardPiece:
         typeof parsed.lessonsTowardPiece === 'number' ? parsed.lessonsTowardPiece : 0,
       settings: {
-        ...DEFAULT_SETTINGS,
+        ...base.settings,
         ...(parsed.settings ?? {}),
       },
     };
+    return { accountId, progress };
   } catch {
     return null;
   }

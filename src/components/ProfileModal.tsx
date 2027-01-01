@@ -3,15 +3,17 @@ import { Copy, Download, KeyRound, Link2, Lock, Trash2, Upload, X } from 'lucide
 import { ALL_LESSONS } from '../data/curriculum';
 import { SEASON_EVENTS } from '../data/seasonalOutfits';
 import type { AvatarId, SeasonId, UserProgress, UserSettings } from '../types/learning';
-import { decodeProgressSyncCode, encodeProgressSyncCode } from '../utils/storage';
+import { decodeProgressSyncCode, encodeProgressSyncCode, getStorageKey } from '../utils/storage';
+import type { AccountId } from '../utils/storage';
 
 interface ProfileModalProps {
   open: boolean;
+  accountId: AccountId;
   progress: UserProgress;
   onClose: () => void;
   onUpdateSettings: (patch: Partial<UserSettings>) => void;
   onResetProgress: () => void;
-  onRestoreProgress: (incoming: UserProgress) => void;
+  onRestoreProgress: (incoming: UserProgress, targetAccount: AccountId) => void;
   onLockNow: () => void;
   onOpenAiTab: () => void;
 }
@@ -25,6 +27,7 @@ export const AVATAR_EMOJI: Record<AvatarId, string> = {
 
 export function ProfileModal({
   open,
+  accountId,
   progress,
   onClose,
   onUpdateSettings,
@@ -70,7 +73,7 @@ export function ProfileModal({
         }}
       >
         <div className="dialog-head">
-          <h1 id="profile-dialog-title">Hồ sơ & Góc Phụ Huynh</h1>
+          <h1 id="profile-dialog-title">Hồ sơ · Tài khoản {accountId}</h1>
           <button
             type="button"
             className="btn btn-ghost btn-icon"
@@ -398,10 +401,10 @@ export function ProfileModal({
           >
             <div>
               <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--brand)' }}>
-                🔄 Chuyển điểm &amp; thẻ giữa Zalo / Chrome / Máy khác
+                🔄 Đồng bộ riêng cho Tài khoản {accountId}
               </strong>
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                Mỗi trình duyệt (Zalo, Chrome, Safari) lưu riêng một kho. Bấm Copy Link ở máy đang có thẻ → mở bên trình duyệt kia là gộp đủ điểm &amp; thẻ!
+                Tài khoản <strong>2026</strong> và <strong>2027</strong> lưu &amp; đồng bộ hoàn toàn riêng biệt — không bao giờ trộn lẫn hay mất thẻ!
               </span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -409,34 +412,34 @@ export function ProfileModal({
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={async () => {
-                  const code = encodeProgressSyncCode(progress);
+                  const code = encodeProgressSyncCode(progress, accountId);
                   const url = `${window.location.origin}/#sync=${encodeURIComponent(code)}`;
                   try {
                     await navigator.clipboard.writeText(url);
-                    setSyncNote(`✅ Đã copy Link chứa ${progress.unlockedCardIds.length} thẻ & ${progress.xp} XP! Dán link đó mở bằng Chrome/Safari nhé.`);
+                    setSyncNote(`✅ Đã copy Link TK ${accountId} (${progress.unlockedCardIds.length} thẻ & ${progress.xp} XP)!`);
                   } catch {
                     setSyncInput(url);
-                    setSyncNote('📋 Anh nhấn giữ ô bên dưới để copy Link chuyển dữ liệu nhé.');
+                    setSyncNote(`📋 Anh nhấn giữ ô bên dưới để copy Link TK ${accountId} nhé.`);
                   }
                 }}
               >
-                <Link2 size={14} /> Copy Link Đồng Bộ ({progress.unlockedCardIds.length} thẻ)
+                <Link2 size={14} /> Copy Link TK {accountId} ({progress.unlockedCardIds.length} thẻ)
               </button>
               <button
                 type="button"
                 className="btn btn-soft btn-sm"
                 onClick={async () => {
-                  const code = encodeProgressSyncCode(progress);
+                  const code = encodeProgressSyncCode(progress, accountId);
                   try {
                     await navigator.clipboard.writeText(code);
-                    setSyncNote('✅ Đã copy Mã Đồng Bộ! Sang trình duyệt khác dán vào ô dưới rồi bấm Khôi phục.');
+                    setSyncNote(`✅ Đã copy Mã TK ${accountId}! Sang máy khác dán vào ô dưới rồi bấm Khôi phục.`);
                   } catch {
                     setSyncInput(code);
-                    setSyncNote('📋 Anh nhấn giữ ô bên dưới để copy Mã nhé.');
+                    setSyncNote(`📋 Anh nhấn giữ ô bên dưới để copy Mã TK ${accountId} nhé.`);
                   }
                 }}
               >
-                <Copy size={14} /> Copy Mã
+                <Copy size={14} /> Copy Mã TK {accountId}
               </button>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -447,7 +450,7 @@ export function ProfileModal({
                   setSyncInput(e.target.value);
                   setSyncNote('');
                 }}
-                placeholder="Dán Link hoặc Mã CB1:... vào đây để khôi phục..."
+                placeholder="Dán Link hoặc Mã CB2:... / CB1:... vào đây..."
                 aria-label="Dán mã hoặc link đồng bộ dữ liệu"
                 style={{
                   flex: 1,
@@ -467,12 +470,14 @@ export function ProfileModal({
                 onClick={() => {
                   const decoded = decodeProgressSyncCode(syncInput);
                   if (!decoded) {
-                    setSyncNote('⚠️ Mã/Link chưa đúng định dạng. Anh copy lại từ máy đang có thẻ nhé.');
+                    setSyncNote('⚠️ Mã/Link chưa đúng định dạng. Anh copy lại từ đúng tài khoản nhé.');
                     return;
                   }
-                  onRestoreProgress(decoded);
+                  onRestoreProgress(decoded.progress, decoded.accountId);
                   setSyncInput('');
-                  setSyncNote(`🎉 Đã gộp xong ${decoded.unlockedCardIds.length} thẻ & ${decoded.xp} XP!`);
+                  setSyncNote(
+                    `🎉 Đã gộp đúng vào Tài khoản ${decoded.accountId} (${decoded.progress.unlockedCardIds.length} thẻ & ${decoded.progress.xp} XP)!`
+                  );
                 }}
               >
                 Khôi phục
@@ -494,22 +499,23 @@ export function ProfileModal({
                 onLockNow();
               }}
             >
-              <Lock size={14} /> Khóa màn hình ngay
+              <Lock size={14} /> Đổi TK / Khóa (đang: {accountId})
             </button>
             <button
               type="button"
               className="btn btn-soft btn-sm"
               onClick={() => {
-                const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
+                const payload = { accountId, data: progress };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `chaobao-${progress.settings.childName.toLowerCase().replace(/\s+/g, '-')}-backup.json`;
+                a.download = `chaobao-tk${accountId}-${progress.settings.childName.toLowerCase().replace(/\s+/g, '-')}-backup.json`;
                 a.click();
                 URL.revokeObjectURL(url);
               }}
             >
-              <Download size={14} /> Sao lưu tiến độ
+              <Download size={14} /> Sao lưu TK {accountId}
             </button>
             <label className="btn btn-soft btn-sm" style={{ cursor: 'pointer' }}>
               <Upload size={14} /> Khôi phục file
@@ -523,9 +529,12 @@ export function ProfileModal({
                   const reader = new FileReader();
                   reader.onload = () => {
                     try {
-                      const data = JSON.parse(String(reader.result));
+                      const raw = JSON.parse(String(reader.result));
+                      const targetAcc: AccountId = raw?.accountId === '2027' ? '2027' : raw?.accountId === '2026' ? '2026' : accountId;
+                      const data = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
                       if (data && typeof data === 'object' && data.settings) {
-                        window.localStorage.setItem('chaobao-chinese-progress-v1', JSON.stringify(data));
+                        window.localStorage.setItem(getStorageKey(targetAcc), JSON.stringify(data));
+                        window.localStorage.setItem('chaobao-active-account-v1', targetAcc);
                         window.location.reload();
                       }
                     } catch {
