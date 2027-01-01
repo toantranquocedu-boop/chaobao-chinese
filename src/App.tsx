@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines,
   Compass,
@@ -14,23 +14,51 @@ import {
   Sun,
   TrainFront,
 } from 'lucide-react';
-import { AiLessonModal } from './components/AiLessonModal';
-import { ChaoChat } from './components/ChaoChat';
-import { ChestRevealModal } from './components/ChestRevealModal';
 import { CustomizableCharacter } from './components/CustomizableCharacter';
-import { DiscoverTab } from './components/DiscoverTab';
-import { DuHoaKyTab } from './components/DuHoaKyTab';
-import { Hsk3MockModal } from './components/Hsk3MockModal';
-import { Hsk5MasteryModal, type Hsk5MasteryTab } from './components/Hsk5MasteryModal';
 import { LearningPath } from './components/LearningPath';
-import { LessonPlayer } from './components/LessonPlayer';
 import { PasscodeGate } from './components/PasscodeGate';
-import { PinyinLab } from './components/PinyinLab';
-import { PlacementTestModal } from './components/PlacementTestModal';
-import { ProfileModal } from './components/ProfileModal';
-import { ReviewCenter } from './components/ReviewCenter';
-import { SeasonalRewardsHub } from './components/SeasonalRewardsHub';
+import type { Hsk5MasteryTab } from './components/Hsk5MasteryModal';
 import type { RewardsHubTab } from './components/SeasonalRewardsHub';
+
+const AiLessonModal = lazy(() =>
+  import('./components/AiLessonModal').then((m) => ({ default: m.AiLessonModal }))
+);
+const ChaoChat = lazy(() =>
+  import('./components/ChaoChat').then((m) => ({ default: m.ChaoChat }))
+);
+const ChestRevealModal = lazy(() =>
+  import('./components/ChestRevealModal').then((m) => ({ default: m.ChestRevealModal }))
+);
+const DiscoverTab = lazy(() =>
+  import('./components/DiscoverTab').then((m) => ({ default: m.DiscoverTab }))
+);
+const DuHoaKyTab = lazy(() =>
+  import('./components/DuHoaKyTab').then((m) => ({ default: m.DuHoaKyTab }))
+);
+const Hsk3MockModal = lazy(() =>
+  import('./components/Hsk3MockModal').then((m) => ({ default: m.Hsk3MockModal }))
+);
+const Hsk5MasteryModal = lazy(() =>
+  import('./components/Hsk5MasteryModal').then((m) => ({ default: m.Hsk5MasteryModal }))
+);
+const LessonPlayer = lazy(() =>
+  import('./components/LessonPlayer').then((m) => ({ default: m.LessonPlayer }))
+);
+const PinyinLab = lazy(() =>
+  import('./components/PinyinLab').then((m) => ({ default: m.PinyinLab }))
+);
+const PlacementTestModal = lazy(() =>
+  import('./components/PlacementTestModal').then((m) => ({ default: m.PlacementTestModal }))
+);
+const ProfileModal = lazy(() =>
+  import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
+const ReviewCenter = lazy(() =>
+  import('./components/ReviewCenter').then((m) => ({ default: m.ReviewCenter }))
+);
+const SeasonalRewardsHub = lazy(() =>
+  import('./components/SeasonalRewardsHub').then((m) => ({ default: m.SeasonalRewardsHub }))
+);
 import { ALL_LESSONS } from './data/curriculum';
 import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
 import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
@@ -973,6 +1001,13 @@ export function App() {
 
       {/* Main View */}
       <main className={`main-content ${isPathView ? 'main-content--winter' : 'main-content--panel'}`}>
+        <Suspense
+          fallback={
+            <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700 }}>
+              Đang mở...
+            </div>
+          }
+        >
         {isRewardsOpen ? (
           <SeasonalRewardsHub
             key={rewardsHubTab}
@@ -1169,6 +1204,7 @@ export function App() {
             )}
           </>
         )}
+        </Suspense>
       </main>
 
       {/* Unified Duolingo Dark Bottom Icon Navigation Dock */}
@@ -1226,7 +1262,8 @@ export function App() {
         </div>
       </nav>
 
-      {/* Full-screen Lesson Player */}
+      {/* Full-screen Lesson Player & Modals (lazy-loaded on demand) */}
+      <Suspense fallback={null}>
       {activeLesson && (
         <LessonPlayer
           lesson={activeLesson}
@@ -1426,6 +1463,7 @@ export function App() {
           onClose={() => setChestState((prev) => ({ ...prev, open: false }))}
         />
       )}
+      </Suspense>
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

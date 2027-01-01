@@ -18306,3 +18306,33 @@ html[data-theme='light'] nav[aria-label='Điều hướng chính'] {
   border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
   box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.07) !important;
 }
+
+/* Crisp polished Duolingo-style bottom dock in Light theme */
+html[data-theme='light'] .duo-bottom-nav {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(18px) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme='light'] .duo-dock-label {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme='light'] .duo-dock-btn.is-active .duo-dock-label {
+  color: #0284c7 !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .duo-dock-icon-box.is-active {
+  background: #e0f2fe !important;
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18) !important;
+}
+
+html[data-theme='light'] .duo-dock-more-pill {
+  background: linear-gradient(135deg, #c084fc 0%, #9333ea 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(147, 51, 234, 0.25) !important;
+}
