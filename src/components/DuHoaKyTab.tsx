@@ -415,11 +415,6 @@ export function DuHoaKyTab({
     setViewMode('map');
   };
 
-  const openStationById = (id: string) => {
-    const found = ALL_DUHOAKY_STATIONS.find((s) => s.id === id);
-    if (found) enterStation(found);
-  };
-
   const allMistakeAnswersPool = mistakes.map((m) => m.answer);
 
   const leaderboardRows = ALL_DUHOAKY_STATIONS.map((st) => {
@@ -628,40 +623,11 @@ export function DuHoaKyTab({
                 <BarChart3 size={15} /> Huy hiệu ({badgesEarned}/8)
               </button>
             </div>
-
-            {viewMode === 'map' && (
-              <div className="dhk-filter-row" role="group" aria-label="Lọc thể loại trò chơi">
-                {CATEGORY_FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={`dhk-filter-btn ${categoryFilter === f.id ? 'is-active' : ''}`}
-                    onClick={() => setCategoryFilter(f.id)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {viewMode === 'map' && (
             <>
-              {/* SMART 10-MINUTE DAILY PLAN */}
-              <DuHoaKyDailyPlan
-                progress={progress}
-                nextStation={nextUnstampedStation}
-                mistakeCount={mistakes.length}
-                onStartStation={enterStation}
-                onOpenMistakes={() => {
-                  setReviewingMistakes(false);
-                  setViewMode('mistakes');
-                }}
-                onOpenShadowing={() => setViewMode('shadowing')}
-                onOpenExam={() => setViewMode('exam')}
-              />
-
-              {/* ILLUSTRATED SCENIC ROUTE MAP */}
+              {/* 1. ILLUSTRATED SCENIC ROUTE MAP (Front and center!) */}
               <section className="dhk-map-card" aria-label="Bản đồ tuyến tàu 15 ga Du Hoa Ký">
                 <div className="dhk-map-header">
                   <div>
@@ -1293,51 +1259,31 @@ export function DuHoaKyTab({
                 </div>
               </section>
 
-              {/* FEATURED SCENIC SHOWCASE (5 ultra-crisp paintings) */}
-              <section className="dhk-highlights dhk-highlights-5" aria-label="Điểm nhấn cảnh đẹp Du Hoa Ký">
-                <button type="button" className="dhk-spot-card" onClick={() => openStationById('dhk-beijing')}>
-                  <img src={beijingGateImg} alt="Cố Cung và Trường Thành Bắc Kinh" referrerPolicy="no-referrer" />
-                  <div className="dhk-spot-scrim" />
-                  <div className="dhk-spot-text">
-                    <span>Ga 7 · Bắc Kinh</span>
-                    <strong>Đoàn tàu xếp câu</strong>
-                  </div>
-                </button>
-                <button type="button" className="dhk-spot-card" onClick={() => openStationById('dhk-shanghai')}>
-                  <img src={shanghaiMaglevImg} alt="Bến Thượng Hải về đêm" referrerPolicy="no-referrer" />
-                  <div className="dhk-spot-scrim" />
-                  <div className="dhk-spot-text">
-                    <span>Ga 6 · Thượng Hải</span>
-                    <strong>Gõ Pinyin siêu tốc</strong>
-                  </div>
-                </button>
-                <button type="button" className="dhk-spot-card" onClick={() => openStationById('dhk-guilin')}>
-                  <img src={guilinRiverImg} alt="Sông Ly Quế Lâm" className="is-crop" referrerPolicy="no-referrer" />
-                  <div className="dhk-spot-scrim" />
-                  <div className="dhk-spot-text">
-                    <span>Ga 3 · Quế Lâm</span>
-                    <strong>Thám tử thanh điệu</strong>
-                  </div>
-                </button>
-                <button type="button" className="dhk-spot-card" onClick={() => openStationById('dhk-harbin')}>
-                  <img src={harbinIceImg} alt="Lâu đài băng Cáp Nhĩ Tân" referrerPolicy="no-referrer" />
-                  <div className="dhk-spot-scrim" />
-                  <div className="dhk-spot-text">
-                    <span>Ga bí mật · Cáp Nhĩ Tân</span>
-                    <strong>Ghép khối băng 4 chữ</strong>
-                  </div>
-                </button>
-                <button type="button" className="dhk-spot-card" onClick={() => openStationById('dhk-dunhuang')}>
-                  <img src={dunhuangBossImg} alt="Ốc đảo Đôn Hoàng Con đường Tơ lụa" referrerPolicy="no-referrer" />
-                  <div className="dhk-spot-scrim" />
-                  <div className="dhk-spot-text">
-                    <span>Trùm cuối · Đôn Hoàng</span>
-                    <strong>Đại chiến Tơ lụa</strong>
-                  </div>
-                </button>
-              </section>
+              {/* 2. STATION SECTION HEADER + CATEGORY FILTERS (Right above the 15-station grid!) */}
+              <div className="dhk-stations-header">
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--ink)' }}>
+                    Danh sách 15 ga tàu ({filteredStations.length})
+                  </h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                    Chọn ga tàu hoặc lọc theo thể loại trò chơi bé thích nhé
+                  </p>
+                </div>
+                <div className="dhk-filter-row" role="group" aria-label="Lọc thể loại trò chơi">
+                  {CATEGORY_FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`dhk-filter-btn ${categoryFilter === f.id ? 'is-active' : ''}`}
+                      onClick={() => setCategoryFilter(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {/* 15 ILLUSTRATED STATION CARDS */}
+              {/* 3. 15 ILLUSTRATED STATION CARDS */}
               <section className="dhk-station-grid" aria-label="Danh sách trò chơi theo ga">
                 {filteredStations.map((st) => {
                   const info = stamps[st.id];
@@ -1419,6 +1365,22 @@ export function DuHoaKyTab({
                   );
                 })}
               </section>
+
+              {/* 4. SMART 10-MINUTE DAILY PLAN (Cleanly tucked below the station grid) */}
+              <div style={{ marginTop: 22 }}>
+                <DuHoaKyDailyPlan
+                  progress={progress}
+                  nextStation={nextUnstampedStation}
+                  mistakeCount={mistakes.length}
+                  onStartStation={enterStation}
+                  onOpenMistakes={() => {
+                    setReviewingMistakes(false);
+                    setViewMode('mistakes');
+                  }}
+                  onOpenShadowing={() => setViewMode('shadowing')}
+                  onOpenExam={() => setViewMode('exam')}
+                />
+              </div>
             </>
           )}
 

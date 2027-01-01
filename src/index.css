@@ -18725,3 +18725,158 @@ html[data-theme='light'] .dhk-choice-btn:hover:not(:disabled) {
     transition: none !important;
   }
 }
+
+/* =====================================================================
+ * DU HOA KY — CLEAN, AIRY, EASY-TO-SCAN LAYOUT + LIGHT THEME POLISH
+ * ===================================================================== */
+.dhk-stations-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0 14px;
+}
+
+.dhk-top-controls {
+  margin: 14px 0 18px !important;
+}
+
+.dhk-view-tabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 8px !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  scrollbar-width: none;
+}
+
+.dhk-view-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.dhk-view-tab {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+@media (min-width: 960px) {
+  .dhk-view-tabs {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+}
+
+.dhk-filter-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.dhk-station-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)) !important;
+  gap: 16px !important;
+}
+
+/* Light Theme — bright cohesive Du Hoa Ky surfaces */
+html[data-theme='light'] .dhk-view-tabs {
+  background: rgba(226, 232, 240, 0.6) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme='light'] .dhk-view-tab {
+  background: transparent !important;
+  color: #1e293b !important;
+  border: 1px solid transparent !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  padding: 9px 14px !important;
+}
+
+html[data-theme='light'] .dhk-view-tab:hover {
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #0284c7 !important;
+}
+
+html[data-theme='light'] .dhk-view-tab.is-active {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
+}
+
+html[data-theme='light'] .dhk-filter-btn {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme='light'] .dhk-filter-btn.is-active {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-color: #0369a1 !important;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.24) !important;
+}
+
+html[data-theme='light'] .dhk-map-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 24px !important;
+  padding: 18px !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-theme='light'] .dhk-map-header h2 {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-map-header span {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-secondary-btn {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-theme='light'] .dhk-secondary-btn:hover {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+}
+
+html[data-theme='light'] .dhk-station-card,
+html[data-theme='light'] .dhk-passport-cell {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+  overflow: hidden !important;
+  color: #0f172a !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html[data-theme='light'] .dhk-station-card:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.14) !important;
+}
+
+html[data-theme='light'] .dhk-st-title,
+html[data-theme='light'] .dhk-pass-city {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-st-sub,
+html[data-theme='light'] .dhk-pass-sub,
+html[data-theme='light'] .dhk-st-desc {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-station-card .dhk-st-media img {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
