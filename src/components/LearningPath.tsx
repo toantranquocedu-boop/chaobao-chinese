@@ -136,41 +136,45 @@ function SegmentedNodeRing() {
   );
 }
 
+const COMPANION_ART = [
+  '/chao/chao-3d-avatar.jpg',
+  '/cards/panda-hero.jpg',
+  '/cards/lucky-cat.jpg',
+  '/cards/golden-dragon.jpg',
+];
+
 function WinterCompanionFigure({ variant, stars }: { variant: number; stars: number }) {
+  const imgSrc = COMPANION_ART[Math.abs(variant) % COMPANION_ART.length];
   return (
     <div className={`duo-side-char ${variant % 2 === 0 ? 'duo-side-char--left' : 'duo-side-char--right'}`} aria-hidden="true">
-      <svg className="duo-char-svg" viewBox="0 0 112 138" fill="none">
-        {/* Soft winter ground shadow */}
-        <ellipse cx="56" cy="126" rx="34" ry="8" fill="#0D171B" opacity="0.65" />
-        {/* Hooded winter explorer / ChaoBao silhouette */}
-        <circle cx="56" cy="40" r="28" fill="#32444E" />
-        <circle cx="35" cy="20" r="9" fill="#2A3A43" />
-        <circle cx="77" cy="20" r="9" fill="#2A3A43" />
-        {/* Inner face */}
-        <circle cx="56" cy="43" r="19" fill="#465A66" />
-        {/* Hair/scarf swoosh */}
-        <path d="M40 31C46 24 62 24 68 32C61 36 47 36 40 31Z" fill="#26353D" />
-        {/* Eyes & gentle smile */}
-        <circle cx="49" cy="43" r="2.6" fill="#18242A" />
-        <circle cx="63" cy="43" r="2.6" fill="#18242A" />
-        <path d="M52 50C54.5 52.5 57.5 52.5 60 50" stroke="#18242A" strokeWidth="2.4" strokeLinecap="round" />
-        {/* Winter coat torso */}
-        <path
-          d="M36 74C36 63 44 58 56 58C68 58 76 63 76 74L79 102C79 107 74 110 68 110H44C38 110 33 107 33 102L36 74Z"
-          fill="#2D3F48"
+      <div
+        style={{
+          width: 82,
+          height: 82,
+          borderRadius: '50%',
+          overflow: 'hidden',
+          border: '4px solid #ffffff',
+          boxShadow: '0 10px 24px rgba(15, 23, 42, 0.16), 0 0 0 2px rgba(2, 132, 199, 0.2)',
+          background: '#ffffff',
+          margin: '0 auto',
+        }}
+      >
+        <img
+          src={imgSrc}
+          alt=""
+          loading="lazy"
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center top',
+            display: 'block',
+          }}
         />
-        {/* Winter scarf */}
-        <rect x="39" y="59" width="34" height="10" rx="5" fill="#3F5460" />
-        <path d="M62 66L70 84" stroke="#3F5460" strokeWidth="7" strokeLinecap="round" />
-        {/* Legs */}
-        <rect x="42" y="106" width="11" height="18" rx="5.5" fill="#25343C" />
-        <rect x="59" y="106" width="11" height="18" rx="5.5" fill="#25343C" />
-        {/* Subtle snowflake resting on shoulder */}
-        <circle cx="71" cy="96" r="3" fill="#D5EEFF" opacity="0.85" />
-      </svg>
+      </div>
 
-      {/* 3-Star Unit Mastery Row matching reference */}
-      <div className="duo-char-stars">
+      {/* 3-Star Unit Mastery Row */}
+      <div className="duo-char-stars" style={{ marginTop: 8 }}>
         {[1, 2, 3].map((s) => (
           <Star
             key={s}
