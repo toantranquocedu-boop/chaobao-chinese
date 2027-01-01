@@ -18545,11 +18545,24 @@ html[data-theme='light'] .hsk5-tabs {
 html[data-theme='light'] .hsk5-tabs button {
   flex-shrink: 0 !important;
   white-space: nowrap !important;
-  background: #f1f5f9 !important;
-  color: #334155 !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  background: #e8f0f8 !important;
+  color: #0f172a !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.14) !important;
   border-radius: 12px !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme='light'] .hsk5-tabs button svg {
+  color: inherit !important;
+  stroke: currentColor !important;
+  opacity: 1 !important;
+}
+
+html[data-theme='light'] .hsk5-tabs button:hover {
+  background: #dbeafe !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
 }
 
 html[data-theme='light'] .hsk5-tabs button[aria-selected='true'],
@@ -18557,7 +18570,12 @@ html[data-theme='light'] .hsk5-tabs button.is-active {
   background: #0284c7 !important;
   color: #ffffff !important;
   border-color: #0369a1 !important;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
+}
+
+html[data-theme='light'] .hsk5-tabs button:focus-visible {
+  outline: 2px solid #0284c7 !important;
+  outline-offset: 2px !important;
 }
 
 html[data-theme='light'] .hsk5-body {
