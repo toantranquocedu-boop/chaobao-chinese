@@ -18039,3 +18039,161 @@ html[data-theme='light'] .toast {
   background: #0f172a !important;
   color: #ffffff !important;
 }
+
+/* =====================================================================
+ * LIGHT THEME — LEARNING PATH (LỘ TRÌNH) FULL BRIGHT OVERRIDE
+ * ===================================================================== */
+html[data-theme='light'] .winter-path-stage {
+  background: linear-gradient(180deg, #e7f2ff 0%, #f4f8fd 45%, #edf4fb 100%) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .winter-path-stage::before,
+html[data-theme='light'] .winter-path-stage::after {
+  opacity: 0.14 !important;
+}
+
+html[data-theme='light'] .snow-layer,
+html[data-theme='light'] .snow-drift {
+  opacity: 0.25 !important;
+}
+
+html[data-theme='light'] .winter-path-container,
+html[data-theme='light'] .duo-path-canvas,
+html[data-theme='light'] .duo-unit-section {
+  background: transparent !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .winter-course-bar,
+html[data-theme='light'] .winter-bottom-summary,
+html[data-theme='light'] .lux-path-summary,
+html[data-theme='light'] .streak-week-card,
+html[data-theme='light'] .duo-node-popover,
+html[data-theme='light'] .duo-quest-pill {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .winter-filter-tab {
+  background: #eef4fa !important;
+  color: #334155 !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme='light'] .winter-filter-tab.is-active,
+html[data-theme='light'] .winter-filter-tab[aria-selected='true'],
+html[data-theme='light'] .winter-filter-tab[aria-pressed='true'] {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-color: #0369a1 !important;
+}
+
+html[data-theme='light'] .winter-mini-action {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme='light'] .winter-mini-action--gold {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-theme='light'] .winter-mini-action--sky {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+  border-color: #38bdf8 !important;
+}
+
+html[data-theme='light'] .duo-unit-banner {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25) !important;
+}
+
+html[data-theme='light'] .duo-unit-kicker,
+html[data-theme='light'] .duo-unit-title {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .duo-guidebook-btn {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+html[data-theme='light'] .hsk5-hero-banner {
+  background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%) !important;
+  border: 1.5px solid #93c5fd !important;
+  color: #0f172a !important;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.12) !important;
+}
+
+html[data-theme='light'] .hsk5-kicker {
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .hsk5-hero-heading {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-hero-desc {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .hsk5-mini-chip {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-theme='light'] .hsk5-secondary-btn {
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+}
+
+html[data-theme='light'] .lux-path-kicker {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .lux-path-heading {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .lux-path-sub {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .duo-popover-title,
+html[data-theme='light'] .duo-popover-kicker,
+html[data-theme='light'] .duo-popover-sub {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .streak-day {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme='light'] .streak-day.is-active {
+  background: #ffedd5 !important;
+  color: #9a3412 !important;
+  border-color: #fb923c !important;
+}
+
+html[data-theme='light'] .duo-popover-arrow {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme='light'] .duo-popover-close {
+  color: #475569 !important;
+}
