@@ -9,7 +9,9 @@ import {
   Heart,
   Home,
   MessageCircleHeart,
+  Moon,
   Store,
+  Sun,
   TrainFront,
 } from 'lucide-react';
 import { AiLessonModal } from './components/AiLessonModal';
@@ -88,6 +90,14 @@ const DOCK_ITEMS: {
 
 export function App() {
   const [tab, setTab] = useState<TabId>('learn');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('chaobao-theme-v1');
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [activeAccount, setActiveAccountState] = useState<AccountId>(() => getActiveAccount());
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress(getActiveAccount()));
   const [activeLesson, setActiveLesson] = useState<LessonData | null>(null);
@@ -137,6 +147,15 @@ export function App() {
   useEffect(() => {
     saveProgress(progress, activeAccount);
   }, [progress, activeAccount]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('chaobao-theme-v1', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   // Auto-import progress when opened via a #sync=... transfer link (keeps 2026 & 2027 strictly isolated)
   useEffect(() => {
@@ -936,6 +955,18 @@ export function App() {
           >
             {progress.settings.showPinyinDefault ? <Eye size={14} /> : <EyeOff size={14} />}
             <span>PY</span>
+          </button>
+
+          <button
+            type="button"
+            className={`winter-pinyin-btn ${theme === 'light' ? 'is-on' : 'is-off'}`}
+            aria-pressed={theme === 'light'}
+            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            aria-label={theme === 'light' ? 'Chuyển sang giao diện Tối' : 'Chuyển sang giao diện Sáng'}
+            title={theme === 'light' ? 'Đang: Giao diện Sáng (bấm đổi Tối)' : 'Đang: Giao diện Tối (bấm đổi Sáng)'}
+          >
+            {theme === 'light' ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{theme === 'light' ? 'Sáng' : 'Tối'}</span>
           </button>
         </div>
       </header>
