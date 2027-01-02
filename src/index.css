@@ -22935,12 +22935,135 @@ html[data-theme='light'] .winter-bottom-summary p {
 }
 
 /* [HIGH #6] Crisp high-contrast subtitle & helper text inside Boutique dark hero */
+html[data-theme='light'] .boutique-hero .boutique-meta-line,
+html[data-theme='light'] .boutique-hero-cart-hint,
+html[data-theme='light'] .boutique-hero-cart-sub,
+html[data-theme='light'] .boutique-hero-copy p,
 .boutique-hero .boutique-meta-line,
 .boutique-hero-cart-hint,
 .boutique-hero-cart-sub,
 .boutique-hero-copy p {
   color: #f1f5f9 !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='light'] .boutique-wallet-card .boutique-wallet-label {
+  color: #fcd34d !important;
+}
+
+html[data-theme='light'] .boutique-wallet-card .boutique-wallet-sub {
+  color: #e2e8f0 !important;
+}
+
+/* [HIGH] Light-theme contrast fixes for Giỏ Đổi Quà (.gift-cart-*) & Try-on card */
+html[data-theme='light'] .gift-cart-panel,
+html[data-theme='light'] .boutique-tryon-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .gift-cart-title-row {
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .gift-cart-empty,
+html[data-theme='light'] .boutique-tryon-caption {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .gift-cart-promo-note,
+html[data-theme='light'] .gift-cart-hint {
+  background: #fef3c7 !important;
+  border: 1px solid #f59e0b !important;
+  color: #78350f !important;
+}
+
+html[data-theme='light'] .gift-cart-item {
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+html[data-theme='light'] .gift-cart-item-info strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .gift-cart-item-info span {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .gift-cart-item-price {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .gift-cart-remove-btn,
+html[data-theme='light'] .boutique-reset-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .gift-cart-remove-btn:hover {
+  color: #dc2626 !important;
+  border-color: #fca5a5 !important;
+  background: #fef2f2 !important;
+}
+
+html[data-theme='light'] .boutique-reset-btn:hover {
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+  background: #e2e8f0 !important;
+}
+
+html[data-theme='light'] .gift-cart-summary {
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+html[data-theme='light'] .gift-cart-row {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .gift-cart-row strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .gift-cart-row--discount,
+html[data-theme='light'] .gift-cart-row--discount strong {
+  color: #047857 !important;
+}
+
+html[data-theme='light'] .gift-cart-row--total {
+  border-top: 1px dashed #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .gift-cart-row--total strong {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .gift-cart-balance-note {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .gift-cart-balance-note .is-shortfall {
+  color: #dc2626 !important;
+}
+
+html[data-theme='light'] .gift-cart-receipt {
+  background: #ecfdf5 !important;
+  border: 1.5px solid #34d399 !important;
+}
+
+html[data-theme='light'] .gift-cart-receipt-head {
+  color: #047857 !important;
+}
+
+html[data-theme='light'] .gift-cart-receipt-list {
+  color: #064e3b !important;
+}
+
+html[data-theme='light'] .gift-cart-receipt-bonus {
+  color: #b45309 !important;
 }
 
 /* [MEDIUM #8] Crisp translucent pill backing for Du lịch hero kicker over bright sunrise sky */
