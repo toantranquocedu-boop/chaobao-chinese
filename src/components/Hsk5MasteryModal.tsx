@@ -635,8 +635,8 @@ export function Hsk5MasteryModal({
                     {(
                       [
                         ['all', `Tất cả (${ALL_HSK5_MOCK_EXAMS.length} đề)`],
-                        ['full', `Đề Full 60–100p (${HSK5_FULL_LENGTH_EXAMS.length})`],
-                        ['real', `Rút gọn H51001–H51006 (${HSK5_REAL_MOCK_EXAMS.length})`],
+                        ['full', `Đề Full 60–120p (${HSK5_FULL_LENGTH_EXAMS.length})`],
+                        ['real', `Thực chiến H51001–H51220 (${HSK5_REAL_MOCK_EXAMS.length})`],
                         ['textbook', 'Giáo trình 5上 & 5下 (6)'],
                       ] as const
                     ).map(([val, label]) => (
