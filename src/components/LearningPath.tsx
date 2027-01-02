@@ -20,7 +20,7 @@ import { REWARD_CARDS } from '../data/rewardCards';
 import { SEASON_EVENT_MAP } from '../data/seasonalOutfits';
 import type { LessonData, UnitData, UserProgress } from '../types/learning';
 import { getPathNodePlacement, getUnitMasteryStars } from '../utils/hskCurriculumUtils';
-import { getHsk5UnitImage } from '../data/hsk5Visuals';
+import { getHsk5SeriesTag, getHsk5UnitImage } from '../data/hsk5Visuals';
 import { getSeasonProgress } from '../utils/rewardSystem';
 import { CustomizableCharacter } from './CustomizableCharacter';
 import { DailyQuestsCard } from './DailyQuestsCard';
@@ -447,38 +447,41 @@ export function LearningPath({
               className="duo-unit-section"
               aria-labelledby={`duo-unit-title-${unit.id}`}
             >
-              {/* Snow-Capped Colored Unit Banner (matches reference screenshot!) */}
+              {/* Snow-Capped Colored Unit Banner (upgraded full-bleed scenic edition for HSK 5!) */}
               <div
-                className="duo-unit-banner"
+                className={`duo-unit-banner ${unit.level === 5 ? 'duo-unit-banner--hsk5' : ''}`}
                 style={{
                   background: palette.bg,
                   borderBottomColor: palette.border,
+                  ...(unit.level === 5 && getHsk5UnitImage(unit.id)
+                    ? {
+                        ['--h5-banner-color' as string]: palette.bg,
+                        ['--h5-banner-img' as string]: `url(${getHsk5UnitImage(unit.id)!})`,
+                      }
+                    : {}),
                 }}
               >
                 <BannerSnowCaps />
                 <div className="duo-unit-banner-text">
                   <div className="duo-unit-kicker">
+                    {unit.level === 5 && (() => {
+                      const tag = getHsk5SeriesTag(unit.id);
+                      return (
+                        <span className={`hsk5-series-pill is-${tag.tone}`}>
+                          {tag.label}
+                        </span>
+                      );
+                    })()}
                     PHẦN {unit.level}, CỬA {unit.order} · HSK {unit.level} ({unit.lessons.length} BÀI ·{' '}
                     {unit.lessons.reduce((s, l) => s + l.exercises.length, 0)} BÀI TẬP)
                   </div>
                   <h2 id={`duo-unit-title-${unit.id}`} className="duo-unit-title">
                     {unit.title}{' '}
-                    <span className="hanzi" style={{ opacity: 0.92, fontWeight: 700 }}>
+                    <span className="hanzi" style={{ opacity: 0.94, fontWeight: 700 }}>
                       · {unit.hanziTitle}
                     </span>
                   </h2>
                 </div>
-
-                {unit.level === 5 && getHsk5UnitImage(unit.id) && (
-                  <img
-                    src={getHsk5UnitImage(unit.id)!}
-                    alt=""
-                    aria-hidden="true"
-                    className="hsk5-unit-banner-art"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
 
                 <button
                   type="button"

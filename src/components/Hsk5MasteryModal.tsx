@@ -39,7 +39,7 @@ import {
   computeHsk5OfficialScore,
 } from '../data/hsk5RealExams';
 import { VOCAB_LIST } from '../data/vocab';
-import { HSK5_HERO_BANNER } from '../data/hsk5Visuals';
+import { HSK5_HERO_BANNER, HSK5_TAB_BANNERS } from '../data/hsk5Visuals';
 import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { Hsk5CbtSimulator } from './Hsk5CbtSimulator';
@@ -310,6 +310,12 @@ export function Hsk5MasteryModal({
           <div>
             <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · 12 ĐƠN VỊ CHUẨN · 36 BÀI</div>
             <h2 className="hsk5-title">Trung tâm Tinh thông HSK 5</h2>
+            <div className="hsk5-hero-chips" aria-label="Tổng quan kho học liệu HSK 5">
+              <span><strong>{ALL_HSK5_SYNONYM_PAIRS.length}</strong> cặp từ gần nghĩa</span>
+              <span><strong>6</strong> bài đọc có tranh</span>
+              <span><strong>18</strong> chép chính tả</span>
+              <span><strong>{ALL_HSK5_MOCK_EXAMS.length}</strong> đề thi chuẩn</span>
+            </div>
           </div>
           <button
             type="button"
@@ -434,6 +440,17 @@ export function Hsk5MasteryModal({
           {/* ============ TAB 1: OFFICIAL 词语辨析 (5上 + 5下) ============ */}
           {tab === 'synonyms' && (
             <div className="hsk5-syn-pane">
+              <div
+                className="hsk5-tab-hero"
+                style={{
+                  ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.synonyms})`,
+                }}
+              >
+                <div>
+                  <strong>词语辨析 · Phân biệt từ gần nghĩa chuẩn 5上 &amp; 5下</strong>
+                  <span>So sánh sắc thái văn viết/khẩu ngữ kèm bài tập điền khuyết thực chiến.</span>
+                </div>
+              </div>
               <div className="hsk5-topic-filter" style={{ marginBottom: 10 }}>
                 {(
                   [
@@ -630,7 +647,17 @@ export function Hsk5MasteryModal({
 
           {/* ============ TAB 2: WRITING & ESSAY STUDIO ============ */}
           {tab === 'writing' && (
-            <Hsk5WritingStudio
+            <>
+              <div
+                className="hsk5-tab-hero"
+                style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.writing})` }}
+              >
+                <div>
+                  <strong>Viết &amp; Tập viết chữ Hán (Q99 · Q100)</strong>
+                  <span>Luyện viết đoạn văn 80 chữ có chấm điểm, tả tranh Q100 và bút thuận chuẩn.</span>
+                </div>
+              </div>
+              <Hsk5WritingStudio
               childName={childName}
               showPinyin={showPinyin}
               speechRate={speechRate}
@@ -640,6 +667,7 @@ export function Hsk5MasteryModal({
               }
               onHanziDone={(char) => onHanziDone?.(char)}
             />
+            </>
           )}
 
           {/* ============ TAB 3: READING COMPREHENSION STUDIO ============ */}
@@ -664,7 +692,17 @@ export function Hsk5MasteryModal({
 
           {/* ============ TAB 4: LISTENING DICTATION STUDIO ============ */}
           {tab === 'dictation' && (
-            <Hsk5DictationStudio
+            <>
+              <div
+                className="hsk5-tab-hero"
+                style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.dictation})` }}
+              >
+                <div>
+                  <strong>听写 · Nghe chép chính tả HSK 5</strong>
+                  <span>Nghe câu chuẩn giọng nữ tự nhiên, gõ lại Hán tự và chấm từng chữ chính xác.</span>
+                </div>
+              </div>
+              <Hsk5DictationStudio
               showPinyin={showPinyin}
               soundFx={soundFx}
               onDictationCompleted={(xp, coins, accuracy, itemId) =>
@@ -677,16 +715,28 @@ export function Hsk5MasteryModal({
                 })
               }
             />
+            </>
           )}
 
           {/* ============ TAB: OFFICIAL CTI HSK 5 CBT (100 QUESTIONS / 115 MIN) ============ */}
           {tab === 'cbt' && (
-            <Hsk5CbtSimulator
+            <>
+              <div
+                className="hsk5-tab-hero"
+                style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.exams})` }}
+              >
+                <div>
+                  <strong>Thi thử trên máy chuẩn CTI HSK 5 (100 câu · 115 phút)</strong>
+                  <span>Mô phỏng giao diện phòng thi thật: Nghe (45c) · Đọc (45c) · Viết (10c).</span>
+                </div>
+              </div>
+              <Hsk5CbtSimulator
               speechRate={speechRate}
               soundFx={soundFx}
               onCompleteExam={onCompleteExam}
               onRecordMistake={onRecordMistake}
             />
+            </>
           )}
 
           {/* ============ TAB 5: OFFICIAL HSK5 MOCK EXAMS ============ */}
@@ -694,6 +744,15 @@ export function Hsk5MasteryModal({
             <div className="hsk5-exams-pane">
               {!activeExam ? (
                 <>
+                  <div
+                    className="hsk5-tab-hero"
+                    style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.exams})` }}
+                  >
+                    <div>
+                      <strong>Đề thi thử chuẩn HSK 5 (Thang 300 điểm)</strong>
+                      <span>Bao gồm đề Full 100 câu (125 phút), thực chiến H51001–H51006 và giáo trình 5上/5下.</span>
+                    </div>
+                  </div>
                   <div className="hsk5-topic-filter" style={{ marginBottom: 14 }}>
                     {(
                       [
@@ -1042,17 +1101,37 @@ export function Hsk5MasteryModal({
 
           {/* ============ TAB: HSK 5+ HARDCORE CHALLENGE ============ */}
           {tab === 'challenge' && (
-            <Hsk5ChallengeStudio
+            <>
+              <div
+                className="hsk5-tab-hero"
+                style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.challenge})` }}
+              >
+                <div>
+                  <strong>Thử thách nâng cao HSK 5+ (Bắt lỗi · Thành ngữ · Sắp đoạn)</strong>
+                  <span>Rèn phản xạ 25 giây/câu và độ chính xác đọc hiểu sâu chuẩn thi thật.</span>
+                </div>
+              </div>
+              <Hsk5ChallengeStudio
               speechRate={speechRate}
               soundFx={soundFx}
               onCompleteExam={onCompleteExam}
               onRecordMistake={onRecordMistake}
             />
+            </>
           )}
 
           {/* ============ TAB 3: 扩展 & 词语搭配 ============ */}
           {tab === 'topics' && (
             <div className="hsk5-topics-pane">
+              <div
+                className="hsk5-tab-hero"
+                style={{ ['--h5-tab-img' as string]: `url(${HSK5_TAB_BANNERS.topics})` }}
+              >
+                <div>
+                  <strong>扩展 &amp; 词语搭配 · Mở rộng cụm từ &amp; Ngữ pháp 5下</strong>
+                  <span>Học theo chủ đề kết hợp từ tự nhiên chuẩn giáo trình HSK 5.</span>
+                </div>
+              </div>
               <div className="hsk5-topic-filter">
                 {(
                   [
