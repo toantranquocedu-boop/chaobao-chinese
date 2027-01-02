@@ -287,7 +287,8 @@ export function App() {
     setProgress((prev) => ({
       ...prev,
       xp: prev.xp + xp,
-      spendableXp: prev.spendableXp + xp,
+      spendableXp: 0,
+      coins: prev.coins + xp,
     }));
   };
 
@@ -315,7 +316,7 @@ export function App() {
       next = {
         ...next,
         xp: next.xp + res.xp,
-        spendableXp: next.spendableXp + res.xp,
+        spendableXp: 0,
         stars: next.stars + earnedStars,
         coins: next.coins + bonusCoins,
         dailyLessonsCount: (next.dailyLessonsCount ?? 0) + 1,
@@ -433,14 +434,15 @@ export function App() {
   };
 
   const handleBuySeasonalPiece = (seasonId: SeasonId) => {
-    if (progress.spendableXp < PIECE_PACK_XP_COST) {
-      showToast(`Bé cần thêm ${PIECE_PACK_XP_COST - progress.spendableXp} XP để mở hộp mảnh nhé!`);
+    if (progress.coins < PIECE_PACK_XP_COST) {
+      showToast(`Bé cần thêm ${PIECE_PACK_XP_COST - progress.coins} Xu để mở hộp mảnh nhé!`);
       return;
     }
 
     const afterPay: UserProgress = {
       ...progress,
-      spendableXp: progress.spendableXp - PIECE_PACK_XP_COST,
+      spendableXp: 0,
+      coins: progress.coins - PIECE_PACK_XP_COST,
     };
     const outcome = grantSeasonalPiece(
       afterPay,
@@ -549,7 +551,7 @@ export function App() {
     const res = purchaseWearableWithXp(progress, itemId);
     if (!res.ok) {
       if (res.reason === 'insufficient_xp') {
-        showToast(`Bé cần thêm ${item.xpCost - progress.spendableXp} XP để đổi "${item.name}"!`);
+        showToast(`Bé cần thêm ${item.xpCost - progress.coins} Xu để đổi "${item.name}"!`);
       }
       return;
     }
@@ -562,7 +564,7 @@ export function App() {
     const res = purchaseCardWithXp(progress, card.id, xpCost);
     if (!res.ok) {
       if (res.reason === 'insufficient_xp') {
-        showToast(`Bé cần thêm ${xpCost - progress.spendableXp} XP để đổi thẻ này!`);
+        showToast(`Bé cần thêm ${xpCost - progress.coins} Xu để đổi thẻ này!`);
       }
       return;
     }
@@ -765,7 +767,7 @@ export function App() {
       return {
         ...next,
         xp: next.xp + 3,
-        spendableXp: next.spendableXp + 3,
+        spendableXp: 0,
         coins: next.coins + 3,
       };
     });
@@ -778,7 +780,7 @@ export function App() {
       return {
         ...updated,
         xp: updated.xp + gain,
-        spendableXp: updated.spendableXp + gain,
+        spendableXp: 0,
       };
     });
   };
@@ -791,7 +793,7 @@ export function App() {
       return {
         ...next,
         xp: next.xp + gain,
-        spendableXp: next.spendableXp + gain,
+        spendableXp: 0,
         stars: next.stars + (already ? 0 : 1),
         chaoCompletedIds: already
           ? next.chaoCompletedIds
@@ -814,7 +816,7 @@ export function App() {
       return {
         ...next,
         xp: next.xp + 2,
-        spendableXp: next.spendableXp + 2,
+        spendableXp: 0,
         coins: next.coins + 1,
         chaoTurnsCount: next.chaoTurnsCount + 1,
         dailyChaoTurns: (next.dailyChaoTurns ?? 0) + 1,
@@ -830,7 +832,7 @@ export function App() {
       return {
         ...next,
         xp: next.xp + gain,
-        spendableXp: next.spendableXp + gain,
+        spendableXp: 0,
         stars: next.stars + (already ? 0 : 1),
         coins: next.coins + (already ? 0 : 5),
         readStoryIds: already ? next.readStoryIds : [...next.readStoryIds, storyId],
@@ -850,7 +852,7 @@ export function App() {
       return {
         ...next,
         xp: next.xp + 15,
-        spendableXp: next.spendableXp + 15,
+        spendableXp: 0,
         coins: next.coins + 5,
       };
     });
@@ -880,7 +882,7 @@ export function App() {
     setProgress({
       ...base,
       xp: base.xp + bonusXp,
-      spendableXp: base.spendableXp + bonusXp,
+      spendableXp: 0,
       stars: base.stars + (earnedPiece ? 1 : 0),
       coins: base.coins + bonusCoins,
       readStoryIds: [...base.readStoryIds, storyId],
@@ -898,7 +900,7 @@ export function App() {
       placementLevel: level,
       placementScore: score,
       xp: prev.xp + 10,
-      spendableXp: prev.spendableXp + 10,
+      spendableXp: 0,
     }));
     showToast(`Đã xếp trình độ cho ${progress.settings.childName}: Cấp ${level}`);
   };
@@ -1001,10 +1003,10 @@ export function App() {
             type="button"
             className="winter-hud-metric"
             onClick={() => setRewardsHubTab('shop')}
-            aria-label={`XP đổi quà hiện có: ${progress.spendableXp} XP — Mở Boutique & Giỏ quà`}
+            aria-label={`Ví Xu vàng hiện có: ${progress.coins} Xu — Mở Quà & Shop`}
           >
             <img src="/flags/cn.svg" alt="" className="winter-flag-icon" />
-            <span className="winter-hud-val">{progress.spendableXp} XP</span>
+            <span className="winter-hud-val">{progress.coins} Xu</span>
           </button>
 
           <button
@@ -1197,7 +1199,7 @@ export function App() {
                     return {
                       ...next,
                       xp: next.xp + earnedXp,
-                      spendableXp: next.spendableXp + earnedXp,
+                      spendableXp: 0,
                       coins: next.coins + earnedCoins,
                       duHoaKyStamps: {
                         ...(next.duHoaKyStamps ?? {}),
@@ -1257,7 +1259,7 @@ export function App() {
                   setProgress((prev) => ({
                     ...prev,
                     xp: prev.xp + 5,
-                    spendableXp: prev.spendableXp + 5,
+                    spendableXp: 0,
                     duHoaKyMistakes: (prev.duHoaKyMistakes ?? []).filter((m) => m.id !== mistakeId),
                   }));
                   showToast('Đã nắm vững từ này! +5 XP');
@@ -1287,7 +1289,7 @@ export function App() {
                   nextState = {
                     ...nextState,
                     xp: nextState.xp + milestone.xp,
-                    spendableXp: nextState.spendableXp + milestone.xp,
+                    spendableXp: 0,
                     coins: nextState.coins + milestone.coins,
                     travelClaimedChests: [...(nextState.travelClaimedChests ?? []), key],
                   };
@@ -1465,7 +1467,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
               };
             });
@@ -1489,7 +1491,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
               };
             });
@@ -1523,7 +1525,7 @@ export function App() {
             setProgress((prev) => ({
               ...prev,
               xp: prev.xp + 10,
-              spendableXp: prev.spendableXp + 10,
+              spendableXp: 0,
               dailyHsk5Writes: (prev.dailyHsk5Writes ?? 0) + 1,
             }));
             showToast(`Viết chuẩn chữ "${ch}"! +10 XP`);
@@ -1534,7 +1536,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
                 dailyHsk5Writes: (next.dailyHsk5Writes ?? 0) + 1,
               };
@@ -1550,7 +1552,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
                 dailyHsk5Reads: (next.dailyHsk5Reads ?? 0) + 1,
                 readHsk5Ids: Array.from(new Set([...(next.readHsk5Ids ?? []), readingId])),
@@ -1564,7 +1566,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
               };
             });
@@ -1576,7 +1578,7 @@ export function App() {
               return {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins,
               };
             });
@@ -1603,7 +1605,7 @@ export function App() {
                 return {
                   ...next,
                   xp: next.xp + xp,
-                  spendableXp: next.spendableXp + xp,
+                  spendableXp: 0,
                   coins: next.coins + coins,
                 };
               });
@@ -1621,7 +1623,7 @@ export function App() {
               next = {
                 ...next,
                 xp: next.xp + xp,
-                spendableXp: next.spendableXp + xp,
+                spendableXp: 0,
                 coins: next.coins + coins + extraCoins,
               };
               if (roll.kind === 'card') {

@@ -26,6 +26,7 @@ const HANFU_IDS = new Set([
 const IMPERIAL_IDS = new Set([
   'hat-prince-crown',
   'outfit-dragon-robe',
+  'bottom-special-royal-shoes',
   'acc-jade-flute',
 ]);
 

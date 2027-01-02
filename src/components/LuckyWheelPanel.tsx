@@ -96,7 +96,7 @@ export function LuckyWheelPanel({ progress, onSpinWheel }: LuckyWheelPanelProps)
             <div className="boutique-kicker">Vòng quay cung đình · Dùng Xu vàng</div>
             <h2 className="wheel-title">Vòng Quay May Mắn Hằng Ngày</h2>
             <p className="wheel-sub">
-              Lượt đầu mỗi ngày chỉ <strong>150 Xu vàng</strong>. Quay trúng XP, Mảnh ghép, Thẻ SR/SSR hoặc +1 mốc Bảo đảm SSR.
+              Lượt đầu mỗi ngày chỉ <strong>150 Xu vàng</strong>. Quay ra ngẫu nhiên <strong>Mảnh ghép</strong> hoặc <strong>Thẻ Sưu Tập R/SR/SSR</strong>!
             </p>
           </div>
           <div className="wheel-balance-meta">

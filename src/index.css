@@ -5492,6 +5492,48 @@ progress.cb-progress {
   z-index: 1;
 }
 
+/* Live Equipped Item Pin Badges on 3D Wardrobe Pedestal (shows exact boots/hats/outfits!) */
+.wardrobe-live-pin {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  width: 68px;
+  border-radius: 12px;
+  border: 2px solid #fde047;
+  background: rgba(15, 23, 42, 0.88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 12px rgba(250, 204, 21, 0.4);
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.wardrobe-live-pin:hover { transform: scale(1.08); }
+.wardrobe-live-pin img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.wardrobe-live-pin span {
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: #fef9c3;
+  line-height: 1.15;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wardrobe-live-pin.slot-hat       { top: 10px; right: 10px; }
+.wardrobe-live-pin.slot-outfit    { top: 44%; left: 10px; transform: translateY(-50%); }
+.wardrobe-live-pin.slot-accessory { top: 44%; right: 10px; transform: translateY(-50%); }
+.wardrobe-live-pin.slot-bottom    { bottom: 12px; left: 10px; }
+.wardrobe-live-pin.slot-outfit:hover,
+.wardrobe-live-pin.slot-accessory:hover { transform: translateY(-50%) scale(1.08); }
+
 .wardrobe-equipped-list {
   display: flex;
   flex-direction: column;

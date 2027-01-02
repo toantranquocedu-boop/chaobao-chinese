@@ -175,7 +175,8 @@ export function grantSeasonalPiece(
   const nextProgress: UserProgress = {
     ...progress,
     xp: progress.xp + bonusXp,
-    spendableXp: progress.spendableXp + bonusXp,
+    spendableXp: 0,
+    coins: progress.coins + Math.round(bonusXp * 0.5),
     ownedPieceIds,
     ownedWearableIds,
     duplicatePieceCount,
@@ -248,7 +249,7 @@ export function purchaseWearableWithXp(
   if (progress.ownedWearableIds.includes(itemId)) {
     return { ok: false, reason: 'already_owned', nextProgress: progress };
   }
-  if (progress.spendableXp < item.xpCost) {
+  if (progress.coins < item.xpCost) {
     return { ok: false, reason: 'insufficient_xp', nextProgress: progress };
   }
 
@@ -256,7 +257,8 @@ export function purchaseWearableWithXp(
     ok: true,
     nextProgress: {
       ...progress,
-      spendableXp: progress.spendableXp - item.xpCost,
+      spendableXp: 0,
+      coins: progress.coins - item.xpCost,
       ownedWearableIds: [...progress.ownedWearableIds, itemId],
       equippedCostume: {
         ...progress.equippedCostume,
@@ -277,7 +279,7 @@ export function purchaseCardWithXp(
   if (progress.unlockedCardIds.includes(cardId)) {
     return { ok: false, reason: 'already_owned', nextProgress: progress };
   }
-  if (progress.spendableXp < xpCost) {
+  if (progress.coins < xpCost) {
     return { ok: false, reason: 'insufficient_xp', nextProgress: progress };
   }
 
@@ -285,7 +287,8 @@ export function purchaseCardWithXp(
     ok: true,
     nextProgress: {
       ...progress,
-      spendableXp: progress.spendableXp - xpCost,
+      spendableXp: 0,
+      coins: progress.coins - xpCost,
       unlockedCardIds: [...progress.unlockedCardIds, cardId],
     },
   };
@@ -326,7 +329,7 @@ export function checkoutGiftCart(
   candidateCardIds: string[],
   seed = 1
 ): GiftCartCheckoutResult {
-  const summary = calculateGiftCartSummary(items, progress.spendableXp);
+  const summary = calculateGiftCartSummary(items, progress.coins);
   if (items.length === 0) {
     return {
       ok: false,
@@ -352,7 +355,8 @@ export function checkoutGiftCart(
 
   let next: UserProgress = {
     ...progress,
-    spendableXp: progress.spendableXp - summary.totalXp,
+    spendableXp: 0,
+    coins: progress.coins - summary.totalXp,
     ownedWearableIds: [...progress.ownedWearableIds],
     unlockedCardIds: [...progress.unlockedCardIds],
     equippedCostume: { ...progress.equippedCostume },
@@ -891,7 +895,7 @@ export function purchaseExtraCosmetic(
 
   const owned = [...(progress[ownedKey] ?? [])];
   if (owned.includes(itemId)) return { ok: false, reason: 'already_owned', nextProgress: progress };
-  if (progress.spendableXp < meta.xpCost) {
+  if (progress.coins < meta.xpCost) {
     return { ok: false, reason: 'insufficient_xp', nextProgress: progress };
   }
 
@@ -909,7 +913,8 @@ export function purchaseExtraCosmetic(
     ok: true,
     nextProgress: {
       ...progress,
-      spendableXp: progress.spendableXp - meta.xpCost,
+      spendableXp: 0,
+      coins: progress.coins - meta.xpCost,
       [ownedKey]: owned,
       [equipKey]: itemId,
       giftHistory: [entry, ...(progress.giftHistory ?? [])].slice(0, MAX_GIFT_HISTORY),
@@ -1022,9 +1027,8 @@ export function spinLuckyWheel(
   let historyKind: GiftHistoryEntry['kind'] = 'xp';
 
   if (seg.kind === 'xp' || seg.kind === 'jackpot') {
-    next.xp += seg.amount;
-    next.spendableXp += seg.amount;
-    historyKind = 'xp';
+    next.coins += seg.amount;
+    historyKind = 'coins';
   } else if (seg.kind === 'coins') {
     next.coins += seg.amount;
     historyKind = 'coins';
@@ -1044,17 +1048,17 @@ export function spinLuckyWheel(
     };
     resultText = g.unlockedWearable
       ? `Mảnh mới: ${g.piece.title}`
-      : `Mảnh trùng: ${g.piece.title} (có thể đổi 15 Xu!)`;
+      : `Mảnh trùng: ${g.piece.title} (có thể đổi ${PIECE_SALVAGE_COINS} Xu!)`;
     historyKind = 'piece';
   } else if (seg.kind === 'card') {
     const cardById = new Map(REWARD_CARDS.map((c) => [c.id, c]));
     const locked = candidateCardIds.filter((id) => !next.unlockedCardIds.includes(id));
     const pool = locked.length > 0 ? locked : candidateCardIds;
-    const highPool = pool.filter((id) => {
+    const rarityPool = pool.filter((id) => {
       const c = cardById.get(id);
-      return c && (c.rarity === 'SSR' || c.rarity === 'SR');
+      return c && c.rarity === seg.rarity;
     });
-    const finalPool = highPool.length > 0 ? highPool : pool;
+    const finalPool = rarityPool.length > 0 ? rarityPool : pool;
     const chosenId = finalPool[Math.abs(seed) % Math.max(1, finalPool.length)];
     if (chosenId) {
       const meta = cardById.get(chosenId);

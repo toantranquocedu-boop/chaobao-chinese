@@ -304,7 +304,7 @@ export function LearningPath({
               className="winter-mini-action winter-mini-action--sky"
               onClick={onOpenShop}
             >
-              <Store size={14} /> Boutique &amp; Giỏ quà ({progress.spendableXp} XP)
+              <Store size={14} /> Boutique &amp; Giỏ quà ({progress.coins} Xu)
             </button>
             <button
               type="button"

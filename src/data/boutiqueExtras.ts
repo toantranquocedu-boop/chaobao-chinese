@@ -277,14 +277,14 @@ export const SCHOLAR_TITLES: ScholarTitleItem[] = [
 ];
 
 export const LUCKY_WHEEL_SEGMENTS: LuckyWheelSegment[] = [
-  { id: 'w-xp-35', label: '+15 XP đổi quà', shortLabel: '+15 XP', kind: 'xp', amount: 15, rarity: 'R', color: '#1b2b34', weight: 30 },
-  { id: 'w-coin-60', label: 'Túi 20 Xu vàng', shortLabel: '+20 Xu', kind: 'coins', amount: 20, rarity: 'SR', color: '#2b2214', weight: 12 },
-  { id: 'w-piece', label: '1 Mảnh ghép lễ hội', shortLabel: 'Mảnh ghép', kind: 'piece', amount: 1, rarity: 'SR', color: '#183029', weight: 9 },
-  { id: 'w-xp-55', label: '+25 XP đổi quà', shortLabel: '+25 XP', kind: 'xp', amount: 25, rarity: 'R', color: '#222634', weight: 19 },
-  { id: 'w-pity', label: '+1 Mốc Bảo đảm SSR', shortLabel: '+1 Mốc SSR', kind: 'pity', amount: 1, rarity: 'SR', color: '#331c20', weight: 8 },
-  { id: 'w-card', label: '1 Thẻ Sưu Tập SR/SSR', shortLabel: 'Thẻ SR/SSR', kind: 'card', amount: 1, rarity: 'SSR', color: '#2e2412', weight: 3 },
-  { id: 'w-coin-30', label: '+10 Xu vàng', shortLabel: '+10 Xu', kind: 'coins', amount: 10, rarity: 'R', color: '#17252c', weight: 17 },
-  { id: 'w-jackpot', label: 'Đại Thưởng +65 XP', shortLabel: '+65 XP', kind: 'jackpot', amount: 65, rarity: 'SSR', color: '#3b280e', weight: 2 },
+  { id: 'w-piece-r', label: '1 Mảnh ghép lễ hội', shortLabel: 'Mảnh R', kind: 'piece', amount: 1, rarity: 'R', color: '#183029', weight: 24 },
+  { id: 'w-card-r', label: '1 Thẻ Sưu Tập R', shortLabel: 'Thẻ R', kind: 'card', amount: 1, rarity: 'R', color: '#1b2b34', weight: 22 },
+  { id: 'w-coin-30', label: 'Túi +30 Xu vàng', shortLabel: '+30 Xu', kind: 'coins', amount: 30, rarity: 'R', color: '#2b2214', weight: 16 },
+  { id: 'w-piece-sr', label: '1 Mảnh ghép hiếm SR', shortLabel: 'Mảnh SR', kind: 'piece', amount: 1, rarity: 'SR', color: '#17252c', weight: 14 },
+  { id: 'w-card-sr', label: '1 Thẻ Siêu Hiếm SR', shortLabel: 'Thẻ SR', kind: 'card', amount: 1, rarity: 'SR', color: '#222634', weight: 10 },
+  { id: 'w-pity', label: '+1 Mốc Bảo đảm SSR', shortLabel: '+1 Mốc SSR', kind: 'pity', amount: 1, rarity: 'SR', color: '#331c20', weight: 7 },
+  { id: 'w-piece-ssr', label: '1 Mảnh ghép SSR', shortLabel: 'Mảnh SSR', kind: 'piece', amount: 1, rarity: 'SSR', color: '#2e2412', weight: 4 },
+  { id: 'w-card-ssr', label: '1 Thẻ Huyền Thoại SSR', shortLabel: 'Thẻ SSR', kind: 'card', amount: 1, rarity: 'SSR', color: '#3b280e', weight: 3 },
 ];
 
 export const BACKDROP_MAP = Object.fromEntries(ROOM_BACKDROPS.map((b) => [b.id, b]));

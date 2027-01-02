@@ -77,9 +77,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
 export function createInitialProgress(accountId: AccountId = '2026'): UserProgress {
   return {
     xp: 40,
-    spendableXp: 40,
+    spendableXp: 0,
     stars: 0,
-    coins: 20,
+    coins: 40,
     streakDays: 0,
     lastStudyDate: '',
     todayMinutes: 0,
@@ -142,16 +142,17 @@ export function loadProgress(accountId: AccountId = getActiveAccount()): UserPro
     // Migrate previous default placeholder "Bé An" to account default
     const childName = !rawName || rawName === 'Bé An' ? fallbackName : rawName;
     const base = createInitialProgress(accountId);
+    const rawSpendable =
+      typeof parsed.spendableXp === 'number' && parsed.spendableXp > 0
+        ? parsed.spendableXp
+        : 0;
+    const rawCoins = typeof parsed.coins === 'number' ? parsed.coins : base.coins;
     return {
       ...base,
       ...parsed,
       xp: typeof parsed.xp === 'number' ? parsed.xp : base.xp,
-      spendableXp:
-        typeof parsed.spendableXp === 'number'
-          ? parsed.spendableXp
-          : typeof parsed.xp === 'number'
-            ? Math.max(120, parsed.xp)
-            : base.spendableXp,
+      spendableXp: 0,
+      coins: rawCoins + rawSpendable,
       todayDate: today,
       todayMinutes: sameDay ? (parsed.todayMinutes ?? 0) : 0,
       completedLessons: parsed.completedLessons ?? {},
@@ -160,7 +161,6 @@ export function loadProgress(accountId: AccountId = getActiveAccount()): UserPro
       chaoCompletedIds: Array.isArray(parsed.chaoCompletedIds) ? parsed.chaoCompletedIds : [],
       chaoTurnsCount: parsed.chaoTurnsCount ?? 0,
       readStoryIds: Array.isArray(parsed.readStoryIds) ? parsed.readStoryIds : [],
-      coins: typeof parsed.coins === 'number' ? parsed.coins : 50,
       unlockedCardIds:
         Array.isArray(parsed.unlockedCardIds) && parsed.unlockedCardIds.length > 0
           ? Array.from(new Set([...parsed.unlockedCardIds, 'flag-vn']))
@@ -449,8 +449,10 @@ export function decodeProgressSyncCode(raw: string): DecodedSyncPayload | null {
     const progress: UserProgress = {
       ...base,
       ...parsed,
-      spendableXp:
-        typeof parsed.spendableXp === 'number' ? parsed.spendableXp : (parsed.xp ?? base.spendableXp),
+      spendableXp: 0,
+      coins:
+        (typeof parsed.coins === 'number' ? parsed.coins : base.coins) +
+        (typeof parsed.spendableXp === 'number' && parsed.spendableXp > 0 ? parsed.spendableXp : 0),
       completedLessons: parsed.completedLessons ?? {},
       srs: parsed.srs ?? {},
       mistakeVocabIds: Array.isArray(parsed.mistakeVocabIds) ? parsed.mistakeVocabIds : [],
@@ -509,7 +511,7 @@ export function mergeProgress(current: UserProgress, incoming: UserProgress): Us
   return {
     ...current,
     xp: Math.max(current.xp, incoming.xp),
-    spendableXp: Math.max(current.spendableXp, incoming.spendableXp),
+    spendableXp: 0,
     stars: Math.max(current.stars, incoming.stars),
     coins: Math.max(current.coins, incoming.coins),
     streakDays: Math.max(current.streakDays, incoming.streakDays),

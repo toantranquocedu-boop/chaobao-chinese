@@ -40,7 +40,7 @@ test('grantSeasonalPiece unlocks wearable item and completes seasonal set with b
   assert.equal(stat.collected, 4);
   assert.equal(stat.isComplete, true);
   assert.ok(state.claimedSeasonBonusIds.includes('winter'));
-  assert.ok(state.spendableXp >= 40 + winter.bonusXp);
+  assert.ok(state.coins >= 40 + Math.round(winter.bonusXp * 0.5));
 });
 
 test('duplicate pieces accumulate and 10 duplicates fuse cleanly into 1 collectible card', () => {
@@ -71,11 +71,11 @@ test('duplicate pieces accumulate and 10 duplicates fuse cleanly into 1 collecti
 test('purchaseWearableWithXp deducts XP, auto-equips item, and blocks duplicate/insufficient buys', () => {
   const crown = WEARABLE_MAP['hat-special-crown'];
   assert.ok(crown);
-  const state = { ...createInitialProgress(), spendableXp: crown.xpCost + 20 };
+  const state = { ...createInitialProgress(), coins: crown.xpCost + 20 };
 
   const buy1 = purchaseWearableWithXp(state, crown.id);
   assert.equal(buy1.ok, true);
-  assert.equal(buy1.nextProgress.spendableXp, state.spendableXp - crown.xpCost);
+  assert.equal(buy1.nextProgress.coins, state.coins - crown.xpCost);
   assert.ok(buy1.nextProgress.ownedWearableIds.includes(crown.id));
   assert.equal(buy1.nextProgress.equippedCostume.hat, crown.id);
 
@@ -84,18 +84,18 @@ test('purchaseWearableWithXp deducts XP, auto-equips item, and blocks duplicate/
   assert.equal(buyAgain.ok, false);
   assert.equal(buyAgain.reason, 'already_owned');
 
-  // Buying expensive item with insufficient XP fails
-  const brokeState = { ...buy1.nextProgress, spendableXp: 5 };
+  // Buying expensive item with insufficient coins fails
+  const brokeState = { ...buy1.nextProgress, coins: 5 };
   const tooExpensive = purchaseWearableWithXp(brokeState, 'outfit-special-hero');
   assert.equal(tooExpensive.ok, false);
   assert.equal(tooExpensive.reason, 'insufficient_xp');
 });
 
 test('purchaseCardWithXp unlocks collectible card directly using XP', () => {
-  const state = { ...createInitialProgress(), spendableXp: 250 };
+  const state = { ...createInitialProgress(), coins: 250 };
   const res = purchaseCardWithXp(state, 'card-dragon', 240);
   assert.equal(res.ok, true);
-  assert.equal(res.nextProgress.spendableXp, 10);
+  assert.equal(res.nextProgress.coins, 10);
   assert.ok(res.nextProgress.unlockedCardIds.includes('card-dragon'));
 });
 
@@ -131,31 +131,30 @@ test('calculateGiftCartSummary applies 10% combo discount for 2+ gifts and check
 });
 
 test('checkoutGiftCart unlocks outfits, mystery boxes, bonus coins, and cards atomically', () => {
-  const state = { ...createInitialProgress(), spendableXp: 200 };
+  const state = { ...createInitialProgress(), coins: 200 };
   const cart: GiftCartItem[] = [
     { cartKey: 'w-crown', kind: 'wearable', refId: 'hat-special-crown', name: 'Vương Miện', subtitle: '学霸皇冠', xpCost: 110 },
     { cartKey: 'box-jade', kind: 'mystery-box', refId: 'box-jade', name: 'Hộp Ngọc Bích', subtitle: '翡翠礼盒', xpCost: 75 },
   ];
-  // Subtotal = 185, 10% discount = 18 -> Total = 167 XP
+  // Subtotal = 185, 10% discount = 18 -> Total = 167 Xu
   const res = checkoutGiftCart(state, cart, ['card-dragon', 'card-monkey'], 2);
   assert.equal(res.ok, true);
   assert.equal(res.summary.totalXp, 167);
-  assert.equal(res.nextProgress.spendableXp, 33);
+  assert.equal(res.nextProgress.coins, 200 - 167 + 10);
   assert.ok(res.nextProgress.ownedWearableIds.includes('hat-special-crown'));
   assert.equal(res.nextProgress.equippedCostume.hat, 'hat-special-crown');
   assert.equal(res.bonusCoinsGained, 10);
-  assert.equal(res.nextProgress.coins, state.coins + 10);
   assert.equal(res.unlockedCardIds.length, 1);
 
-  // Insufficient XP blocks checkout without mutating state
-  const lowXpRes = checkoutGiftCart({ ...state, spendableXp: 50 }, cart, ['card-dragon'], 2);
+  // Insufficient coins blocks checkout without mutating state
+  const lowXpRes = checkoutGiftCart({ ...state, coins: 50 }, cart, ['card-dragon'], 2);
   assert.equal(lowXpRes.ok, false);
   assert.equal(lowXpRes.reason, 'insufficient_xp');
 });
 
 test('SSR pity triggers on 5th non-SSR pull and resets counter to 0', async () => {
   const { PITY_SSR_THRESHOLD } = await import('../data/boutiqueExtras');
-  let state = { ...createInitialProgress(), spendableXp: 500, pityCounter: PITY_SSR_THRESHOLD - 1 };
+  let state = { ...createInitialProgress(), coins: 500, pityCounter: PITY_SSR_THRESHOLD - 1 };
   const cart: GiftCartItem[] = [
     { cartKey: 'box-lacquer', kind: 'mystery-box', refId: 'box-lacquer-silk', name: 'Hộp Son Mộc', subtitle: '朱漆锦盒', xpCost: 55 },
   ];
@@ -220,7 +219,7 @@ test('spinLuckyWheel charges 150 Xu first daily spin, 260 Xu after, and logs his
 
 test('purchaseExtraCosmetic unlocks and equips new 3D backdrops, pets, frames, and titles', async () => {
   const { purchaseExtraCosmetic } = await import('./rewardSystem');
-  let state = { ...createInitialProgress(), spendableXp: 1500 };
+  let state = { ...createInitialProgress(), coins: 1500 };
 
   const bRes = purchaseExtraCosmetic(state, 'backdrop', 'backdrop-bamboo-moon');
   assert.equal(bRes.ok, true);

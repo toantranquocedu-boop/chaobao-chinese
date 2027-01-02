@@ -172,8 +172,8 @@ export function SeasonalRewardsHub({
   );
 
   const cartSummary = useMemo(
-    () => calculateGiftCartSummary(cart, progress.spendableXp),
-    [cart, progress.spendableXp]
+    () => calculateGiftCartSummary(cart, progress.coins),
+    [cart, progress.coins]
   );
 
   // Live Character Try-On: merges currently equipped costume + cart wearables + explicit try-on overrides
@@ -314,7 +314,7 @@ export function SeasonalRewardsHub({
       subtitle: `${box.hanzi} · ${box.perks}`,
       xpCost: box.xpCost,
     }));
-    const summary = calculateGiftCartSummary(items, progress.spendableXp);
+    const summary = calculateGiftCartSummary(items, progress.coins);
     if (!summary.canAfford) return;
     const res = onCheckoutGiftCart(items);
     if (res.ok) {
@@ -338,7 +338,7 @@ export function SeasonalRewardsHub({
 
   return (
     <div className="rewards-hub">
-      {/* Unified Top Sub-Navigation & Spendable XP Bar */}
+      {/* Unified Top Sub-Navigation & Spendable Xu Bar */}
       <div className="rewards-hub-topbar">
         <div className="rewards-subtabs" role="tablist" aria-label="Khu vực quà tặng và gian hàng">
           <button
@@ -388,13 +388,9 @@ export function SeasonalRewardsHub({
           </button>
         </div>
 
-        <div className="rewards-dual-wallet" aria-label={`Ví hiện có ${progress.spendableXp} XP và ${progress.coins} Xu vàng`}>
-          <div className="rewards-xp-wallet">
-            <span className="rewards-xp-label">XP đổi quà</span>
-            <strong className="rewards-xp-value">{progress.spendableXp} XP</strong>
-          </div>
+        <div className="rewards-dual-wallet" aria-label={`Ví Xu vàng hiện có ${progress.coins} Xu`}>
           <div className="rewards-xp-wallet is-coin">
-            <span className="rewards-xp-label">Xu vàng</span>
+            <span className="rewards-xp-label">Ví Xu vàng (Thống nhất)</span>
             <strong className="rewards-xp-value">{progress.coins} Xu</strong>
           </div>
         </div>
@@ -542,10 +538,10 @@ export function SeasonalRewardsHub({
               <button
                 type="button"
                 className="duo-xp-pack-cta"
-                disabled={progress.spendableXp < PIECE_PACK_XP_COST}
+                disabled={progress.coins < PIECE_PACK_XP_COST}
                 onClick={() => onBuySeasonalPiece(activeSeason.id)}
               >
-                <Sparkles size={15} /> Mở 1 mảnh ngay ({PIECE_PACK_XP_COST} XP)
+                <Sparkles size={15} /> Mở 1 mảnh ngay ({PIECE_PACK_XP_COST} Xu)
               </button>
             </div>
 
@@ -617,7 +613,7 @@ export function SeasonalRewardsHub({
                     </div>
                     <div className="duo-season-name">{season.title}</div>
                     <div className="duo-season-sub">
-                      {status.collected}/{status.total} mảnh · Thưởng +{season.bonusXp} XP
+                      {status.collected}/{status.total} mảnh · Thưởng +{season.bonusXp} Xu
                     </div>
                     <div className="duo-season-dots" aria-hidden="true">
                       {season.pieces.map((p) => (
@@ -643,11 +639,11 @@ export function SeasonalRewardsHub({
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        disabled={progress.spendableXp < PIECE_PACK_XP_COST}
+                        disabled={progress.coins < PIECE_PACK_XP_COST}
                         onClick={() => onBuySeasonalPiece(season.id)}
-                        title={`Mở 1 mảnh ${season.title} bằng ${PIECE_PACK_XP_COST} XP`}
+                        title={`Mở 1 mảnh ${season.title} bằng ${PIECE_PACK_XP_COST} Xu`}
                       >
-                        +{PIECE_PACK_XP_COST} XP
+                        +{PIECE_PACK_XP_COST} Xu
                       </button>
                     </div>
                   </div>
@@ -699,7 +695,7 @@ export function SeasonalRewardsHub({
                 <div className="wardrobe-stat-sep" aria-hidden="true" />
                 <div className="wardrobe-stat">
                   <strong className="tabular-nums is-gold">
-                    {progress.spendableXp} XP
+                    {progress.coins} Xu
                   </strong>
                   <span>Đổi trang phục</span>
                 </div>
@@ -727,6 +723,23 @@ export function SeasonalRewardsHub({
               <div className="wardrobe-pedestal">
                 <CustomizableCharacter equipped={progress.equippedCostume} fullBleed />
                 <div className="wardrobe-pedestal-vignette" aria-hidden="true" />
+                {(['hat', 'outfit', 'bottom', 'accessory'] as WearableSlot[]).map((slot) => {
+                  const eqId = progress.equippedCostume[slot];
+                  const item = eqId ? WEARABLE_MAP[eqId] : null;
+                  if (!item) return null;
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      className={`wardrobe-live-pin slot-${slot}`}
+                      title={`Đang mang: ${item.name} (${item.hanzi}) — Chạm để nghe`}
+                      onClick={() => speakChinese(item.hanzi, progress.settings.speechRate)}
+                    >
+                      <WearablePreviewIcon itemId={item.id} size={44} slot={item.slot} />
+                      <span>{item.name}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Active Equipped Chinese Vocab List */}
@@ -794,7 +807,7 @@ export function SeasonalRewardsHub({
                 {filteredWardrobe.map((item) => {
                   const isOwned = ownedSet.has(item.id);
                   const isEquipped = progress.equippedCostume[item.slot] === item.id;
-                  const canAfford = progress.spendableXp >= item.xpCost;
+                  const canAfford = progress.coins >= item.xpCost;
 
                   return (
                     <article
@@ -859,7 +872,7 @@ export function SeasonalRewardsHub({
                           disabled={!canAfford}
                           onClick={() => onBuyWearableXp(item.id)}
                         >
-                          <ShoppingBag size={14} /> Đổi {item.xpCost} XP
+                          <ShoppingBag size={14} /> Đổi {item.xpCost} Xu
                         </button>
                       )}
                     </article>
@@ -893,12 +906,12 @@ export function SeasonalRewardsHub({
                 <div className="boutique-kicker">CHAOBAO ATELIER · GIAN HÀNG ĐỔI QUÀ CAO CẤP</div>
                 <h1 className="boutique-title">Boutique Quà Tặng &amp; Giỏ Đổi Quà</h1>
                 <p className="boutique-meta-line">
-                  +5 XP mỗi câu đúng · +36–50 XP mỗi bài học · Chọn từ 2 món vào giỏ giảm ngay 10% XP
+                  +5 Xu mỗi câu đúng · +36–50 Xu mỗi bài học · Chọn từ 2 món vào giỏ giảm ngay 10% Xu
                 </p>
               </div>
               <div className="boutique-wallet-card">
                 <span className="boutique-wallet-label">Số dư đổi quà</span>
-                <strong className="boutique-wallet-val">{progress.spendableXp} XP</strong>
+                <strong className="boutique-wallet-val">{progress.coins} Xu</strong>
                 <span className="boutique-wallet-sub">
                   {cart.length > 0
                     ? `${cart.length} món trong giỏ · ${cartSummary.totalXp} XP`
@@ -946,7 +959,7 @@ export function SeasonalRewardsHub({
                       </div>
                       <h3 className="daily-deal-name">{deal.name}</h3>
                       <div className="daily-deal-prices">
-                        <strong>{deal.discountedXp} XP</strong>
+                        <strong>{deal.discountedXp} Xu</strong>
                         <s>{deal.originalXp} XP</s>
                       </div>
                     </div>
@@ -1076,7 +1089,7 @@ export function SeasonalRewardsHub({
                       const countInCart = cart.filter(
                         (c) => c.kind === 'mystery-box' && c.refId === box.id
                       ).length;
-                      const canOpenNow = progress.spendableXp >= box.xpCost;
+                      const canOpenNow = progress.coins >= box.xpCost;
                       return (
                         <article
                           key={box.id}
@@ -1155,8 +1168,8 @@ export function SeasonalRewardsHub({
                               <button
                                 type="button"
                                 className="boutique-open-x5-btn"
-                                disabled={progress.spendableXp < Math.floor(box.xpCost * 5 * 0.9)}
-                                title={`Mở nhanh 5 hộp chỉ ${Math.floor(box.xpCost * 5 * 0.9)} XP (giảm 10%)`}
+                                disabled={progress.coins < Math.floor(box.xpCost * 5 * 0.9)}
+                                title={`Mở nhanh 5 hộp chỉ ${Math.floor(box.xpCost * 5 * 0.9)} Xu (giảm 10%)`}
                                 onClick={() => handleOpenBoxBatch(box, 5)}
                               >
                                 Mở x5
@@ -1228,7 +1241,7 @@ export function SeasonalRewardsHub({
                                   })
                                 }
                               >
-                                <ShoppingBag size={13} /> {inCart ? 'Trong giỏ' : `${bg.xpCost} XP`}
+                                <ShoppingBag size={13} /> {inCart ? 'Trong giỏ' : `${bg.xpCost} Xu`}
                               </button>
                             )}
                           </div>
@@ -1292,7 +1305,7 @@ export function SeasonalRewardsHub({
                                   })
                                 }
                               >
-                                <ShoppingBag size={13} /> {inCart ? 'Trong giỏ' : `${pet.xpCost} XP`}
+                                <ShoppingBag size={13} /> {inCart ? 'Trong giỏ' : `${pet.xpCost} Xu`}
                               </button>
                             )}
                           </div>
@@ -1354,7 +1367,7 @@ export function SeasonalRewardsHub({
                                   })
                                 }
                               >
-                                {inCart ? 'Trong giỏ' : `${frame.xpCost} XP`}
+                                {inCart ? 'Trong giỏ' : `${frame.xpCost} Xu`}
                               </button>
                             )}
                           </div>
@@ -1417,7 +1430,7 @@ export function SeasonalRewardsHub({
                                   })
                                 }
                               >
-                                {inCart ? 'Trong giỏ' : `${title.xpCost} XP`}
+                                {inCart ? 'Trong giỏ' : `${title.xpCost} Xu`}
                               </button>
                             )}
                           </div>
@@ -1504,11 +1517,11 @@ export function SeasonalRewardsHub({
                             >
                               {inCart ? (
                                 <>
-                                  <Check size={14} /> Trong giỏ · {item.xpCost} XP
+                                  <Check size={14} /> Trong giỏ · {item.xpCost} Xu
                                 </>
                               ) : (
                                 <>
-                                  <ShoppingBag size={14} /> +{item.xpCost} XP
+                                  <ShoppingBag size={14} /> +{item.xpCost} Xu
                                 </>
                               )}
                             </button>
@@ -1757,7 +1770,7 @@ export function SeasonalRewardsHub({
                             <span>{item.subtitle}</span>
                           </div>
                           <div className="gift-cart-item-right">
-                            <span className="gift-cart-item-price">{item.xpCost} XP</span>
+                            <span className="gift-cart-item-price">{item.xpCost} Xu</span>
                             <button
                               type="button"
                               className="gift-cart-remove-btn"
@@ -1774,12 +1787,12 @@ export function SeasonalRewardsHub({
                     <div className="gift-cart-summary">
                       <div className="gift-cart-row">
                         <span>Tạm tính ({cartSummary.itemCount} món)</span>
-                        <strong>{cartSummary.subtotalXp} XP</strong>
+                        <strong>{cartSummary.subtotalXp} Xu</strong>
                       </div>
                       {cartSummary.hasComboDiscount ? (
                         <div className="gift-cart-row gift-cart-row--discount">
                           <span>Ưu đãi Combo từ 2 món (−10%)</span>
-                          <strong>−{cartSummary.discountXp} XP</strong>
+                          <strong>−{cartSummary.discountXp} Xu</strong>
                         </div>
                       ) : (
                         <div className="gift-cart-hint">
@@ -1788,14 +1801,14 @@ export function SeasonalRewardsHub({
                       )}
                       <div className="gift-cart-row gift-cart-row--total">
                         <span>Tổng thanh toán</span>
-                        <strong>{cartSummary.totalXp} XP</strong>
+                        <strong>{cartSummary.totalXp} Xu</strong>
                       </div>
                       <div className="gift-cart-balance-note">
                         {cartSummary.canAfford ? (
-                          <span>Sau khi đổi còn lại: {cartSummary.remainingXp} XP</span>
+                          <span>Sau khi đổi còn lại: {cartSummary.remainingXp} Xu</span>
                         ) : (
                           <span className="is-shortfall">
-                            Thiếu {cartSummary.shortfallXp} XP — học thêm bài hoặc bớt 1 món nhé!
+                            Thiếu {cartSummary.shortfallXp} Xu — học thêm bài hoặc bớt 1 món nhé!
                           </span>
                         )}
                       </div>
@@ -1808,7 +1821,7 @@ export function SeasonalRewardsHub({
                       onClick={handleCheckout}
                     >
                       <Gift size={16} />
-                      Đổi toàn bộ giỏ quà · {cartSummary.totalXp} XP
+                      Đổi toàn bộ giỏ quà · {cartSummary.totalXp} Xu
                     </button>
                   </>
                 )}
