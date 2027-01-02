@@ -5534,6 +5534,94 @@ progress.cb-progress {
 .wardrobe-live-pin.slot-outfit:hover,
 .wardrobe-live-pin.slot-accessory:hover { transform: translateY(-50%) scale(1.08); }
 
+/* Full 3D Pixar Outfit Sets Gallery inside Wardrobe */
+.wardrobe-sets-section {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.22);
+}
+.wardrobe-sets-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.wardrobe-sets-head strong {
+  font-size: 0.96rem;
+  color: #fef08a;
+}
+.wardrobe-sets-head span {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+.wardrobe-sets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wardrobe-set-card {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.65);
+  color: #f8fafc;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.wardrobe-set-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #fde047;
+}
+.wardrobe-set-card.is-active {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.4), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+.wardrobe-set-card.is-locked {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.wardrobe-set-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.wardrobe-set-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 6px;
+}
+.wardrobe-set-meta strong {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+.wardrobe-set-meta small {
+  font-size: 0.68rem;
+  color: #fde68a;
+  opacity: 0.88;
+}
+.wardrobe-set-status {
+  margin-top: 3px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #86efac;
+}
+.wardrobe-set-card.is-locked .wardrobe-set-status {
+  color: #cbd5e1;
+}
+@media (max-width: 640px) {
+  .wardrobe-sets-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
 .wardrobe-equipped-list {
   display: flex;
   flex-direction: column;

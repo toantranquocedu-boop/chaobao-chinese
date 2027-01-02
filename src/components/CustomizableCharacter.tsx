@@ -30,9 +30,80 @@ const IMPERIAL_IDS = new Set([
   'acc-jade-flute',
 ]);
 
+const SUMMER_IDS = new Set([
+  'hat-summer-straw',
+  'outfit-summer-aloha',
+  'bottom-summer-shorts',
+  'acc-summer-shades',
+]);
+
+const ASTRO_IDS = new Set([
+  'hat-special-astro',
+]);
+
+export interface Full3DOutfitSet {
+  id: string;
+  name: string;
+  hanzi: string;
+  src: string;
+  matchIds: string[];
+  defaultEquip: Partial<EquippedCostume>;
+}
+
+export const FULL_3D_OUTFIT_SETS: Full3DOutfitSet[] = [
+  {
+    id: 'default',
+    name: 'Xanh Ngọc Cổ Điển',
+    hanzi: '经典蓝',
+    src: '/shop/boy-3d-default.jpg',
+    matchIds: [],
+    defaultEquip: {},
+  },
+  {
+    id: 'tet',
+    name: 'Lễ Hội Tết Đỏ',
+    hanzi: '春节红装',
+    src: '/shop/boy-3d-tet.jpg',
+    matchIds: Array.from(TET_IDS),
+    defaultEquip: { outfit: 'outfit-tet-tang' },
+  },
+  {
+    id: 'midautumn',
+    name: 'Trung Thu Hán Phục',
+    hanzi: '中秋汉服',
+    src: '/shop/boy-3d-hanfu.jpg',
+    matchIds: Array.from(HANFU_IDS),
+    defaultEquip: { outfit: 'outfit-midautumn-hanfu' },
+  },
+  {
+    id: 'summer',
+    name: 'Mùa Hè Biển Xanh',
+    hanzi: '夏日海滩',
+    src: '/shop/boy-3d-summer.jpg',
+    matchIds: Array.from(SUMMER_IDS),
+    defaultEquip: { outfit: 'outfit-summer-aloha' },
+  },
+  {
+    id: 'imperial',
+    name: 'Hoàng Tử Long Bào',
+    hanzi: '皇子龙袍',
+    src: '/shop/boy-3d-imperial.jpg',
+    matchIds: Array.from(IMPERIAL_IDS),
+    defaultEquip: { outfit: 'outfit-dragon-robe' },
+  },
+  {
+    id: 'astro',
+    name: 'Phi Hành Gia Nhí',
+    hanzi: '小小宇航员',
+    src: '/shop/boy-3d-astro.jpg',
+    matchIds: Array.from(ASTRO_IDS),
+    defaultEquip: { hat: 'hat-special-astro' },
+  },
+];
+
 /**
- * Selects the matching 3D Pixar / Pop Mart studio figurine portrait based on
- * the child's currently equipped festival costume pieces.
+ * Selects the matching FULL 3D Pixar / Pop Mart studio figurine portrait based on
+ * the child's currently equipped costume pieces — 100% head-to-toe real 3D render.
  */
 export function getCharacter3DPortrait(equipped: EquippedCostume): {
   src: string;
@@ -42,27 +113,37 @@ export function getCharacter3DPortrait(equipped: EquippedCostume): {
     Boolean
   ) as string[];
 
-  const imperialScore = values.filter((id) => IMPERIAL_IDS.has(id)).length;
-  const tetScore = values.filter((id) => TET_IDS.has(id)).length;
-  const hanfuScore = values.filter((id) => HANFU_IDS.has(id)).length;
-
-  if (imperialScore > 0 && imperialScore >= tetScore && imperialScore >= hanfuScore) {
-    return {
+  const scored: Array<{ src: string; label: string; score: number }> = [
+    {
       src: '/shop/boy-3d-imperial.jpg',
       label: 'Tạo hình 3D Hoàng Tử Long Bào — Vương Miện Long Ngọc & Sáo Ngọc Bích',
-    };
-  }
-  if (tetScore > 0 && tetScore >= hanfuScore) {
-    return {
+      score: values.filter((id) => IMPERIAL_IDS.has(id)).length,
+    },
+    {
       src: '/shop/boy-3d-tet.jpg',
       label: 'Tạo hình 3D Lễ Hội Tết — Mũ Đầu Lân & Đường Trang Đỏ',
-    };
-  }
-  if (hanfuScore > 0) {
-    return {
+      score: values.filter((id) => TET_IDS.has(id)).length,
+    },
+    {
       src: '/shop/boy-3d-hanfu.jpg',
       label: 'Tạo hình 3D Trung Thu — Mũ Công Tử, Hán Phục & Đèn Lồng',
-    };
+      score: values.filter((id) => HANFU_IDS.has(id)).length,
+    },
+    {
+      src: '/shop/boy-3d-summer.jpg',
+      label: 'Tạo hình 3D Mùa Hè Biển Xanh — Mũ Cói, Áo Hoa & Giày Trắng',
+      score: values.filter((id) => SUMMER_IDS.has(id)).length,
+    },
+    {
+      src: '/shop/boy-3d-astro.jpg',
+      label: 'Tạo hình 3D Phi Hành Gia Nhí — Giáp Trắng & Ủng Mặt Trăng',
+      score: values.filter((id) => ASTRO_IDS.has(id)).length,
+    },
+  ];
+
+  scored.sort((a, b) => b.score - a.score);
+  if (scored[0].score > 0) {
+    return { src: scored[0].src, label: scored[0].label };
   }
   return {
     src: '/shop/boy-3d-default.jpg',
@@ -74,10 +155,6 @@ export function getCharacter3DPortrait(equipped: EquippedCostume): {
  * Studio-rendered 3D Pixar / Pop Mart figurine component used across the header,
  * learning path, mock exam certificates, gift cards, and imperial wardrobe stage.
  */
-const FEET_OVERLAY_MAP: Record<string, string> = {
-  'bottom-winter-boots': '/shop/overlays/feet-bottom-winter-boots.webp',
-};
-
 export function CustomizableCharacter({
   equipped,
   size = 180,
@@ -85,29 +162,16 @@ export function CustomizableCharacter({
   fullBleed = false,
 }: CustomizableCharacterProps) {
   const portrait = getCharacter3DPortrait(equipped);
-  const feetOverlay = equipped.bottom ? FEET_OVERLAY_MAP[equipped.bottom] : undefined;
   const isAvatar = !fullBleed && size <= 72;
 
   if (fullBleed) {
     return (
-      <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
-        <img
-          src={portrait.src}
-          alt={portrait.label}
-          className={`chao-3d-fullbleed ${className}`.trim()}
-          referrerPolicy="no-referrer"
-        />
-        {feetOverlay && (
-          <img
-            src={feetOverlay}
-            alt=""
-            aria-hidden="true"
-            className="chao-3d-fullbleed chao-3d-overlay"
-            style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
-            referrerPolicy="no-referrer"
-          />
-        )}
-      </span>
+      <img
+        src={portrait.src}
+        alt={portrait.label}
+        className={`chao-3d-fullbleed ${className}`.trim()}
+        referrerPolicy="no-referrer"
+      />
     );
   }
 
@@ -132,22 +196,6 @@ export function CustomizableCharacter({
         }}
         referrerPolicy="no-referrer"
       />
-      {!isAvatar && feetOverlay && (
-        <img
-          src={feetOverlay}
-          alt=""
-          aria-hidden="true"
-          className="chao-3d-img"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            objectPosition: '50% 42%',
-            pointerEvents: 'none',
-            zIndex: 2,
-          }}
-          referrerPolicy="no-referrer"
-        />
-      )}
     </span>
   );
 }

@@ -56,7 +56,12 @@ import type {
 } from '../utils/rewardSystem';
 import { getTodayKey } from '../utils/storage';
 import { CardAlbum } from './CardAlbum';
-import { CustomizableCharacter, WearablePreviewIcon } from './CustomizableCharacter';
+import {
+  CustomizableCharacter,
+  FULL_3D_OUTFIT_SETS,
+  getCharacter3DPortrait,
+  WearablePreviewIcon,
+} from './CustomizableCharacter';
 import { GiftRecycleHistory } from './GiftRecycleHistory';
 import { LuckyWheelPanel } from './LuckyWheelPanel';
 import { ToneText } from './ToneText';
@@ -762,6 +767,55 @@ export function SeasonalRewardsHub({
 
             {/* Right Lacquered Wardrobe Gallery */}
             <section className="wardrobe-picker-card" aria-label="Kho trang phục theo mùa">
+              {/* FULL 3D PIXAR OUTFIT SETS — 100% Head-to-Toe Real 3D Change */}
+              <div className="wardrobe-sets-section">
+                <div className="wardrobe-sets-head">
+                  <strong>✨ Bộ Trang Phục 3D Hoàn Chỉnh ({FULL_3D_OUTFIT_SETS.length} bộ)</strong>
+                  <span>Đổi thật từ mũ đến giày chuẩn 3D Pixar</span>
+                </div>
+                <div className="wardrobe-sets-grid">
+                  {FULL_3D_OUTFIT_SETS.map((set) => {
+                    const activePortrait = getCharacter3DPortrait(progress.equippedCostume);
+                    const isActive = activePortrait.src === set.src;
+                    const ownedItemId = set.matchIds.find((id) =>
+                      progress.ownedWearableIds.includes(id)
+                    );
+                    const unlocked = set.id === 'default' || Boolean(ownedItemId);
+                    return (
+                      <button
+                        key={set.id}
+                        type="button"
+                        disabled={!unlocked}
+                        className={`wardrobe-set-card ${isActive ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}`}
+                        onClick={() => {
+                          if (set.id === 'default') {
+                            onUnequipAll();
+                          } else if (ownedItemId) {
+                            const meta = WEARABLE_MAP[ownedItemId];
+                            if (meta && progress.equippedCostume[meta.slot] !== ownedItemId) {
+                              onToggleEquip(meta.slot, ownedItemId);
+                            }
+                          }
+                        }}
+                      >
+                        <img src={set.src} alt={set.name} />
+                        <div className="wardrobe-set-meta">
+                          <strong>{set.name}</strong>
+                          <small className="hanzi">{set.hanzi}</small>
+                          <span className="wardrobe-set-status">
+                            {isActive
+                              ? '✓ Đang mặc'
+                              : unlocked
+                                ? 'Mặc bộ này'
+                                : 'Mở 1 món để dùng'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="wardrobe-slot-tabs" role="tablist" aria-label="Lọc loại trang phục">
                 <button
                   type="button"
