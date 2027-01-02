@@ -368,65 +368,56 @@ export function MonsterBattle3DCanvas({
         heroRig.standeeGroup.rotation.z *= 0.88;
       }
 
-      // Monster articulated alive 3D motion
+      // Keep hero & monster cutouts gently billboarding toward camera so they ALWAYS look crisp as you orbit!
+      const faceYaw = -arenaGroup.rotation.y;
+      heroRig.standeeGroup.rotation.y = faceYaw + 0.08;
+      monsterRig.bodyGroup.rotation.y = faceYaw - 0.08;
+
+      // Monster alive breathing / levitation squash-and-stretch
       monsterRig.iceCage.visible = s.monsterFrozen;
       const slow = s.monsterFrozen ? 0.35 : 1;
-      if (monsterRig.wings) {
-        const flap = Math.sin(t * 4.4 * slow) * 0.42;
-        monsterRig.wings.left.rotation.z = -flap;
-        monsterRig.wings.right.rotation.z = flap;
-      }
-      if (monsterRig.tails) {
-        monsterRig.tails.forEach((tail, idx) => {
-          tail.rotation.x = Math.sin(t * 3.1 * slow + idx * 0.65) * 0.18;
-        });
-      }
-      if (monsterRig.segments) {
-        monsterRig.segments.forEach((seg, idx) => {
-          seg.position.x += Math.sin(t * 2.6 * slow + idx * 0.8) * 0.0025;
-        });
-      }
-      if (monsterRig.head) {
-        monsterRig.head.rotation.x = Math.sin(t * 1.9 * slow) * 0.09;
-      }
-      if (monsterRig.orb) {
-        monsterRig.orb.position.y += Math.sin(t * 3.4 * slow) * 0.003;
-        monsterRig.orb.rotation.y = t * 1.6;
-      }
+      const mBreath = 1 + Math.sin(t * 2.5 * slow) * 0.028;
+      monsterRig.spriteMesh.scale.y = mBreath;
+      monsterRig.spriteMesh.scale.x = 1 / Math.sqrt(mBreath);
       if (monsterRig.halo) {
-        if (stageId === 'shadow-dragon') {
-          monsterRig.halo.rotation.y = t * 0.85 * slow;
-        } else {
-          monsterRig.halo.rotation.z = t * 0.8 * slow;
-        }
+        monsterRig.halo.rotation.y = t * 0.75 * slow;
       }
 
       if (s.monsterAnim === 'attack') {
         const lunge = Math.sin(Math.min(1, s.fxAge * 1.8) * Math.PI);
-        monsterRig.root.position.x = 2.45 - lunge * 2.55;
-        monsterRig.bodyGroup.position.y = 0.24 + lunge * 0.45;
+        monsterRig.root.position.x = 2.45 - lunge * 2.75;
+        monsterRig.bodyGroup.position.y = monsterRig.baseY + lunge * 0.42;
+        monsterRig.bodyGroup.rotation.z = lunge * 0.14;
       } else if (s.monsterAnim === 'hit') {
-        monsterRig.root.position.x = 2.45 + Math.abs(Math.sin(t * 30)) * 0.32;
-        monsterRig.bodyGroup.rotation.z = -0.14;
+        monsterRig.root.position.x = 2.45 + Math.abs(Math.sin(t * 32)) * 0.34;
+        monsterRig.bodyGroup.rotation.z = -0.16;
       } else if (s.monsterAnim === 'defeat') {
-        monsterRig.root.rotation.y += dt * 7;
-        monsterRig.root.scale.multiplyScalar(Math.max(0.01, 1 - dt * 1.4));
-        monsterRig.bodyGroup.position.y = Math.max(-0.5, monsterRig.bodyGroup.position.y - dt * 0.6);
+        monsterRig.root.rotation.y += dt * 6;
+        monsterRig.root.scale.multiplyScalar(Math.max(0.01, 1 - dt * 1.5));
+        monsterRig.bodyGroup.position.y = Math.max(-0.5, monsterRig.bodyGroup.position.y - dt * 0.65);
       } else {
         monsterRig.root.position.x += (2.45 - monsterRig.root.position.x) * Math.min(1, dt * 8);
-        monsterRig.bodyGroup.position.y = Math.sin(t * 2.2 * slow) * 0.14 + (isBoss ? 0.24 : 0.06);
+        monsterRig.bodyGroup.position.y = monsterRig.baseY + Math.sin(t * 2.2 * slow) * 0.09;
         monsterRig.bodyGroup.rotation.z *= 0.88;
       }
 
-      // Flash hit meshes bright white on impact
-      const flash = s.monsterAnim === 'hit';
-      for (const m of monsterRig.hitMeshes) {
-        const mat = m.material as THREE.MeshPhysicalMaterial;
-        if (flash) {
-          mat.emissiveIntensity = 1.6;
-        } else if (mat.emissiveIntensity > 0.6 && s.monsterAnim !== 'defeat') {
-          mat.emissiveIntensity = Math.max(0.25, mat.emissiveIntensity - dt * 4);
-        }
+      // Hero breathing squash-and-stretch
+      const hBreath = 1 + Math.sin(t * 2.6 + 1.2) * 0.024;
+      heroRig.spriteMesh.scale.y = hBreath;
+      heroRig.spriteMesh.scale.x = 1 / Math.sqrt(hBreath);
+
+      // Flash monster bright white/crimson on hit, ice cyan when frozen
+      if (s.monsterAnim === 'hit') {
+        monsterRig.spriteMat.color.setHex(0xffd6d6);
+      } else if (s.monsterFrozen) {
+        monsterRig.spriteMat.color.setHex(0x9beeff);
+      } else {
+        monsterRig.spriteMat.color.setHex(0xffffff);
+      }
+      if (s.heroAnim === 'hit') {
+        heroRig.spriteMat.color.setHex(0xffb4b4);
+      } else {
+        heroRig.spriteMat.color.setHex(0xffffff);
       }
 
       // Spell VFX progression
