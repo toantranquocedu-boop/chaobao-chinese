@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BookmarkPlus,
   Flame,
   Heart,
@@ -17,6 +18,7 @@ import {
 import type { EquippedCostume, VocabItem } from '../types/learning';
 import { getCharacter3DPortrait } from './CustomizableCharacter';
 import { MonsterBattle3DCanvas } from './MonsterBattle3DCanvas';
+import { getHeroCutoutUrl } from '../utils/battle3dModels';
 import { speakChinese, stopSpeaking } from '../utils/audio';
 import { playBattleSfx } from '../utils/monsterBattleSfx';
 import {
@@ -29,6 +31,7 @@ import {
   calculateSkillDamage,
   computeBattleRewards,
   generateBattleQuestion,
+  getBattleVocabPool,
   type BattleHskFilter,
   type BattleQuestion,
   type BattleSkill,
@@ -47,7 +50,7 @@ export interface MonsterBattleModalProps {
   onSaveWordToReview?: (item: VocabItem) => void;
 }
 
-type BattlePhase = 'question' | 'skill' | 'animating' | 'wrong' | 'victory' | 'defeat';
+type BattlePhase = 'lobby' | 'question' | 'skill' | 'animating' | 'wrong' | 'victory' | 'defeat';
 
 interface FloatingText {
   id: number;
@@ -56,12 +59,46 @@ interface FloatingText {
   tone: 'damage' | 'crit' | 'heal' | 'shield' | 'miss';
 }
 
-const HSK_FILTERS: Array<{ value: BattleHskFilter; label: string }> = [
-  { value: 'all', label: 'Tổng hợp' },
-  { value: 2, label: 'HSK 2' },
-  { value: 3, label: 'HSK 3' },
-  { value: 4, label: 'HSK 4' },
-  { value: 5, label: 'HSK 5' },
+const HSK_LOBBY_CARDS: Array<{
+  level: 2 | 3 | 4 | 5;
+  title: string;
+  tag: string;
+  desc: string;
+  color: string;
+  accentBg: string;
+}> = [
+  {
+    level: 2,
+    title: 'HSK 2 · Cơ bản',
+    tag: 'Khởi động',
+    desc: 'Từ vựng gần gũi, 7 dạng câu hỏi có gợi ý nghĩa & Pinyin.',
+    color: '#059669',
+    accentBg: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
+  },
+  {
+    level: 3,
+    title: 'HSK 3 · Trung cấp',
+    tag: 'Tăng tốc',
+    desc: 'Điền câu thực tế, luyện thanh điệu Pinyin & nghe chọn chữ.',
+    color: '#d97706',
+    accentBg: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+  },
+  {
+    level: 4,
+    title: 'HSK 4 · Nâng cao',
+    tag: 'Thử thách',
+    desc: 'Ẩn gợi ý tiếng Việt ở câu điền từ, rèn phản xạ đọc nhanh.',
+    color: '#0284c7',
+    accentBg: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+  },
+  {
+    level: 5,
+    title: 'HSK 5 · Tinh thông',
+    tag: 'Cao thủ',
+    desc: 'Ngữ cảnh thi thật, ẩn Pinyin ở câu chọn chữ & câu điền từ khó.',
+    color: '#dc2626',
+    accentBg: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
+  },
 ];
 
 export function MonsterBattleModal({
@@ -76,10 +113,24 @@ export function MonsterBattleModal({
   onSaveWordToReview,
 }: MonsterBattleModalProps) {
   const heroPortrait = useMemo(() => getCharacter3DPortrait(equippedCostume), [equippedCostume]);
+  const heroCutoutUrl = useMemo(() => getHeroCutoutUrl(heroPortrait.src), [heroPortrait.src]);
 
-  const [hskFilter, setHskFilter] = useState<BattleHskFilter>(MONSTER_STAGES[0].defaultHsk);
+  const [hskFilter, setHskFilter] = useState<BattleHskFilter>(2);
   const [stageIndex, setStageIndex] = useState(0);
-  const [defeatedIds, setDefeatedIds] = useState<string[]>([]);
+  const [defeatedByHsk, setDefeatedByHsk] = useState<Record<string, string[]>>({});
+  const defeatedIds = defeatedByHsk[String(hskFilter)] ?? [];
+
+  const hskPoolStats = useMemo(
+    () =>
+      Object.fromEntries(
+        ([2, 3, 4, 5, 'all'] as BattleHskFilter[]).map((lvl) => {
+          const pool = getBattleVocabPool(lvl);
+          const cloze = pool.filter((v) => v.exampleHanzi && v.exampleHanzi.includes(v.hanzi)).length;
+          return [String(lvl), { total: pool.length, cloze }];
+        })
+      ),
+    []
+  );
 
   const stage = MONSTER_STAGES[stageIndex];
 
@@ -94,7 +145,7 @@ export function MonsterBattleModal({
   const [turn, setTurn] = useState(0);
   const [turnResults, setTurnResults] = useState<Array<'ok' | 'bad'>>([]);
 
-  const [phase, setPhase] = useState<BattlePhase>('question');
+  const [phase, setPhase] = useState<BattlePhase>('lobby');
   const [pickedOptId, setPickedOptId] = useState<string | null>(null);
   const [savedWordIds, setSavedWordIds] = useState<Set<string>>(() => new Set());
   const [bannerText, setBannerText] = useState<string>(stage.taunt);
@@ -224,7 +275,12 @@ export function MonsterBattleModal({
       const reward = computeBattleRewards(stage, won, finalCorrect, finalMaxCombo);
       setLastReward(reward);
       if (won) {
-        setDefeatedIds((prev) => (prev.includes(stage.id) ? prev : [...prev, stage.id]));
+        const key = String(hskFilter);
+        setDefeatedByHsk((prev) => {
+          const cur = prev[key] ?? [];
+          if (cur.includes(stage.id)) return prev;
+          return { ...prev, [key]: [...cur, stage.id] };
+        });
         setMonsterAnim('defeat');
         setHeroAnim('victory');
         setBannerText(stage.defeatLine);
@@ -238,7 +294,7 @@ export function MonsterBattleModal({
       }
       onBattleComplete(reward.xp, reward.coins, stage.name, won);
     },
-    [stage, soundFx, childName, onBattleComplete]
+    [stage, soundFx, childName, onBattleComplete, hskFilter]
   );
 
   const handleAnswer = (optId: string) => {
@@ -431,8 +487,78 @@ export function MonsterBattleModal({
           </button>
         </div>
 
-        {/* Stage & HSK Selector */}
+        {phase === 'lobby' ? (
+          <div className="mb-lobby">
+            <div className="mb-lobby-hero">
+              <img src={heroCutoutUrl} alt={heroPortrait.label} className="mb-lobby-avatar" />
+              <div className="mb-lobby-copy">
+                <span className="mb-lobby-kicker">⚔️ Bước 1 · Chọn trình độ HSK</span>
+                <h3>Chào {childName}! Bé muốn đánh quái cấp độ nào?</h3>
+                <p>
+                  Mỗi cấp HSK có <strong>bộ câu hỏi riêng biệt</strong> (điền câu, thanh điệu, nghe hiểu, chọn chữ) và bảng thành tích hạ gục 4 quái riêng.
+                </p>
+              </div>
+            </div>
+
+            <div className="mb-lobby-grid">
+              {HSK_LOBBY_CARDS.map((card) => {
+                const stats = hskPoolStats[String(card.level)] ?? { total: 0, cloze: 0 };
+                const clearedCount = (defeatedByHsk[String(card.level)] ?? []).length;
+                return (
+                  <button
+                    key={card.level}
+                    type="button"
+                    className="mb-lobby-card"
+                    style={
+                      {
+                        '--mb-card-color': card.color,
+                        background: card.accentBg,
+                      } as React.CSSProperties
+                    }
+                    onClick={() => startStage(0, card.level)}
+                  >
+                    <div className="mb-lobby-card-top">
+                      <span className="mb-lobby-tag">{card.tag}</span>
+                      <span className="mb-lobby-progress">{clearedCount}/4 quái</span>
+                    </div>
+                    <h4>{card.title}</h4>
+                    <p>{card.desc}</p>
+                    <div className="mb-lobby-card-foot">
+                      <span>{stats.total} từ · {stats.cloze} câu điền</span>
+                      <strong>Vào đấu →</strong>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mb-lobby-footer">
+              <button
+                type="button"
+                className="mb-lobby-mix-btn"
+                onClick={() => startStage(0, 'all')}
+              >
+                <Sparkles size={16} />
+                Chế độ Tổng hợp (HSK 2–5 · {hskPoolStats['all']?.total ?? 838} từ) — Vào đấu →
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
+        {/* Locked HSK Badge & 4 Monster Stage Selector */}
         <div className="mb-selectors">
+          <button
+            type="button"
+            className="mb-back-hsk-btn"
+            onClick={() => {
+              clearTimers();
+              stopSpeaking();
+              setPhase('lobby');
+            }}
+          >
+            <ArrowLeft size={14} />
+            <span>{hskFilter === 'all' ? 'Tổng hợp' : `HSK ${hskFilter}`}</span>
+          </button>
           <div className="mb-stage-strip" role="tablist" aria-label="Chọn quái vật">
             {MONSTER_STAGES.map((st, idx) => {
               const cleared = defeatedIds.includes(st.id);
@@ -444,26 +570,13 @@ export function MonsterBattleModal({
                   role="tab"
                   aria-selected={active}
                   className={`mb-stage-pill ${active ? 'is-active' : ''} ${st.isBoss ? 'is-boss' : ''}`}
-                  onClick={() => startStage(idx, st.defaultHsk)}
+                  onClick={() => startStage(idx, hskFilter)}
                 >
-                  <span>{st.isBoss ? '👑 ' : ''}{st.name} · HSK {st.defaultHsk}</span>
+                  <span>{st.isBoss ? '👑 ' : ''}{st.name}</span>
                   {cleared && <strong className="mb-cleared-dot" aria-label="Đã thắng">✓</strong>}
                 </button>
               );
             })}
-          </div>
-          <div className="mb-hsk-strip" aria-label="Chọn cấp độ câu hỏi">
-            {HSK_FILTERS.map((f) => (
-              <button
-                key={String(f.value)}
-                type="button"
-                aria-pressed={hskFilter === f.value}
-                className={`mb-hsk-pill ${hskFilter === f.value ? 'is-active' : ''}`}
-                onClick={() => startStage(stageIndex, f.value)}
-              >
-                {f.label}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -496,7 +609,9 @@ export function MonsterBattleModal({
               <div className="mb-boss-id">
                 <img src={stage.imagePath} alt="" className="mb-boss-avatar" />
                 <strong>{stage.name}</strong>
-                <span className="mb-monster-tag">{stage.hanziName} · HSK {stage.defaultHsk}</span>
+                <span className="mb-monster-tag">
+                  {stage.hanziName} · {hskFilter === 'all' ? 'HSK 2–5' : `HSK ${hskFilter}`}
+                </span>
                 {monsterFrozen && <span className="mb-frozen-chip">❄ Băng</span>}
               </div>
               <span className="mb-boss-hp-text">
@@ -783,20 +898,24 @@ export function MonsterBattleModal({
                   <button
                     type="button"
                     className="mb-next-btn"
-                    onClick={() =>
-                      startStage(stageIndex + 1, MONSTER_STAGES[stageIndex + 1].defaultHsk)
-                    }
+                    onClick={() => startStage(stageIndex + 1, hskFilter)}
                   >
-                    Quái tiếp theo (HSK {MONSTER_STAGES[stageIndex + 1].defaultHsk}) →
+                    Quái tiếp theo ({hskFilter === 'all' ? 'HSK 2–5' : `HSK ${hskFilter}`}) →
                   </button>
                 )}
-                <button type="button" className="mb-close-secondary" onClick={onClose}>
-                  Đóng
+                <button
+                  type="button"
+                  className="mb-close-secondary"
+                  onClick={() => setPhase('lobby')}
+                >
+                  Đổi HSK
                 </button>
               </div>
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );
