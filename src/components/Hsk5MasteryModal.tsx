@@ -6,6 +6,8 @@ import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  Clock,
+  ExternalLink,
   Flame,
   Headphones,
   Layers,
@@ -17,12 +19,17 @@ import {
   X,
 } from 'lucide-react';
 import {
-  HSK5_MOCK_EXAMS,
   HSK5_SYNONYM_PAIRS,
   HSK5_TOPIC_PACKS,
   type Hsk5MockExam,
   type Hsk5MockQuestion,
 } from '../data/hsk5MasteryData';
+import {
+  ALL_HSK5_MOCK_EXAMS,
+  HSK5_OFFICIAL_SOURCES,
+  HSK5_REAL_MOCK_EXAMS,
+  computeHsk5OfficialScore,
+} from '../data/hsk5RealExams';
 import { VOCAB_LIST } from '../data/vocab';
 import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
@@ -101,11 +108,13 @@ export function Hsk5MasteryModal({
   const [topicFilter, setTopicFilter] = useState<'all' | 'expansion' | 'collocation'>('all');
 
   // Exam runner state
+  const [examFilter, setExamFilter] = useState<'all' | 'real' | 'textbook'>('all');
   const [activeExam, setActiveExam] = useState<Hsk5MockExam | null>(null);
   const [qIdx, setQIdx] = useState(0);
   const [examMcqAnswers, setExamMcqAnswers] = useState<Record<string, number>>({});
   const [examOrderAnswers, setExamOrderAnswers] = useState<Record<string, number[]>>({});
   const [examSubmitted, setExamSubmitted] = useState(false);
+  const [examSecondsLeft, setExamSecondsLeft] = useState(0);
 
   useEffect(() => {
     setTab(initialTab);
@@ -159,7 +168,14 @@ export function Hsk5MasteryModal({
     setExamMcqAnswers({});
     setExamOrderAnswers({});
     setExamSubmitted(false);
+    setExamSecondsLeft(exam.durationMin * 60);
   };
+
+  const filteredExams = useMemo(() => {
+    if (examFilter === 'real') return HSK5_REAL_MOCK_EXAMS;
+    if (examFilter === 'textbook') return ALL_HSK5_MOCK_EXAMS.filter((e) => !e.id.startsWith('h5-real-'));
+    return ALL_HSK5_MOCK_EXAMS;
+  }, [examFilter]);
 
   const isQuestionCorrect = useCallback(
     (q: Hsk5MockQuestion): boolean => {
@@ -182,7 +198,12 @@ export function Hsk5MasteryModal({
     return { correct, total, pct: Math.round((correct / total) * 100) };
   }, [activeExam, isQuestionCorrect]);
 
-  const handleSubmitExam = () => {
+  const examOfficialScore = useMemo(() => {
+    if (!activeExam) return null;
+    return computeHsk5OfficialScore(activeExam, isQuestionCorrect);
+  }, [activeExam, isQuestionCorrect]);
+
+  const handleSubmitExam = useCallback(() => {
     if (!activeExam || examSubmitted) return;
     setExamSubmitted(true);
     if (soundFx) playChime('complete');
@@ -217,6 +238,26 @@ export function Hsk5MasteryModal({
     const earnedXp = Math.max(40, Math.round(activeExam.xpReward * ratio));
     const earnedCoins = ratio >= 0.8 ? 45 : ratio >= 0.6 ? 25 : 15;
     onCompleteExam(earnedXp, earnedCoins, activeExam.title);
+  }, [activeExam, examSubmitted, soundFx, onRecordMistake, isQuestionCorrect, examOrderAnswers, examMcqAnswers, examScore, onCompleteExam]);
+
+  // Countdown exam timer
+  useEffect(() => {
+    if (!open || !activeExam || examSubmitted || examSecondsLeft <= 0) return;
+    const t = window.setTimeout(() => {
+      if (examSecondsLeft <= 1) {
+        setExamSecondsLeft(0);
+        handleSubmitExam();
+      } else {
+        setExamSecondsLeft((s) => s - 1);
+      }
+    }, 1000);
+    return () => window.clearTimeout(t);
+  }, [open, activeExam, examSubmitted, examSecondsLeft, handleSubmitExam]);
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
   const currentQuestion = activeExam?.questions[qIdx] ?? null;
@@ -321,7 +362,7 @@ export function Hsk5MasteryModal({
             }}
           >
             <Trophy size={15} />
-            <span>Thi thử ({HSK5_MOCK_EXAMS.length})</span>
+            <span>Thi thử ({ALL_HSK5_MOCK_EXAMS.length})</span>
           </button>
           <button
             type="button"
@@ -587,43 +628,116 @@ export function Hsk5MasteryModal({
           {tab === 'exams' && (
             <div className="hsk5-exams-pane">
               {!activeExam ? (
-                <div className="hsk5-exam-grid">
-                  {HSK5_MOCK_EXAMS.map((exam) => (
-                    <article key={exam.id} className="hsk5-exam-card">
-                      <div className="hsk5-exam-meta">
-                        <span className="hsk5-lesson-tag">HSK 5 CHUẨN · 12 CÂU</span>
-                        <span className="hsk5-exam-xp">+{exam.xpReward} XP</span>
-                      </div>
-                      <h3 className="hsk5-exam-title">{exam.title}</h3>
-                      <p className="hsk5-exam-sub">{exam.subtitle}</p>
-                      <div className="hsk5-exam-breakdown">
-                        <span>Nghe hiểu: 4 câu</span>
-                        <span>Đọc hiểu &amp; Phân biệt từ: 4 câu</span>
-                        <span>Sắp xếp câu viết: 4 câu</span>
-                      </div>
+                <>
+                  <div className="hsk5-topic-filter" style={{ marginBottom: 14 }}>
+                    {(
+                      [
+                        ['all', `Tất cả (${ALL_HSK5_MOCK_EXAMS.length} đề)`],
+                        ['real', `Thực chiến H51001–H51006 (${HSK5_REAL_MOCK_EXAMS.length})`],
+                        ['textbook', 'Giáo trình 5上 & 5下 (6)'],
+                      ] as const
+                    ).map(([val, label]) => (
                       <button
+                        key={val}
                         type="button"
-                        className="hsk5-primary-btn"
-                        onClick={() => startExam(exam)}
+                        className={`hsk5-filter-btn ${examFilter === val ? 'is-active' : ''}`}
+                        onClick={() => setExamFilter(val)}
                       >
-                        <Trophy size={16} /> Bắt đầu làm đề ({exam.durationMin} phút)
+                        {label}
                       </button>
-                    </article>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+
+                  <div className="hsk5-exam-grid">
+                    {filteredExams.map((exam) => {
+                      const lCnt = exam.questions.filter((q) => q.section === 'listening').length;
+                      const rCnt = exam.questions.filter((q) => q.section === 'reading').length;
+                      const wCnt = exam.questions.filter((q) => q.section === 'writing').length;
+                      const isReal = exam.id.startsWith('h5-real-');
+                      return (
+                        <article key={exam.id} className="hsk5-exam-card">
+                          <div className="hsk5-exam-meta">
+                            <span className="hsk5-lesson-tag">
+                              {isReal ? 'CHUẨN THI THẬT' : 'GIÁO TRÌNH'} · {exam.questions.length} CÂU
+                            </span>
+                            <span className="hsk5-exam-xp">+{exam.xpReward} XP</span>
+                          </div>
+                          <h3 className="hsk5-exam-title">{exam.title}</h3>
+                          <p className="hsk5-exam-sub">{exam.subtitle}</p>
+                          <div className="hsk5-exam-breakdown">
+                            <span>Nghe: {lCnt} câu</span>
+                            <span>Đọc: {rCnt} câu</span>
+                            <span>Viết: {wCnt} câu</span>
+                            <span>Thang 300đ</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="hsk5-primary-btn"
+                            onClick={() => startExam(exam)}
+                          >
+                            <Trophy size={16} /> Bắt đầu làm đề ({exam.durationMin} phút)
+                          </button>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <aside className="hsk5-sources-box" aria-label="Nguồn đề thi HSK 5 chính thức">
+                    <strong>Nguồn đề thi HSK 5 chính thức &amp; miễn phí để tải thêm PDF/MP3:</strong>
+                    <div className="hsk5-sources-grid">
+                      {HSK5_OFFICIAL_SOURCES.map((src) => (
+                        <a
+                          key={src.url}
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hsk5-source-link"
+                        >
+                          <span>
+                            <b>{src.name}</b> <ExternalLink size={12} />
+                          </span>
+                          <small>{src.descVi}</small>
+                        </a>
+                      ))}
+                    </div>
+                  </aside>
+                </>
               ) : examSubmitted ? (
                 <div className="hsk5-result-panel">
                   <div className="hsk5-result-hero">
                     <Award size={44} color="#E8C468" />
                     <h3>
-                      {examScore.pct >= 80
-                        ? 'Xuất sắc! Chuẩn năng lực HSK 5'
-                        : examScore.pct >= 60
-                          ? 'Khá vững! Ôn thêm vài câu nữa'
-                          : 'Khởi động tốt! Xem lại giải thích nhé'}
+                      {examOfficialScore?.passed
+                        ? `${examOfficialScore.rankVi}!`
+                        : 'Chưa đạt ngưỡng 180/300 · Xem lại giải thích nhé'}
                     </h3>
+                    {examOfficialScore && (
+                      <>
+                        <div className={`hsk5-score-300 ${examOfficialScore.passed ? 'is-pass' : 'is-fail'}`}>
+                          <strong>{examOfficialScore.totalPts}</strong>
+                          <span>/ 300 điểm · {examOfficialScore.passed ? 'ĐẠT HSK 5' : 'CHƯA ĐẠT'}</span>
+                        </div>
+                        <div className="hsk5-scaled-grid">
+                          <div className="hsk5-scaled-cell">
+                            <span>Nghe (听力)</span>
+                            <strong>{examOfficialScore.listeningPts}/100</strong>
+                            <small>{examOfficialScore.listeningRaw}/{examOfficialScore.listeningTotal} câu</small>
+                          </div>
+                          <div className="hsk5-scaled-cell">
+                            <span>Đọc (阅读)</span>
+                            <strong>{examOfficialScore.readingPts}/100</strong>
+                            <small>{examOfficialScore.readingRaw}/{examOfficialScore.readingTotal} câu</small>
+                          </div>
+                          <div className="hsk5-scaled-cell">
+                            <span>Viết (书写)</span>
+                            <strong>{examOfficialScore.writingPts}/100</strong>
+                            <small>{examOfficialScore.writingRaw}/{examOfficialScore.writingTotal} câu</small>
+                          </div>
+                        </div>
+                      </>
+                    )}
                     <div className="hsk5-result-score">
-                      <strong>{examScore.correct}</strong> / {examScore.total} câu đúng ({examScore.pct}%)
+                      Tổng đúng: <strong>{examScore.correct}</strong> / {examScore.total} câu ({examScore.pct}%)
                     </div>
                     <div className="hsk5-result-actions">
                       <button type="button" className="hsk5-secondary-btn" onClick={() => startExam(activeExam)}>
@@ -676,6 +790,31 @@ export function Hsk5MasteryModal({
                       Câu <strong>{qIdx + 1}</strong> / {activeExam.questions.length} ·{' '}
                       <span>{currentQuestion.sourceRef}</span>
                     </div>
+                    <div className={`hsk5-exam-timer ${examSecondsLeft <= 120 ? 'is-urgent' : ''}`}>
+                      <Clock size={14} /> {formatTimer(examSecondsLeft)}
+                    </div>
+                  </div>
+
+                  <div className="hsk5-jump-bar" aria-label="Chọn nhanh câu hỏi">
+                    {activeExam.questions.map((q, i) => {
+                      const answered =
+                        q.section === 'writing'
+                          ? (examOrderAnswers[q.id]?.length ?? 0) > 0
+                          : examMcqAnswers[q.id] !== undefined;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          className={`hsk5-jump-pill ${i === qIdx ? 'is-cur' : ''} ${answered ? 'is-done' : ''}`}
+                          onClick={() => {
+                            stopSpeaking();
+                            setQIdx(i);
+                          }}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="hsk5-q-card">

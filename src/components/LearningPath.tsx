@@ -409,7 +409,7 @@ export function LearningPath({
                 className="hsk5-secondary-btn"
                 onClick={() => onOpenHsk5Mastery('exams')}
               >
-                <Trophy size={15} /> 6 Đề thi thử
+                <Trophy size={15} /> 12 Đề thi thử (300đ)
               </button>
               <button
                 type="button"
