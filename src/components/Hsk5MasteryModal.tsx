@@ -304,7 +304,7 @@ export function Hsk5MasteryModal({
         <header
           className="hsk5-head hsk5-head--illustrated"
           style={{
-            backgroundImage: `linear-gradient(96deg, rgba(10, 25, 38, 0.92) 0%, rgba(10, 25, 38, 0.78) 54%, rgba(10, 25, 38, 0.42) 100%), url(${HSK5_HERO_BANNER})`,
+            ['--hsk5-head-img' as string]: `url(${HSK5_HERO_BANNER})`,
           }}
         >
           <div>

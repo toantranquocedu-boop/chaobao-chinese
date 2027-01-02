@@ -22378,19 +22378,31 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
 }
 
 /* ==================== HSK 5 Illustrated Lesson Art ==================== */
-.hsk5-head--illustrated {
-  background-size: cover;
-  background-position: center right;
+html[data-theme='light'] .hsk5-head.hsk5-head--illustrated,
+.hsk5-head.hsk5-head--illustrated {
+  background-image: linear-gradient(96deg, rgba(10, 25, 38, 0.90) 0%, rgba(10, 25, 38, 0.74) 55%, rgba(10, 25, 38, 0.34) 100%), var(--hsk5-head-img) !important;
+  background-size: cover !important;
+  background-position: center right !important;
+  background-repeat: no-repeat !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
   min-height: 98px;
 }
 
-.hsk5-head--illustrated .hsk5-kicker {
+html[data-theme='light'] .hsk5-head.hsk5-head--illustrated .hsk5-kicker,
+.hsk5-head.hsk5-head--illustrated .hsk5-kicker {
   color: #bae6fd !important;
 }
 
-.hsk5-head--illustrated .hsk5-title {
+html[data-theme='light'] .hsk5-head.hsk5-head--illustrated .hsk5-title,
+.hsk5-head.hsk5-head--illustrated .hsk5-title {
   color: #ffffff !important;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+}
+
+html[data-theme='light'] .hsk5-head.hsk5-head--illustrated .hsk5-close-btn {
+  background: rgba(15, 23, 42, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
 }
 
 .hsk5-reading-card--art {
@@ -22464,26 +22476,32 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
   gap: 6px;
 }
 
-.hsk5-reading-header--art {
-  background-size: cover;
-  background-position: center;
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art,
+.hsk5-reading-header.hsk5-reading-header--art {
+  background-size: cover !important;
+  background-position: center !important;
   border-radius: 16px;
   padding: 18px 20px !important;
   color: #ffffff !important;
 }
 
-.hsk5-reading-header--art .hsk5-kicker {
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-kicker,
+.hsk5-reading-header.hsk5-reading-header--art .hsk5-kicker {
   color: #bae6fd !important;
 }
 
-.hsk5-reading-header--art .hsk5-reading-detail-zh,
-.hsk5-reading-header--art .hsk5-reading-detail-vi {
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-reading-detail-zh,
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-reading-detail-vi,
+.hsk5-reading-header.hsk5-reading-header--art .hsk5-reading-detail-zh,
+.hsk5-reading-header.hsk5-reading-header--art .hsk5-reading-detail-vi {
   color: #ffffff !important;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42);
 }
 
-.hsk5-reading-header--art .hsk5-pinyin-sm,
-.hsk5-reading-header--art .hsk5-pinyin-sm span {
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pinyin-sm,
+html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pinyin-sm span,
+.hsk5-reading-header.hsk5-reading-header--art .hsk5-pinyin-sm,
+.hsk5-reading-header.hsk5-reading-header--art .hsk5-pinyin-sm span {
   color: #e0f2fe !important;
 }
 
