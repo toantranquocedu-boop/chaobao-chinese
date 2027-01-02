@@ -21,21 +21,37 @@ export interface DuHoaKyBadge {
 export function computeDuHoaKyBadges(progress: UserProgress): DuHoaKyBadge[] {
   const stamps = progress.duHoaKyStamps ?? {};
   const highScores = progress.duHoaKyHighScores ?? {};
+  const stampedEntries = Object.entries(stamps).filter(([, v]) => (v?.bestPct ?? 0) >= 60);
 
-  const mainStamped = DUHOAKY_STATIONS.filter((s) => (stamps[s.id]?.bestPct ?? 0) >= 60).length;
-  const totalStamped = ALL_DUHOAKY_STATIONS.filter((s) => (stamps[s.id]?.bestPct ?? 0) >= 60).length;
-  const secretStamped = ALL_DUHOAKY_STATIONS.filter(
-    (s) => s.isSecret && (stamps[s.id]?.bestPct ?? 0) >= 60
+  const mainStamped = DUHOAKY_STATIONS.filter(
+    (s) => (stamps[s.id]?.bestPct ?? 0) >= 60 || (stamps[`hsk2::${s.id}`]?.bestPct ?? 0) >= 60
   ).length;
-  const maxCombo = Math.max(
-    0,
-    ...ALL_DUHOAKY_STATIONS.map((s) => highScores[s.id]?.bestCombo ?? 0)
+  const totalStamped = Math.max(
+    stampedEntries.length,
+    ALL_DUHOAKY_STATIONS.filter((s) => (stamps[s.id]?.bestPct ?? 0) >= 60).length
   );
-  const sRanks = ALL_DUHOAKY_STATIONS.filter((s) => highScores[s.id]?.bestRank === 'S').length;
-  const advancedStamped = ALL_DUHOAKY_STATIONS.filter(
-    (s) => (stamps[s.id]?.bestPct ?? 0) >= 60 && (stamps[s.id]?.tiers ?? []).includes('advanced')
+  const secretIds = new Set([
+    ...ALL_DUHOAKY_STATIONS.filter((s) => s.isSecret).map((s) => s.id),
+    't1-chongzuo', 't1-yulin',
+    't3-huangshan', 't3-fenghuang', 't3-yangzhou',
+    't4-wudang', 't4-sanya', 't4-pingyao',
+    't5-jiuzhaigou', 't5-mohe', 't5-hohhot',
+  ]);
+  const secretStamped = stampedEntries.filter(([k]) => {
+    const id = k.includes('::') ? k.split('::')[1] : k;
+    return secretIds.has(id);
+  }).length;
+  const maxCombo = Math.max(0, ...Object.values(highScores).map((h) => h?.bestCombo ?? 0));
+  const sRanks = Object.values(highScores).filter((h) => h?.bestRank === 'S').length;
+  const advancedStamped = stampedEntries.filter(
+    ([k, v]) => k.startsWith('hsk5::') || (v?.tiers ?? []).includes('advanced') || (v?.tiers ?? []).includes('hsk5')
   ).length;
-  const dunhuangDone = (stamps['dhk-dunhuang']?.bestPct ?? 0) >= 60 ? 1 : 0;
+  const dunhuangDone =
+    (stamps['dhk-dunhuang']?.bestPct ?? 0) >= 60 ||
+    (stamps['hsk2::dhk-dunhuang']?.bestPct ?? 0) >= 60 ||
+    (stamps['hsk5::t5-dunhuang']?.bestPct ?? 0) >= 60
+      ? 1
+      : 0;
 
   return [
     {

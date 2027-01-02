@@ -37,20 +37,27 @@ import bambooMoonImg from '../assets/images/backdrop_bamboo_moon_1798712679778.j
 import lanternMarketImg from '../assets/images/backdrop_lantern_market_1798712682106.jpg';
 import palaceTerraceImg from '../assets/images/backdrop_palace_terrace_1798712682779.jpg';
 import {
-  DUHOAKY_STATIONS,
-  DUHOAKY_TIERS,
   type DuHoaKyCategory,
   type DuHoaKyStation,
   type DuHoaKyTier,
 } from '../data/duHoaKyData';
 import {
-  ALL_DUHOAKY_STATIONS,
-  DUHOAKY_POSTCARDS,
-  DUHOAKY_SECRET_STATIONS,
   getStationGoldBenchmark,
   isStationUnlocked,
   type DuHoaKyPostcard,
 } from '../data/duHoaKyExpansion';
+import {
+  getExtraCityArtKey,
+  getTravelHighScore,
+  getTravelPostcard,
+  getTravelSecretBranchPath,
+  getTravelStamp,
+  hskLevelToTier,
+  TOTAL_TRAVEL_STATIONS,
+  TRAVEL_HSK_LEVELS,
+  TRAVEL_ROUTES,
+  type TravelHskLevel,
+} from '../data/travelRoutes';
 import type { UserProgress } from '../types/learning';
 import { playDuHoaKySfx, speakChinese } from '../utils/audio';
 import { DuHoaKyGameRunner } from './DuHoaKyGames';
@@ -82,7 +89,8 @@ interface DuHoaKyTabProps {
   onFinishStation: (
     station: DuHoaKyStation,
     tier: DuHoaKyTier,
-    result: DuHoaKyRoundResult
+    result: DuHoaKyRoundResult,
+    hskLevel: TravelHskLevel
   ) => void;
   onRecordMistake: (station: DuHoaKyStation, item: DuHoaKyMissedItem) => void;
   onMasterMistake: (mistakeId: string) => void;
@@ -118,14 +126,40 @@ const STATION_ART: Record<string, { src: string; alt: string; crop?: boolean }> 
   'dhk-dunhuang': { src: dunhuangBossImg, alt: 'Ốc đảo Đôn Hoàng trên Con đường Tơ lụa' },
 };
 
-const CATEGORY_FILTERS: { id: 'all' | DuHoaKyCategory; label: string }[] = [
-  { id: 'all', label: `Tất cả (${ALL_DUHOAKY_STATIONS.length})` },
-  { id: 'vocab', label: 'Từ vựng & Chữ Hán' },
-  { id: 'listen', label: 'Nghe & Phản xạ' },
-  { id: 'sentence', label: 'Xếp câu' },
-  { id: 'arena', label: 'Đấu trường' },
-  { id: 'secret', label: `Ga bí mật (${DUHOAKY_SECRET_STATIONS.length})` },
-];
+const ART_BY_KEY: Record<string, { src: string; alt: string; crop?: boolean }> = {
+  heroTrain: { src: heroTrainLegacyImg, alt: 'Đoàn tàu du lịch khởi hành' },
+  guilin: { src: guilinRiverImg, alt: 'Non nước hữu tình', crop: true },
+  dimsum: { src: dimsumStallImg, alt: 'Ẩm thực đường phố Trung Hoa' },
+  bamboo: { src: bambooMoonImg, alt: 'Rừng trúc & hồ nước tĩnh lặng' },
+  shanghai: { src: shanghaiMaglevImg, alt: 'Thành phố hiện đại & tàu cao tốc' },
+  beijing: { src: beijingGateImg, alt: 'Kiến trúc cố đô & Trường Thành' },
+  palace: { src: palaceTerraceImg, alt: 'Cố đô cổ kính dưới ánh đèn' },
+  panda: { src: pandaArenaImg, alt: 'Trưởng tàu gấu trúc ChaoBao' },
+  stamp: { src: stampCardImg, alt: 'Hộ chiếu dấu mộc du lịch' },
+  lantern: { src: lanternMarketImg, alt: 'Phố chợ đèn lồng rực rỡ' },
+  lijiang: { src: lijiangSecretImg, alt: 'Cổ trấn soi bóng tuyết sơn' },
+  harbin: { src: harbinIceImg, alt: 'Lâu đài băng đăng lấp lánh' },
+  dunhuang: { src: dunhuangBossImg, alt: 'Ốc đảo Con đường Tơ lụa' },
+};
+
+function getStationArt(station: DuHoaKyStation): { src: string; alt: string; crop?: boolean } {
+  const direct = STATION_ART[station.id];
+  if (direct) return direct;
+  const key = getExtraCityArtKey(station.id);
+  if (key && ART_BY_KEY[key]) return ART_BY_KEY[key];
+  return { src: heroUltraImg, alt: station.cityVi };
+}
+
+function getCategoryFilters(totalCount: number, secretCount: number): { id: 'all' | DuHoaKyCategory; label: string }[] {
+  return [
+    { id: 'all', label: `Tất cả (${totalCount})` },
+    { id: 'vocab', label: 'Từ vựng & Chữ Hán' },
+    { id: 'listen', label: 'Nghe & Phản xạ' },
+    { id: 'sentence', label: 'Xếp câu' },
+    { id: 'arena', label: 'Đấu trường' },
+    { id: 'secret', label: `Ga bí mật (${secretCount})` },
+  ];
+}
 
 interface MapPoint {
   x: number;
@@ -151,64 +185,30 @@ function buildSmoothSvgPath(points: MapPoint[], tension = 0.2): string {
   return d;
 }
 
-/** Graceful curved branch paths tailored so no track crosses through neighboring station pins or labels. */
-function getSecretBranchPath(sec: DuHoaKyStation, from: DuHoaKyStation): string {
-  switch (sec.id) {
-    case 'dhk-dunhuang':
-      return `M ${from.mapX},${from.mapY} C 402,26 300,18 ${sec.mapX},${sec.mapY}`;
-    case 'dhk-harbin':
-      return `M ${from.mapX},${from.mapY} C 728,34 804,36 ${sec.mapX},${sec.mapY}`;
-    case 'dhk-chongqing':
-      return `M ${from.mapX},${from.mapY} C 344,124 352,166 ${sec.mapX},${sec.mapY}`;
-    case 'dhk-lijiang':
-      return `M ${from.mapX},${from.mapY} C 118,138 74,114 ${sec.mapX},${sec.mapY}`;
-    case 'dhk-kunming':
-      return `M ${from.mapX},${from.mapY} C 242,264 252,292 ${sec.mapX},${sec.mapY}`;
-    default: {
-      const mx = (from.mapX + sec.mapX) / 2;
-      const my = (from.mapY + sec.mapY) / 2 - 28;
-      return `M ${from.mapX},${from.mapY} Q ${mx},${my} ${sec.mapX},${sec.mapY}`;
-    }
-  }
-}
+/** Unused legacy helper kept removed; branch paths live in travelRoutes.ts */
 
-/** Compute 3D locomotive placement, heading flip, and subtle climbing angle along the scenic loop. */
-function getTrainPlacement(stationId: string): {
+/** Compute 3D locomotive placement, heading flip, and subtle climbing angle along any HSK route. */
+function getTrainPlacementForRoute(
+  stationId: string,
+  routeStations: DuHoaKyStation[]
+): {
   x: number;
   y: number;
   flipX: 1 | -1;
   angle: number;
 } {
-  const st =
-    ALL_DUHOAKY_STATIONS.find((s) => s.id === stationId) ?? DUHOAKY_STATIONS[0];
-  const headingLeftIds = new Set([
-    'dhk-beijing',
-    'dhk-xian',
-    'dhk-chengdu',
-    'dhk-laocai',
-    'dhk-lijiang',
-    'dhk-dunhuang',
-  ]);
-  const flipX: 1 | -1 = headingLeftIds.has(st.id) ? -1 : 1;
-
-  // Keep Đôn Hoàng train neatly beside the node so its smokestack never clips the top frame.
+  const idx = routeStations.findIndex((s) => s.id === stationId);
+  const st = idx >= 0 ? routeStations[idx] : routeStations[0];
+  const next = idx >= 0 && idx + 1 < routeStations.length ? routeStations[idx + 1] : null;
+  const prev = idx > 0 ? routeStations[idx - 1] : null;
+  const refDx = next ? next.mapX - st.mapX : prev ? st.mapX - prev.mapX : 1;
+  const refDy = next ? next.mapY - st.mapY : prev ? st.mapY - prev.mapY : 0;
+  const flipX: 1 | -1 = refDx < 0 ? -1 : 1;
   if (st.id === 'dhk-dunhuang') {
     return { x: st.mapX + 64, y: st.mapY + 12, flipX: -1, angle: -2 };
   }
-
-  let angle = 0;
-  if (st.id === 'dhk-dongxing' || st.id === 'dhk-nanning' || st.id === 'dhk-hangzhou') {
-    angle = -6;
-  } else if (st.id === 'dhk-guangzhou' || st.id === 'dhk-chongqing') {
-    angle = 5;
-  } else if (st.id === 'dhk-shanghai') {
-    angle = -8;
-  } else if (st.id === 'dhk-laocai' || st.id === 'dhk-lijiang') {
-    angle = -4;
-  } else if (st.id === 'dhk-kunming') {
-    angle = 4;
-  }
-
+  const rawAngle = Math.atan2(refDy, Math.max(24, Math.abs(refDx))) * (180 / Math.PI);
+  const angle = Math.max(-10, Math.min(10, Math.round(rawAngle * 0.4)));
   return { x: st.mapX, y: st.mapY - 24, flipX, angle };
 }
 
@@ -219,18 +219,21 @@ export function DuHoaKyTab({
   onMasterMistake,
   onClearAllMistakes,
 }: DuHoaKyTabProps) {
-  const defaultTier: DuHoaKyTier =
-    (progress.settings.targetHskLevel ?? 3) >= 5
-      ? 'advanced'
-      : (progress.settings.targetHskLevel ?? 3) >= 3
-        ? 'intermediate'
-        : 'beginner';
+  const rawTarget = progress.settings.targetHskLevel ?? 2;
+  const defaultHskLevel: TravelHskLevel =
+    rawTarget >= 5 ? 5 : rawTarget === 4 ? 4 : rawTarget === 3 ? 3 : rawTarget === 2 ? 2 : 1;
 
-  const [tier, setTier] = useState<DuHoaKyTier>(defaultTier);
+  const [hskLevel, setHskLevel] = useState<TravelHskLevel>(defaultHskLevel);
+  const route = TRAVEL_ROUTES[hskLevel];
+  const tier: DuHoaKyTier = hskLevelToTier(hskLevel);
+  const routeMain = route.mainStations;
+  const routeSecret = route.secretStations;
+  const routeAll = route.allStations;
+
   const [viewMode, setViewMode] = useState<ViewMode>('map');
   const [categoryFilter, setCategoryFilter] = useState<'all' | DuHoaKyCategory>('all');
   const [activeStation, setActiveStation] = useState<DuHoaKyStation | null>(null);
-  const [trainStationId, setTrainStationId] = useState<string>('dhk-dongxing');
+  const [trainStationId, setTrainStationId] = useState<string>(routeMain[0].id);
   const [openPostcard, setOpenPostcard] = useState<{ card: DuHoaKyPostcard; station: DuHoaKyStation } | null>(null);
   const [reviewingMistakes, setReviewingMistakes] = useState(false);
   const [isCruising, setIsCruising] = useState(false);
@@ -250,27 +253,53 @@ export function DuHoaKyTab({
   const currentLenRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
 
-  const stamps = progress.duHoaKyStamps ?? {};
-  const highScores = progress.duHoaKyHighScores ?? {};
+  const handleSelectHskLevel = (lv: TravelHskLevel) => {
+    if (lv === hskLevel) return;
+    setIsCruising(false);
+    setCruiseStationLabel(null);
+    setActiveStation(null);
+    setCategoryFilter('all');
+    setHskLevel(lv);
+    setTrainStationId(TRAVEL_ROUTES[lv].mainStations[0].id);
+    currentLenRef.current = 0;
+  };
+
+  const stamps = useMemo(() => progress.duHoaKyStamps ?? {}, [progress.duHoaKyStamps]);
+  const highScores = useMemo(() => progress.duHoaKyHighScores ?? {}, [progress.duHoaKyHighScores]);
   const mistakes = progress.duHoaKyMistakes ?? [];
 
-  const mainStampedCount = DUHOAKY_STATIONS.filter(
-    (s) => (progress.duHoaKyStamps?.[s.id]?.bestPct ?? 0) >= 60
+  // STRICT PER-HSK PROGRESS — finishing HSK 2 NEVER marks HSK 1, 3, 4, or 5 as completed!
+  const mainStampedCount = routeMain.filter(
+    (s) => (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) >= 60
   ).length;
-  const totalStampedCount = ALL_DUHOAKY_STATIONS.filter(
-    (s) => (progress.duHoaKyStamps?.[s.id]?.bestPct ?? 0) >= 60
+  const totalStampedCount = routeAll.filter(
+    (s) => (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) >= 60
   ).length;
-  const unlockedSecretCount = DUHOAKY_SECRET_STATIONS.filter((s) =>
+  const unlockedSecretCount = routeSecret.filter((s) =>
     isStationUnlocked(s, mainStampedCount)
   ).length;
-  const totalBestPoints = ALL_DUHOAKY_STATIONS.reduce(
-    (acc, s) => acc + (progress.duHoaKyHighScores?.[s.id]?.bestPoints ?? 0),
+  const totalBestPoints = routeAll.reduce(
+    (acc, s) => acc + (getTravelHighScore(highScores, hskLevel, s.id)?.bestPoints ?? 0),
     0
+  );
+
+  const totalAcrossAllLevels = useMemo(
+    () =>
+      TRAVEL_HSK_LEVELS.reduce((sum, lv) => {
+        const r = TRAVEL_ROUTES[lv];
+        return (
+          sum +
+          r.allStations.filter((s) => (getTravelStamp(stamps, lv, s.id)?.bestPct ?? 0) >= 60).length
+        );
+      }, 0),
+    [stamps]
   );
 
   const badges = useMemo(() => computeDuHoaKyBadges(progress), [progress]);
   const badgesEarned = badges.filter((b) => b.unlocked).length;
-  const dunhuangDone = (stamps['dhk-dunhuang']?.bestPct ?? 0) >= 60;
+  const dunhuangDone =
+    (getTravelStamp(stamps, 2, 'dhk-dunhuang')?.bestPct ?? 0) >= 60 ||
+    (getTravelStamp(stamps, 5, 't5-dunhuang')?.bestPct ?? 0) >= 60;
   const activeSkin = useMemo(() => {
     const picked = TRAIN_SKINS.find((s) => s.id === activeSkinId) ?? TRAIN_SKINS[0];
     return isTrainSkinUnlocked(picked, badgesEarned, dunhuangDone) ? picked : TRAIN_SKINS[0];
@@ -287,26 +316,36 @@ export function DuHoaKyTab({
   };
 
   const nextUnstampedStation =
-    ALL_DUHOAKY_STATIONS.find(
-      (s) => isStationUnlocked(s, mainStampedCount) && (stamps[s.id]?.bestPct ?? 0) < 60
-    ) ?? DUHOAKY_STATIONS[0];
+    routeAll.find(
+      (s) =>
+        isStationUnlocked(s, mainStampedCount) &&
+        (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) < 60
+    ) ?? routeMain[0];
+
+  const categoryFilters = useMemo(
+    () => getCategoryFilters(routeAll.length, routeSecret.length),
+    [routeAll.length, routeSecret.length]
+  );
 
   const filteredStations = useMemo(
     () =>
       categoryFilter === 'all'
-        ? ALL_DUHOAKY_STATIONS
-        : ALL_DUHOAKY_STATIONS.filter((s) => s.category === categoryFilter),
-    [categoryFilter]
+        ? routeAll
+        : routeAll.filter((s) => s.category === categoryFilter),
+    [categoryFilter, routeAll]
   );
 
   const mainTrackPath = useMemo(() => {
-    const pts = DUHOAKY_STATIONS.map((s) => ({ x: s.mapX, y: s.mapY }));
+    const pts = routeMain.map((s) => ({ x: s.mapX, y: s.mapY }));
     return buildSmoothSvgPath(pts, 0.21);
-  }, []);
+  }, [routeMain]);
 
-  const returnTrackPath = 'M 145,170 C 48,196 28,270 85,300';
+  const returnTrackPath = route.returnTrackPath;
 
-  const trainPose = useMemo(() => getTrainPlacement(trainStationId), [trainStationId]);
+  const trainPose = useMemo(
+    () => getTrainPlacementForRoute(trainStationId, routeAll),
+    [trainStationId, routeAll]
+  );
 
   // Measure arc length of each main station along the real Catmull-Rom spline once mounted.
   useEffect(() => {
@@ -315,7 +354,7 @@ export function DuHoaKyTab({
     const total = pathEl.getTotalLength();
     const map: Record<string, number> = {};
     const step = Math.max(4, total / 240);
-    for (const st of DUHOAKY_STATIONS) {
+    for (const st of routeMain) {
       let bestLen = 0;
       let bestDist = Infinity;
       for (let d = 0; d <= total; d += step) {
@@ -329,7 +368,7 @@ export function DuHoaKyTab({
       map[st.id] = bestLen;
     }
     stationLenMapRef.current = map;
-  }, [mainTrackPath, viewMode, activeStation]);
+  }, [mainTrackPath, viewMode, activeStation, routeMain]);
 
   // Smoothly animate the 3D train along the curved spline & over arched bridges during scenic cruise.
   useEffect(() => {
@@ -365,9 +404,9 @@ export function DuHoaKyTab({
       lastStationCheckTs = nowTs;
 
       // Update closest station caption unobtrusively
-      let near = DUHOAKY_STATIONS[0];
+      let near = routeMain[0];
       let nearDiff = Infinity;
-      for (const st of DUHOAKY_STATIONS) {
+      for (const st of routeMain) {
         const sLen = stationLenMapRef.current[st.id] ?? 0;
         const diff = Math.abs(clamped - sLen);
         if (diff < nearDiff) {
@@ -401,7 +440,7 @@ export function DuHoaKyTab({
       }
       outerEl.style.transition = '';
     };
-  }, [isCruising]);
+  }, [isCruising, routeMain]);
 
   const enterStation = (st: DuHoaKyStation) => {
     setIsCruising(false);
@@ -417,13 +456,14 @@ export function DuHoaKyTab({
 
   const allMistakeAnswersPool = mistakes.map((m) => m.answer);
 
-  const leaderboardRows = ALL_DUHOAKY_STATIONS.map((st) => {
-    const hs = highScores[st.id];
+  const leaderboardRows = routeAll.map((st) => {
+    const hs = getTravelHighScore(highScores, hskLevel, st.id);
+    const stamp = getTravelStamp(stamps, hskLevel, st.id);
     const gold = getStationGoldBenchmark(st, tier);
     return {
       station: st,
       bestPoints: hs?.bestPoints ?? 0,
-      bestPct: hs?.bestPct ?? stamps[st.id]?.bestPct ?? 0,
+      bestPct: hs?.bestPct ?? stamp?.bestPct ?? 0,
       bestCombo: hs?.bestCombo ?? 0,
       bestRank: hs?.bestRank,
       gold,
@@ -431,12 +471,13 @@ export function DuHoaKyTab({
     };
   }).sort((a, b) => b.bestPoints - a.bestPoints || a.station.order - b.station.order);
 
-  const currentTrainCity = ALL_DUHOAKY_STATIONS.find((s) => s.id === trainStationId)?.cityVi ?? 'Đông Hưng';
+  const currentTrainCity =
+    routeAll.find((s) => s.id === trainStationId)?.cityVi ?? routeMain[0].cityVi;
 
   return (
     <div className="dhk-shell">
       {/* PANORAMIC ULTRA-SHARP HERO BANNER */}
-      <section className="dhk-hero" aria-label="Hành trình tàu hỏa Du Hoa Ký">
+      <section className="dhk-hero" aria-label="Hành trình tàu hỏa Du lịch">
         <img
           src={heroUltraImg}
           alt="Đoàn tàu xanh viền đồng chạy qua cầu vòm đá giữa núi non sông nước bình minh"
@@ -447,39 +488,45 @@ export function DuHoaKyTab({
         <div className="dhk-hero-content">
           <div className="dhk-hero-kicker">
             <TrainFront size={15} />
-            <span>Du Hoa Ký 游华记</span>
+            <span>Du lịch 游历中国</span>
             <span aria-hidden="true">·</span>
-            <span>Móng Cái đến Lào Cai</span>
+            <span>5 tuyến HSK riêng biệt</span>
             <span aria-hidden="true">·</span>
-            <span>15 ga xuyên Hoa</span>
+            <span>{TOTAL_TRAVEL_STATIONS} ga xuyên Trung Hoa</span>
           </div>
-          <h1 className="dhk-hero-title">Chuyến Tàu Trò Chơi Xuyên Trung Hoa</h1>
+          <h1 className="dhk-hero-title">HSK {hskLevel}: {route.titleVi}</h1>
           <p className="dhk-hero-sub">
-            Mỗi thành phố là một bức tranh sống động và một trò chơi tương tác riêng biệt. Thu thập dấu mộc hộ chiếu, mở khóa 5 ga bí mật và bưu thiếp văn hóa xuyên suốt HSK 1–5.
+            {route.subtitleVi}. Mỗi cấp HSK là một tuyến tàu hoàn toàn khác nhau — tiến độ và dấu mộc từng cấp được lưu riêng biệt, không bao giờ trùng lẫn!
           </p>
 
           <div className="dhk-hero-controls">
-            <div className="dhk-tier-seg" role="tablist" aria-label="Chọn trình độ HSK">
-              {DUHOAKY_TIERS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tier === t.id}
-                  className={`dhk-tier-btn ${tier === t.id ? 'is-active' : ''}`}
-                  onClick={() => setTier(t.id)}
-                >
-                  {t.label} · {t.sub}
-                </button>
-              ))}
+            <div className="dhk-tier-seg" role="tablist" aria-label="Chọn tuyến tàu theo trình độ HSK">
+              {TRAVEL_HSK_LEVELS.map((lv) => {
+                const lvRoute = TRAVEL_ROUTES[lv];
+                const lvDone = lvRoute.allStations.filter(
+                  (s) => (getTravelStamp(stamps, lv, s.id)?.bestPct ?? 0) >= 60
+                ).length;
+                return (
+                  <button
+                    key={lv}
+                    type="button"
+                    role="tab"
+                    aria-selected={hskLevel === lv}
+                    className={`dhk-tier-btn ${hskLevel === lv ? 'is-active' : ''}`}
+                    onClick={() => handleSelectHskLevel(lv)}
+                  >
+                    HSK {lv} · {lvDone}/{lvRoute.allStations.length}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="dhk-hero-metrics" aria-label="Tiến độ hành trình">
-              <span><strong>{totalStampedCount}/15</strong> dấu mộc</span>
+            <div className="dhk-hero-metrics" aria-label="Tiến độ tuyến hiện tại">
+              <span><strong>{totalStampedCount}/{routeAll.length}</strong> dấu HSK {hskLevel}</span>
               <span aria-hidden="true">·</span>
-              <span><strong>{unlockedSecretCount}/5</strong> ga bí mật</span>
+              <span><strong>{unlockedSecretCount}/{routeSecret.length}</strong> ga bí mật</span>
               <span aria-hidden="true">·</span>
-              <span><strong>{totalBestPoints}</strong> điểm kỷ lục</span>
+              <span><strong>{totalAcrossAllLevels}/{TOTAL_TRAVEL_STATIONS}</strong> tổng ga</span>
             </div>
           </div>
         </div>
@@ -490,34 +537,35 @@ export function DuHoaKyTab({
         <section className="dhk-active-stage" aria-label={`Trò chơi ga ${activeStation.cityVi}`}>
           <div className="dhk-stage-banner">
             <img
-              src={STATION_ART[activeStation.id]?.src ?? heroUltraImg}
-              alt={STATION_ART[activeStation.id]?.alt ?? activeStation.cityVi}
-              className={`dhk-stage-banner-img ${STATION_ART[activeStation.id]?.crop ? 'is-crop' : ''}`}
+              src={getStationArt(activeStation).src}
+              alt={getStationArt(activeStation).alt}
+              className={`dhk-stage-banner-img ${getStationArt(activeStation).crop ? 'is-crop' : ''}`}
               referrerPolicy="no-referrer"
             />
             <div className="dhk-stage-banner-scrim" />
             <div className="dhk-stage-bar">
               <button type="button" className="dhk-secondary-btn" onClick={() => setActiveStation(null)}>
-                <ArrowLeft size={16} /> Bản đồ 15 ga
+                <ArrowLeft size={16} /> Bản đồ {routeAll.length} ga HSK {hskLevel}
               </button>
               <div className="dhk-stage-meta">
                 {activeStation.isSecret ? 'Ga bí mật · ' : ''}Ga {activeStation.order}
                 <span aria-hidden="true">·</span>
                 <strong>{activeStation.cityVi} <span className="hanzi">{activeStation.cityZh}</span></strong>
                 <span aria-hidden="true">·</span>
-                <span>{DUHOAKY_TIERS.find((t) => t.id === tier)?.sub}</span>
+                <span>HSK {hskLevel}</span>
               </div>
             </div>
           </div>
 
           <DuHoaKyGameRunner
-            key={`${activeStation.id}-${tier}`}
+            key={`${hskLevel}-${activeStation.id}-${tier}`}
             station={activeStation}
             tier={tier}
+            hskLevel={hskLevel}
             showPinyin={progress.settings.showPinyinDefault}
             soundFx={progress.settings.soundFx}
             speechRate={progress.settings.speechRate}
-            bestPoints={highScores[activeStation.id]?.bestPoints ?? 0}
+            bestPoints={getTravelHighScore(highScores, hskLevel, activeStation.id)?.bestPoints ?? 0}
             onComplete={(correct, total) => {
               const pct = Math.round((correct / Math.max(1, total)) * 100);
               onFinishStation(activeStation, tier, {
@@ -526,9 +574,9 @@ export function DuHoaKyTab({
                 points: Math.round(pct * 8.5),
                 maxCombo: Math.max(1, correct),
                 mistakes: [],
-              });
+              }, hskLevel);
             }}
-            onRoundComplete={(res) => onFinishStation(activeStation, tier, res)}
+            onRoundComplete={(res) => onFinishStation(activeStation, tier, res, hskLevel)}
             onMistake={(item) => onRecordMistake(activeStation, item)}
             onExit={() => setActiveStation(null)}
           />
@@ -537,7 +585,7 @@ export function DuHoaKyTab({
         <>
           {/* VIEW SWITCHER */}
           <div className="dhk-top-controls">
-            <div className="dhk-view-tabs" role="tablist" aria-label="Chế độ xem Du Hoa Ký">
+            <div className="dhk-view-tabs" role="tablist" aria-label="Chế độ xem Du lịch">
               <button
                 type="button"
                 role="tab"
@@ -545,7 +593,7 @@ export function DuHoaKyTab({
                 className={`dhk-view-tab ${viewMode === 'map' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('map')}
               >
-                <Compass size={15} /> Bản đồ (15)
+                <Compass size={15} /> Bản đồ ({routeAll.length})
               </button>
               <button
                 type="button"
@@ -554,7 +602,7 @@ export function DuHoaKyTab({
                 className={`dhk-view-tab ${viewMode === 'passport' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('passport')}
               >
-                <Stamp size={15} /> Hộ chiếu ({totalStampedCount}/15)
+                <Stamp size={15} /> Hộ chiếu ({totalStampedCount}/{routeAll.length})
               </button>
               <button
                 type="button"
@@ -628,10 +676,10 @@ export function DuHoaKyTab({
           {viewMode === 'map' && (
             <>
               {/* 1. ILLUSTRATED SCENIC ROUTE MAP (Front and center!) */}
-              <section className="dhk-map-card" aria-label="Bản đồ tuyến tàu 15 ga Du Hoa Ký">
+              <section className="dhk-map-card" aria-label={`Bản đồ tuyến tàu ${routeAll.length} ga Du lịch HSK ${hskLevel}`}>
                 <div className="dhk-map-header">
                   <div>
-                    <h2>Bản đồ hành trình xuyên Trung Hoa</h2>
+                    <h2>HSK {hskLevel} · {route.titleVi}</h2>
                     <span>
                       {isCruising
                         ? `Đoàn tàu 3D đang lướt qua vùng ${cruiseStationLabel ?? currentTrainCity}…`
@@ -663,9 +711,9 @@ export function DuHoaKyTab({
                         setCruiseStationLabel(null);
                         playDuHoaKySfx('whistle', progress.settings.soundFx);
                         const nextIdx =
-                          (DUHOAKY_STATIONS.findIndex((s) => s.id === trainStationId) + 1) %
-                          DUHOAKY_STATIONS.length;
-                        const nextSt = DUHOAKY_STATIONS[nextIdx];
+                          (routeMain.findIndex((s) => s.id === trainStationId) + 1) %
+                          routeMain.length;
+                        const nextSt = routeMain[nextIdx];
                         currentLenRef.current = stationLenMapRef.current[nextSt.id] ?? 0;
                         setTrainStationId(nextSt.id);
                       }}
@@ -683,7 +731,7 @@ export function DuHoaKyTab({
                 />
 
                 <div className="dhk-svg-wrap">
-                  <svg viewBox="0 0 1000 400" className="dhk-route-svg" role="img" aria-label="Bản đồ 15 ga tàu Du Hoa Ký trên nền địa hình">
+                  <svg viewBox="0 0 1000 400" className="dhk-route-svg" role="img" aria-label={`Bản đồ ${routeAll.length} ga tàu Du lịch HSK ${hskLevel} trên nền địa hình`}>
                     <defs>
                       <clipPath id="dhkMapClip">
                         <rect x="0" y="0" width="1000" height="400" rx="16" />
@@ -802,12 +850,11 @@ export function DuHoaKyTab({
                         <text x="-33" y="3" textAnchor="middle" fill="#cbd5e1" fontSize="9" fontWeight="700">T</text>
                       </g>
 
-                      {/* Smooth curved branch tracks to the 5 secret stations */}
-                      {DUHOAKY_SECRET_STATIONS.map((sec) => {
-                        const from = DUHOAKY_STATIONS.find((s) => s.id === sec.branchFromId);
-                        if (!from) return null;
+                      {/* Smooth curved branch tracks to secret stations */}
+                      {routeSecret.map((sec) => {
                         const unlocked = isStationUnlocked(sec, mainStampedCount);
-                        const branchD = getSecretBranchPath(sec, from);
+                        const branchD = getTravelSecretBranchPath(sec, route);
+                        if (!branchD) return null;
                         return (
                           <g key={`br-${sec.id}`}>
                             <path
@@ -863,7 +910,8 @@ export function DuHoaKyTab({
                         strokeLinecap="round"
                       />
 
-                      {/* 3 Scenic Arched Railway Bridges / Viaducts */}
+                      {/* 3 Scenic Arched Railway Bridges / Viaducts (shown on classic HSK 2 route) */}
+                      {hskLevel === 2 && (
                       <g className="dhk-bridges-layer" aria-hidden="true">
                         {/* Cầu Sông Ly (between Nam Ninh & Quế Lâm) */}
                         <g transform="translate(250, 236) rotate(-20)">
@@ -891,6 +939,7 @@ export function DuHoaKyTab({
                           <text x="0" y="24" textAnchor="middle" fill="rgba(254,243,199,0.88)" fontSize="8.5" fontWeight="700">Cầu Cố Đô</text>
                         </g>
                       </g>
+                      )}
 
                       {/* Layered 3D curved main railway embankment */}
                       <path
@@ -948,8 +997,8 @@ export function DuHoaKyTab({
                       />
 
                       {/* Crisp station pins */}
-                      {ALL_DUHOAKY_STATIONS.map((st) => {
-                        const info = stamps[st.id];
+                      {routeAll.map((st) => {
+                        const info = getTravelStamp(stamps, hskLevel, st.id);
                         const done = (info?.bestPct ?? 0) >= 60;
                         const unlocked = isStationUnlocked(st, mainStampedCount);
                         return (
@@ -1259,18 +1308,18 @@ export function DuHoaKyTab({
                 </div>
               </section>
 
-              {/* 2. STATION SECTION HEADER + CATEGORY FILTERS (Right above the 15-station grid!) */}
+              {/* 2. STATION SECTION HEADER + CATEGORY FILTERS (Right above the station grid!) */}
               <div className="dhk-stations-header">
                 <div>
                   <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--ink)' }}>
-                    Danh sách 15 ga tàu ({filteredStations.length})
+                    Danh sách {routeAll.length} ga HSK {hskLevel} ({filteredStations.length})
                   </h2>
                   <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                    Chọn ga tàu hoặc lọc theo thể loại trò chơi bé thích nhé
+                    {route.titleVi} · Mỗi ga đã tăng số lượng câu hỏi (8–15 câu/lượt)
                   </p>
                 </div>
                 <div className="dhk-filter-row" role="group" aria-label="Lọc thể loại trò chơi">
-                  {CATEGORY_FILTERS.map((f) => (
+                  {categoryFilters.map((f) => (
                     <button
                       key={f.id}
                       type="button"
@@ -1283,15 +1332,15 @@ export function DuHoaKyTab({
                 </div>
               </div>
 
-              {/* 3. 15 ILLUSTRATED STATION CARDS */}
+              {/* 3. ILLUSTRATED STATION CARDS */}
               <section className="dhk-station-grid" aria-label="Danh sách trò chơi theo ga">
                 {filteredStations.map((st) => {
-                  const info = stamps[st.id];
-                  const hs = highScores[st.id];
+                  const info = getTravelStamp(stamps, hskLevel, st.id);
+                  const hs = getTravelHighScore(highScores, hskLevel, st.id);
                   const done = (info?.bestPct ?? 0) >= 60;
                   const unlocked = isStationUnlocked(st, mainStampedCount);
-                  const postcard = DUHOAKY_POSTCARDS[st.id];
-                  const art = STATION_ART[st.id] ?? { src: heroUltraImg, alt: st.cityVi };
+                  const postcard = getTravelPostcard(st);
+                  const art = getStationArt(st);
                   return (
                     <article
                       key={st.id}
@@ -1318,7 +1367,7 @@ export function DuHoaKyTab({
                             </span>
                           ) : done ? (
                             <span className="dhk-st-check" aria-label="Đã đóng dấu">
-                              <Check size={14} /> {info.bestPct}%{hs?.bestRank ? ` · Hạng ${hs.bestRank}` : ''}
+                              <Check size={14} /> {info!.bestPct}%{hs?.bestRank ? ` · Hạng ${hs.bestRank}` : ''}
                             </span>
                           ) : null}
                         </div>
@@ -1336,7 +1385,7 @@ export function DuHoaKyTab({
                         <div className="dhk-st-foot">
                           <span className="dhk-st-reward">
                             +{st.xpReward} XP · +{st.coinsReward} Xu
-                            {(hs?.bestPoints ?? 0) > 0 && ` · KL ${hs.bestPoints}`}
+                            {(hs?.bestPoints ?? 0) > 0 && ` · KL ${hs!.bestPoints}`}
                           </span>
                           <div className="dhk-st-btns">
                             {done && postcard && (
@@ -1385,9 +1434,9 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'passport' && (
-            <section className="dhk-passport-grid" aria-label="Bộ sưu tập 15 dấu mộc hộ chiếu Du Hoa Ký">
-              {ALL_DUHOAKY_STATIONS.map((st) => {
-                const info = stamps[st.id];
+            <section className="dhk-passport-grid" aria-label={`Bộ sưu tập ${routeAll.length} dấu mộc hộ chiếu Du lịch HSK ${hskLevel}`}>
+              {routeAll.map((st) => {
+                const info = getTravelStamp(stamps, hskLevel, st.id);
                 const done = (info?.bestPct ?? 0) >= 60;
                 const unlocked = isStationUnlocked(st, mainStampedCount);
                 return (
@@ -1411,7 +1460,7 @@ export function DuHoaKyTab({
                       {!unlocked
                         ? `Mở khi đủ ${st.requiredStamps} dấu mộc chính`
                         : done
-                          ? `Cao nhất ${info.bestPct}% · ${info.tiers.length}/3 cấp`
+                          ? `HSK ${hskLevel} · Cao nhất ${info!.bestPct}%`
                           : 'Chưa đóng dấu (cần ≥60%)'}
                     </div>
                     <button
@@ -1429,12 +1478,11 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'postcards' && (
-            <section className="dhk-postcard-grid" aria-label="Bộ sưu tập 15 bưu thiếp văn hóa">
-              {ALL_DUHOAKY_STATIONS.map((st) => {
-                const card = DUHOAKY_POSTCARDS[st.id];
-                const done = (stamps[st.id]?.bestPct ?? 0) >= 60;
-                const art = STATION_ART[st.id] ?? { src: heroUltraImg, alt: st.cityVi };
-                if (!card) return null;
+            <section className="dhk-postcard-grid" aria-label={`Bộ sưu tập ${routeAll.length} bưu thiếp văn hóa HSK ${hskLevel}`}>
+              {routeAll.map((st) => {
+                const card = getTravelPostcard(st);
+                const done = (getTravelStamp(stamps, hskLevel, st.id)?.bestPct ?? 0) >= 60;
+                const art = getStationArt(st);
                 return (
                   <article key={st.id} className={`dhk-postcard ${done ? 'is-open' : 'is-sealed'}`}>
                     <div className="dhk-pc-cover">
@@ -1506,14 +1554,14 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'mistakes' && (
-            <section className="dhk-mistake-panel" aria-label="Góc ôn lại từ sai từ Du Hoa Ký">
+            <section className="dhk-mistake-panel" aria-label="Góc ôn lại từ sai từ Du lịch">
               {reviewingMistakes ? (
                 <div className="dhk-active-stage">
                   <div className="dhk-stage-bar">
                     <button type="button" className="dhk-secondary-btn" onClick={() => setReviewingMistakes(false)}>
                       <ArrowLeft size={15} /> Danh sách từ sai
                     </button>
-                    <span className="dhk-stage-meta">Luyện nhanh xóa lỗi Du Hoa Ký</span>
+                    <span className="dhk-stage-meta">Luyện nhanh xóa lỗi Du lịch</span>
                   </div>
                   <MistakeReviewModal
                     mistakes={mistakes.slice(0, 10)}
@@ -1530,7 +1578,7 @@ export function DuHoaKyTab({
                   <Sparkles size={40} color="#34d399" />
                   <h3 className="dhk-intro-title">Chưa có câu sai nào cần ôn!</h3>
                   <p className="dhk-intro-desc">
-                    Mỗi khi trả lời nhầm trong các ga Du Hoa Ký, hệ thống sẽ tự động lưu lại vào đây để bé ôn tập thật chắc.
+                    Mỗi khi trả lời nhầm trong các ga Du lịch, hệ thống sẽ tự động lưu lại vào đây để bé ôn tập thật chắc.
                   </p>
                 </div>
               ) : (
@@ -1596,8 +1644,8 @@ export function DuHoaKyTab({
             <section className="dhk-board-panel" aria-label="Bảng xếp hạng kỷ lục điểm cao từng ga">
               <div className="dhk-board-head">
                 <div>
-                  <h2>Bảng Vàng Kỷ Lục Cá Nhân</h2>
-                  <span>So sánh điểm cao nhất với Mốc Vàng ChaoBao ({DUHOAKY_TIERS.find((t) => t.id === tier)?.sub})</span>
+                  <h2>Bảng Vàng Kỷ Lục · HSK {hskLevel}</h2>
+                  <span>So sánh điểm cao nhất trên tuyến {route.titleVi}</span>
                 </div>
                 <div className="dhk-board-total">
                   Tổng điểm kỷ lục: <strong>{totalBestPoints}</strong>
@@ -1688,9 +1736,9 @@ export function DuHoaKyTab({
           <div className="dhk-modal-card dhk-modal-illustrated" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={openPostcard.card.headlineVi}>
             <div className="dhk-pc-cover">
               <img
-                src={STATION_ART[openPostcard.station.id]?.src ?? heroUltraImg}
+                src={getStationArt(openPostcard.station).src}
                 alt={openPostcard.station.cityVi}
-                className={`dhk-pc-cover-img ${STATION_ART[openPostcard.station.id]?.crop ? 'is-crop' : ''}`}
+                className={`dhk-pc-cover-img ${getStationArt(openPostcard.station).crop ? 'is-crop' : ''}`}
                 referrerPolicy="no-referrer"
               />
               <div className="dhk-pc-cover-scrim" />

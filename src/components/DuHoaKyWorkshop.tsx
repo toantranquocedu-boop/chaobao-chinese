@@ -34,6 +34,7 @@ interface HanziWritePadProps {
   showPinyin: boolean;
   soundFx: boolean;
   speechRate: number;
+  vocabOverride?: { hanzi: string; pinyin: string; meaning: string; noteVi: string }[];
   onBackToHub: () => void;
 }
 
@@ -49,9 +50,10 @@ export function HanziWritePadGame({
   showPinyin,
   soundFx,
   speechRate,
+  vocabOverride,
   onBackToHub,
 }: HanziWritePadProps) {
-  const vocab = DUHOAKY_STATION_LESSONS[station.id][tier].vocab;
+  const vocab = vocabOverride ?? DUHOAKY_STATION_LESSONS[station.id][tier].vocab;
   const [wordIdx, setWordIdx] = useState(0);
   const [charIdx, setCharIdx] = useState(0);
   const [showGhost, setShowGhost] = useState(true);

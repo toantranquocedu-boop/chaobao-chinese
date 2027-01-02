@@ -782,7 +782,7 @@ export function DuHoaKyAnalyticsAndBadgesView({ progress, onSelectStation }: Ana
       </section>
 
       {/* Collectible Journey Badges */}
-      <section className="dhk-mastery-card" aria-label="Bộ sưu tập huy hiệu Du Hoa Ký">
+      <section className="dhk-mastery-card" aria-label="Bộ sưu tập huy hiệu Du lịch">
         <div className="dhk-m-head">
           <div>
             <span className="dhk-daily-kicker">

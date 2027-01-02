@@ -888,7 +888,7 @@ export function ReviewCenter({
                           : 'Chưa có lỗi sai nào — Ôn thử bộ từ hay nhầm!'}
                       </h2>
                       <p className="mistake-head-sub">
-                        Hợp nhất từ bài học, Nghe gõ, đề thi thử HSK 5, phân biệt từ, đọc hiểu và hành trình Du Hoa Ký.
+                        Hợp nhất từ bài học, Nghe gõ, đề thi thử HSK 5, phân biệt từ, đọc hiểu và hành trình Du lịch.
                       </p>
                     </div>
                     <button type="button" className="lux-gold-cta" onClick={startMistakeQuiz}>
@@ -904,7 +904,7 @@ export function ReviewCenter({
                         ['vocab', `Từ vựng (${metrics.mistakeBreakdown.vocab})`],
                         ['hsk5', `HSK 5 (${metrics.mistakeBreakdown.hsk5})`],
                         ['hsk3', `HSK 2–3 (${metrics.mistakeBreakdown.hsk3})`],
-                        ['duhoaky', `Du Hoa Ký (${metrics.mistakeBreakdown.duhoaky})`],
+                        ['duhoaky', `Du lịch (${metrics.mistakeBreakdown.duhoaky})`],
                       ] as [MistakeSourceFilter, string][]
                     ).map(([key, label]) => (
                       <button
@@ -980,7 +980,7 @@ export function ReviewCenter({
                   {showDuHoaKyMistakes && duHoaKyMistakes.length > 0 && (
                     <div className="exam-mistakes-box" style={{ marginTop: 14 }}>
                       <div className="exam-mistakes-head">
-                        <strong>Lỗi sai hành trình Du Hoa Ký ({duHoaKyMistakes.length})</strong>
+                        <strong>Lỗi sai hành trình Du lịch ({duHoaKyMistakes.length})</strong>
                         <span>Tổng hợp từ các ga và trò chơi 3D.</span>
                       </div>
                       <div className="exam-mistakes-list">
@@ -1383,7 +1383,7 @@ export function ReviewCenter({
                 }}
               >
                 <strong>{metrics.mistakeBreakdown.duhoaky}</strong>
-                <span>Du Hoa Ký</span>
+                <span>Du lịch</span>
               </button>
             </div>
           </div>

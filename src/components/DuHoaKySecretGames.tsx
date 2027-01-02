@@ -9,6 +9,14 @@ import {
   SPEED_SORT_BY_TIER,
   type WordPos,
 } from '../data/duHoaKyExpansion';
+import {
+  getBoostedFlowerPairs,
+  getBoostedIceScramble,
+  getBoostedLanternCloze,
+  getBoostedSilkRoadBoss,
+  getBoostedSpeedSort,
+} from '../data/travelQuestionBooster';
+import type { TravelHskLevel } from '../data/travelRoutes';
 import { playDuHoaKySfx, speakChinese } from '../utils/audio';
 import { ToneText } from './ToneText';
 
@@ -30,6 +38,7 @@ export interface DuHoaKyRoundResult {
 export interface SecretGameProps {
   station: DuHoaKyStation;
   tier: DuHoaKyTier;
+  hskLevel?: TravelHskLevel;
   showPinyin: boolean;
   soundFx: boolean;
   speechRate: number;
@@ -73,8 +82,11 @@ function ComboBadge({ combo, points, burst }: { combo: number; points: number; b
 }
 
 /* ==================== GAME 11: FLOWER MARKET (SYNONYM / ANTONYM) ==================== */
-export function FlowerMarketGame({ tier, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
-  const pairs = FLOWER_PAIRS_BY_TIER[tier];
+export function FlowerMarketGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
+  const pairs = useMemo(
+    () => (hskLevel ? getBoostedFlowerPairs(hskLevel, station.id) : FLOWER_PAIRS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const leftList = useMemo(() => detShuffle(pairs, `fl-${tier}`), [pairs, tier]);
   const rightList = useMemo(() => detShuffle(pairs, `fr-${tier}`), [pairs, tier]);
 
@@ -200,8 +212,11 @@ export function FlowerMarketGame({ tier, showPinyin, soundFx, speechRate, onFini
 }
 
 /* ==================== GAME 12: LANTERN CLOZE ==================== */
-export function LanternClozeGame({ tier, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
-  const items = LANTERN_CLOZE_BY_TIER[tier];
+export function LanternClozeGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
+  const items = useMemo(
+    () => (hskLevel ? getBoostedLanternCloze(hskLevel, station.id) : LANTERN_CLOZE_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -325,8 +340,15 @@ export function LanternClozeGame({ tier, showPinyin, soundFx, speechRate, onFini
 }
 
 /* ==================== GAME 13: SPEED SORT (NOUN / VERB / ADJ) ==================== */
-export function SpeedSortGame({ tier, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
-  const pool = useMemo(() => detShuffle(SPEED_SORT_BY_TIER[tier], `ss-${tier}`), [tier]);
+export function SpeedSortGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
+  const pool = useMemo(
+    () =>
+      detShuffle(
+        hskLevel ? getBoostedSpeedSort(hskLevel, station.id) : SPEED_SORT_BY_TIER[tier],
+        `ss-${tier}-${station.id}`
+      ),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(tier === 'beginner' ? 50 : tier === 'intermediate' ? 45 : 40);
   const [correct, setCorrect] = useState(0);
@@ -453,8 +475,11 @@ export function SpeedSortGame({ tier, showPinyin, soundFx, speechRate, onFinish 
 }
 
 /* ==================== GAME 14: ICE SCRAMBLE (4-CHAR PHRASE BUILDER) ==================== */
-export function IceScrambleGame({ tier, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
-  const items = ICE_SCRAMBLE_BY_TIER[tier];
+export function IceScrambleGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
+  const items = useMemo(
+    () => (hskLevel ? getBoostedIceScramble(hskLevel, station.id) : ICE_SCRAMBLE_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState<number[]>([]);
   const [status, setStatus] = useState<'ok' | 'bad' | null>(null);
@@ -587,8 +612,11 @@ export function IceScrambleGame({ tier, showPinyin, soundFx, speechRate, onFinis
 }
 
 /* ==================== GAME 15: SILK ROAD BOSS (10-QUESTION GAUNTLET) ==================== */
-export function SilkRoadBossGame({ tier, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
-  const questions = SILKROAD_BOSS_BY_TIER[tier];
+export function SilkRoadBossGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onFinish }: SecretGameProps) {
+  const questions = useMemo(
+    () => (hskLevel ? getBoostedSilkRoadBoss(hskLevel, station.id) : SILKROAD_BOSS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [lives, setLives] = useState(3);
   const [correct, setCorrect] = useState(0);

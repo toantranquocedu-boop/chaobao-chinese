@@ -64,6 +64,7 @@ import type { RewardCardData } from './data/rewardCards';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
 import type { DuHoaKyStation, DuHoaKyTier } from './data/duHoaKyData';
 import { computeRankFromPct, createMistakeKey } from './data/duHoaKyExpansion';
+import { makeTravelProgressKey, type TravelHskLevel } from './data/travelRoutes';
 import type { DuHoaKyMissedItem, DuHoaKyRoundResult } from './components/DuHoaKySecretGames';
 import type { LessonData, SeasonId, TabId, UserProgress, UserSettings, WearableSlot } from './types/learning';
 import { playChime } from './utils/audio';
@@ -108,7 +109,7 @@ const DOCK_ITEMS: {
   { id: 'learn', label: 'Lộ trình', color: '#FF9600', icon: Home },
   { id: 'pinyin', label: 'Pinyin', color: '#FFC800', icon: AudioLines },
   { id: 'chao', label: 'AI Chao', color: '#49C0F8', icon: MessageCircleHeart },
-  { id: 'duhoaky', label: 'Du Hoa Ký', color: '#2EC4B6', icon: TrainFront },
+  { id: 'duhoaky', label: 'Du lịch', color: '#2EC4B6', icon: TrainFront },
   { id: 'review', label: 'Ôn tập', color: '#FF85B3', icon: Heart },
   { id: 'discover', label: 'Tri thức', color: '#58CC02', icon: Compass },
   { id: 'rewards', label: 'Quà & Shop', color: '#CE82FF', icon: Store },
@@ -1072,7 +1073,12 @@ export function App() {
             {tab === 'duhoaky' && (
               <DuHoaKyTab
                 progress={progress}
-                onFinishStation={(station: DuHoaKyStation, tier: DuHoaKyTier, result: DuHoaKyRoundResult) => {
+                onFinishStation={(
+                  station: DuHoaKyStation,
+                  tier: DuHoaKyTier,
+                  result: DuHoaKyRoundResult,
+                  hskLevel: TravelHskLevel
+                ) => {
                   const pct = Math.round((result.correct / Math.max(1, result.total)) * 100);
                   const passed = pct >= 60;
                   const rank = computeRankFromPct(pct);
@@ -1082,19 +1088,20 @@ export function App() {
                   const earnedCoins = passed
                     ? Math.max(10, Math.round(station.coinsReward * (pct / 100)))
                     : 5;
+                  const progressKey = makeTravelProgressKey(hskLevel, station.id);
                   setProgress((prev) => {
                     const next = touchStreak(prev, 4);
-                    const prevStamp = next.duHoaKyStamps?.[station.id];
+                    const prevStamp = next.duHoaKyStamps?.[progressKey];
                     const tiers = passed
-                      ? Array.from(new Set([...(prevStamp?.tiers ?? []), tier]))
+                      ? Array.from(new Set([...(prevStamp?.tiers ?? []), tier, `hsk${hskLevel}`]))
                       : prevStamp?.tiers ?? [];
                     const bestPct = Math.max(prevStamp?.bestPct ?? 0, pct);
-                    const prevHs = next.duHoaKyHighScores?.[station.id];
+                    const prevHs = next.duHoaKyHighScores?.[progressKey];
                     const bestPoints = Math.max(prevHs?.bestPoints ?? 0, result.points);
                     const bestCombo = Math.max(prevHs?.bestCombo ?? 0, result.maxCombo);
                     const bestRank = computeRankFromPct(Math.max(prevHs?.bestPct ?? 0, pct));
                     const runs = [
-                      { points: result.points, pct, combo: result.maxCombo, tier, at: Date.now() },
+                      { points: result.points, pct, combo: result.maxCombo, tier: `hsk${hskLevel}`, at: Date.now() },
                       ...(prevHs?.runs ?? []),
                     ]
                       .sort((a, b) => b.points - a.points)
@@ -1106,7 +1113,7 @@ export function App() {
                       coins: next.coins + earnedCoins,
                       duHoaKyStamps: {
                         ...(next.duHoaKyStamps ?? {}),
-                        [station.id]: {
+                        [progressKey]: {
                           bestPct,
                           tiers,
                           stampedAt: passed ? Date.now() : prevStamp?.stampedAt ?? 0,
@@ -1114,7 +1121,7 @@ export function App() {
                       },
                       duHoaKyHighScores: {
                         ...(next.duHoaKyHighScores ?? {}),
-                        [station.id]: {
+                        [progressKey]: {
                           bestPoints,
                           bestPct: Math.max(prevHs?.bestPct ?? 0, pct),
                           bestCombo,
@@ -1126,8 +1133,8 @@ export function App() {
                   });
                   showToast(
                     passed
-                      ? `Đóng dấu ga ${station.cityVi}! Hạng ${rank} · ${result.points} điểm · +${earnedXp} XP & +${earnedCoins} Xu`
-                      : `Chuyến tàu ${station.cityVi}: ${pct}% · +${earnedXp} XP (cần 60% để đóng dấu)`
+                      ? `Đóng dấu ga ${station.cityVi} (HSK ${hskLevel})! Hạng ${rank} · ${result.points} điểm · +${earnedXp} XP & +${earnedCoins} Xu`
+                      : `Chuyến tàu ${station.cityVi} (HSK ${hskLevel}): ${pct}% · +${earnedXp} XP (cần 60% để đóng dấu)`
                   );
                 }}
                 onRecordMistake={(station: DuHoaKyStation, item: DuHoaKyMissedItem) => {
@@ -1169,7 +1176,7 @@ export function App() {
                 }}
                 onClearAllMistakes={() => {
                   setProgress((prev) => ({ ...prev, duHoaKyMistakes: [] }));
-                  showToast('Đã làm sạch sổ tay sửa lỗi Du Hoa Ký');
+                  showToast('Đã làm sạch sổ tay sửa lỗi Du lịch');
                 }}
               />
             )}

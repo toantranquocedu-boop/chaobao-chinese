@@ -60,11 +60,30 @@ import {
   StationTicketBuilderGame,
 } from './DuHoaKyStationExtras';
 import { HanziWritePadGame } from './DuHoaKyWorkshop';
+import {
+  getBoostedDimsumOrders,
+  getBoostedFallingWords,
+  getBoostedGrandLoop,
+  getBoostedMemoryPairs,
+  getBoostedPandaDuel,
+  getBoostedPinyinRush,
+  getBoostedRadicalPuzzles,
+  getBoostedSentences,
+  getBoostedToneQuestions,
+  getBoostedWordSearchWaves,
+} from '../data/travelQuestionBooster';
+import {
+  getTravelBonusMode,
+  getTravelPostcard,
+  getTravelStationLesson,
+  type TravelHskLevel,
+} from '../data/travelRoutes';
 import { ToneText } from './ToneText';
 
 interface GameHostProps {
   station: DuHoaKyStation;
   tier: DuHoaKyTier;
+  hskLevel?: TravelHskLevel;
   showPinyin: boolean;
   soundFx: boolean;
   speechRate: number;
@@ -100,8 +119,11 @@ function shuffleRuntime<T>(arr: T[]): T[] {
 }
 
 /* ==================== GAME 1: MEMORY MATCH ==================== */
-function MemoryMatchGame({ tier, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
-  const pairs = MEMORY_PAIRS_BY_TIER[tier];
+function MemoryMatchGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
+  const pairs = useMemo(
+    () => (hskLevel ? getBoostedMemoryPairs(hskLevel, station.id) : MEMORY_PAIRS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [cards, setCards] = useState(() =>
     shuffleRuntime(
       pairs.flatMap((p) => [
@@ -203,8 +225,11 @@ function MemoryMatchGame({ tier, showPinyin, soundFx, speechRate, onComplete }: 
 }
 
 /* ==================== GAME 2: FALLING WORDS ==================== */
-function FallingWordsGame({ tier, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
-  const pool = FALLING_WORDS_BY_TIER[tier];
+function FallingWordsGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
+  const pool = useMemo(
+    () => (hskLevel ? getBoostedFallingWords(hskLevel, station.id) : FALLING_WORDS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
@@ -297,7 +322,7 @@ function FallingWordsGame({ tier, showPinyin, soundFx, speechRate, onComplete, o
           <span className="hanzi dhk-fall-zh">{cur.hanzi}</span>
           {showPinyin && <ToneText text={cur.pinyin} className="dhk-py-xs" />}
         </div>
-        <div className="dhk-platform-line">Sân ga Nam Ninh</div>
+        <div className="dhk-platform-line">Sân ga {station.cityVi}</div>
       </div>
 
       <div className="dhk-opt-grid">
@@ -325,8 +350,11 @@ const TONE_META: { tone: 1 | 2 | 3 | 4; mark: string; label: string; path: strin
   { tone: 4, mark: 'à', label: 'Thanh 4 (rơi mạnh)', path: 'M 8 10 L 52 32' },
 ];
 
-function ToneDetectiveGame({ tier, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
-  const pool = TONE_QUESTIONS_BY_TIER[tier];
+function ToneDetectiveGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
+  const pool = useMemo(
+    () => (hskLevel ? getBoostedToneQuestions(hskLevel, station.id) : TONE_QUESTIONS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -407,8 +435,11 @@ function ToneDetectiveGame({ tier, showPinyin, soundFx, speechRate, onComplete, 
 }
 
 /* ==================== GAME 4: DIMSUM ORDER SPRINT ==================== */
-function DimsumOrderGame({ tier, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
-  const orders = DIMSUM_ORDERS_BY_TIER[tier];
+function DimsumOrderGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
+  const orders = useMemo(
+    () => (hskLevel ? getBoostedDimsumOrders(hskLevel, station.id) : DIMSUM_ORDERS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [tray, setTray] = useState<string[]>([]);
   const [score, setScore] = useState(0);
@@ -501,8 +532,11 @@ function DimsumOrderGame({ tier, showPinyin, soundFx, speechRate, onComplete }: 
 }
 
 /* ==================== GAME 5: RADICAL BUILDER ==================== */
-function RadicalBuilderGame({ tier, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
-  const puzzles = RADICAL_PUZZLES_BY_TIER[tier];
+function RadicalBuilderGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
+  const puzzles = useMemo(
+    () => (hskLevel ? getBoostedRadicalPuzzles(hskLevel, station.id) : RADICAL_PUZZLES_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [leftPick, setLeftPick] = useState<string | null>(null);
   const [rightPick, setRightPick] = useState<string | null>(null);
@@ -621,12 +655,15 @@ function RadicalBuilderGame({ tier, showPinyin, soundFx, speechRate, onComplete,
 }
 
 /* ==================== GAME 6: PINYIN SPEED RUSH ==================== */
-function PinyinRushGame({ tier, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
-  const pool = PINYIN_RUSH_BY_TIER[tier];
+function PinyinRushGame({ station, tier, hskLevel, soundFx, speechRate, onComplete, onMistake }: GameHostProps) {
+  const pool = useMemo(
+    () => (hskLevel ? getBoostedPinyinRush(hskLevel, station.id) : PINYIN_RUSH_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState('');
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(45);
+  const [timeLeft, setTimeLeft] = useState(hskLevel ? 65 : 45);
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
   const finishedRef = useRef(false);
 
@@ -721,8 +758,11 @@ function PinyinRushGame({ tier, soundFx, speechRate, onComplete, onMistake }: Ga
 }
 
 /* ==================== GAME 7: SENTENCE EXPRESS ==================== */
-function SentenceExpressGame({ tier, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
-  const items = SENTENCE_EXPRESS_BY_TIER[tier];
+function SentenceExpressGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
+  const items = useMemo(
+    () => (hskLevel ? getBoostedSentences(hskLevel, station.id) : SENTENCE_EXPRESS_BY_TIER[tier]),
+    [hskLevel, station.id, tier]
+  );
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [score, setScore] = useState(0);
@@ -823,12 +863,21 @@ function SentenceExpressGame({ tier, showPinyin, soundFx, speechRate, onComplete
 }
 
 /* ==================== GAME 8: WORD SEARCH (6x6) ==================== */
-function WordSearchGame({ tier, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
-  const words = WORD_SEARCH_BY_TIER[tier];
+function WordSearchGame({ station, tier, hskLevel, showPinyin, soundFx, speechRate, onComplete }: GameHostProps) {
+  const waves = useMemo(
+    () =>
+      hskLevel
+        ? getBoostedWordSearchWaves(hskLevel, station.id)
+        : [WORD_SEARCH_BY_TIER[tier]],
+    [hskLevel, station.id, tier]
+  );
+  const [waveIdx, setWaveIdx] = useState(0);
+  const words = waves[waveIdx];
   const grid = useMemo(() => buildWordSearchGrid(words), [words]);
   const [selected, setSelected] = useState<number[]>([]);
   const [found, setFound] = useState<string[]>([]);
   const [hintLevel, setHintLevel] = useState(0);
+  const totalWordsCount = useMemo(() => waves.reduce((s, w) => s + w.length, 0), [waves]);
 
   const foundCells = useMemo(() => {
     const s = new Set<number>();
@@ -857,7 +906,16 @@ function WordSearchGame({ tier, showPinyin, soundFx, speechRate, onComplete }: G
       setSelected([]);
       setHintLevel(0);
       if (nf.length === words.length) {
-        window.setTimeout(() => onComplete(words.length, words.length), 450);
+        if (waveIdx + 1 < waves.length) {
+          window.setTimeout(() => {
+            setWaveIdx((w) => w + 1);
+            setFound([]);
+            setSelected([]);
+            setHintLevel(0);
+          }, 520);
+        } else {
+          window.setTimeout(() => onComplete(totalWordsCount, totalWordsCount), 450);
+        }
       }
     } else if (next.length >= 3) {
       if (soundFx) playChime('wrong', soundFx);
@@ -868,7 +926,7 @@ function WordSearchGame({ tier, showPinyin, soundFx, speechRate, onComplete }: G
   return (
     <div className="dhk-game-stage">
       <div className="dhk-hud">
-        <span>Tìm thấy: <strong>{found.length}/{words.length}</strong> từ</span>
+        <span>Đợt <strong>{waveIdx + 1}/{waves.length}</strong> · Tìm thấy: <strong>{found.length}/{words.length}</strong> từ</span>
         <button type="button" className="dhk-mini-btn" onClick={() => setHintLevel((v) => v + 1)}>
           <HelpCircle size={14} /> Gợi ý chữ đầu
         </button>
@@ -1062,9 +1120,15 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
   const mistakesBufferRef = useRef<DuHoaKyMissedItem[]>([]);
 
   const goldBenchmark = getStationGoldBenchmark(props.station, props.tier);
-  const postcard = DUHOAKY_POSTCARDS[props.station.id];
-  const lesson = DUHOAKY_STATION_LESSONS[props.station.id]?.[props.tier];
-  const bonusMode = getStationBonusMode(props.station.id);
+  const postcard = props.hskLevel
+    ? getTravelPostcard(props.station)
+    : DUHOAKY_POSTCARDS[props.station.id];
+  const lesson = props.hskLevel
+    ? getTravelStationLesson(props.station, props.hskLevel)
+    : DUHOAKY_STATION_LESSONS[props.station.id]?.[props.tier];
+  const bonusMode = props.hskLevel
+    ? getTravelBonusMode(props.station)
+    : getStationBonusMode(props.station.id);
 
   const handleMistake = useCallback((item: DuHoaKyMissedItem) => {
     mistakesBufferRef.current.push(item);
@@ -1171,7 +1235,7 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
           >
             <div className="dhk-hub-card-top">
               <span className="dhk-hub-icon"><Play size={18} fill="currentColor" /></span>
-              <span className="dhk-hub-tag">Trò chơi chính</span>
+              <span className="dhk-hub-tag">Trò chơi chính · {props.hskLevel ? '8–15 câu' : 'Đầy đủ'}</span>
             </div>
             <strong>{props.station.gameTitleVi}</strong>
             <p>{props.station.gameDescVi}</p>
@@ -1317,6 +1381,7 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
   const secretShared = {
     station: props.station,
     tier: props.tier,
+    hskLevel: props.hskLevel,
     showPinyin: props.showPinyin,
     soundFx: props.soundFx,
     speechRate: props.speechRate,
@@ -1348,6 +1413,7 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
       <StationListenCatchGame
         key={`listen-${runSeed}`}
         {...secretShared}
+        lessonOverride={lesson}
         onBackToHub={backToHub}
       />
     );
@@ -1358,12 +1424,14 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
       <StationTicketBuilderGame
         key={`tkt-${runSeed}`}
         {...secretShared}
+        lessonOverride={lesson}
         onBackToHub={backToHub}
       />
     ) : (
       <StationSpeedLinkGame
         key={`lnk-${runSeed}`}
         {...secretShared}
+        lessonOverride={lesson}
         onBackToHub={backToHub}
       />
     );
@@ -1378,6 +1446,7 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
         showPinyin={props.showPinyin}
         soundFx={props.soundFx}
         speechRate={props.speechRate}
+        vocabOverride={lesson.vocab}
         onBackToHub={backToHub}
       />
     );
@@ -1422,7 +1491,11 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
       mainEl = (
         <ArenaQuizGame
           key={runSeed}
-          questions={PANDA_DUEL_BY_TIER[props.tier]}
+          questions={
+            props.hskLevel
+              ? getBoostedPandaDuel(props.hskLevel, props.station.id)
+              : PANDA_DUEL_BY_TIER[props.tier]
+          }
           duelMode
           showPinyin={props.showPinyin}
           soundFx={props.soundFx}
@@ -1436,7 +1509,11 @@ export function DuHoaKyGameRunner(props: GameHostProps) {
       mainEl = (
         <ArenaQuizGame
           key={runSeed}
-          questions={GRAND_LOOP_BY_TIER[props.tier]}
+          questions={
+            props.hskLevel
+              ? getBoostedGrandLoop(props.hskLevel, props.station.id)
+              : GRAND_LOOP_BY_TIER[props.tier]
+          }
           duelMode={false}
           showPinyin={props.showPinyin}
           soundFx={props.soundFx}

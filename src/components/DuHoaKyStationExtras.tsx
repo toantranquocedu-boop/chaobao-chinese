@@ -31,6 +31,7 @@ interface ExtraCommonProps {
 }
 
 interface ExtraGameProps extends ExtraCommonProps {
+  lessonOverride?: StationLessonContent;
   onFinish: (result: DuHoaKyRoundResult) => void;
   onBackToHub: () => void;
 }
@@ -223,10 +224,11 @@ export function StationListenCatchGame({
   showPinyin,
   soundFx,
   speechRate,
+  lessonOverride,
   onFinish,
   onBackToHub,
 }: ExtraGameProps) {
-  const lesson = DUHOAKY_STATION_LESSONS[station.id][tier];
+  const lesson = lessonOverride ?? DUHOAKY_STATION_LESSONS[station.id][tier];
   const [deck] = useState(() => shuffleArr(lesson.vocab));
   const [idx, setIdx] = useState(0);
   const [hearts, setHearts] = useState(3);
@@ -398,10 +400,11 @@ export function StationSpeedLinkGame({
   showPinyin,
   soundFx,
   speechRate,
+  lessonOverride,
   onFinish,
   onBackToHub,
 }: ExtraGameProps) {
-  const vocab = DUHOAKY_STATION_LESSONS[station.id][tier].vocab;
+  const vocab = (lessonOverride ?? DUHOAKY_STATION_LESSONS[station.id][tier]).vocab;
   const [leftOrder] = useState(() => shuffleArr(vocab));
   const [rightOrder] = useState(() => shuffleArr(vocab));
   const [selLeft, setSelLeft] = useState<string | null>(null);
@@ -549,10 +552,11 @@ export function StationTicketBuilderGame({
   showPinyin,
   soundFx,
   speechRate,
+  lessonOverride,
   onFinish,
   onBackToHub,
 }: ExtraGameProps) {
-  const phrases = DUHOAKY_STATION_LESSONS[station.id][tier].ticketPhrases;
+  const phrases = (lessonOverride ?? DUHOAKY_STATION_LESSONS[station.id][tier]).ticketPhrases;
   const [idx, setIdx] = useState(0);
   const [pickedIds, setPickedIds] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'ok' | 'bad'>('idle');
