@@ -123,6 +123,10 @@ const DOCK_ITEMS: {
 
 export function App() {
   const [tab, setTab] = useState<TabId>('learn');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [tab]);
   const [activeAccount, setActiveAccountState] = useState<AccountId>(() => getActiveAccount());
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress(getActiveAccount()));
   const [activeLesson, setActiveLesson] = useState<LessonData | null>(null);

@@ -906,7 +906,7 @@ export function TrifectaHub({
                   setDictQuery(e.target.value);
                   setDictLimit(24);
                 }}
-                placeholder="Tra Hán tự, Pinyin (vd: xue xi), nghĩa Việt, hoặc âm Hán–Việt (vd: HOAI)..."
+                placeholder="Tra Hán tự, Pinyin, nghĩa Việt, Hán–Việt..."
                 aria-label="Tra từ điển Việt-Trung Hán-Việt"
               />
             </div>

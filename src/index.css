@@ -22859,6 +22859,249 @@ html[data-theme='light'] .mobile-nav {
   padding-right: 14px !important;
 }
 
+/* ==================== /ui-ux-pro-max FINAL POLISH & ACCESSIBILITY PASS ==================== */
+
+/* WCAG 2.2 AA Focus Not Obscured + zero horizontal page scrollbar + smooth mobile tap */
+html {
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 92px;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+}
+
+button,
+a,
+[role='tab'] {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Clear global keyboard focus ring on all interactive controls */
+:where(button, a, input, select, textarea, [role='tab']):focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+/* Respect user reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .snow-layer {
+    display: none !important;
+  }
+}
+
+/* [CRITICAL #1] Fix white-on-white Lộ trình bottom summary card */
+html[data-theme='light'] .winter-bottom-summary {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.2) !important;
+}
+
+html[data-theme='light'] .winter-bottom-summary strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .winter-bottom-summary p {
+  color: #475569 !important;
+}
+
+/* [HIGH #5] Luminous pastel Pinyin tone colors inside AI Chao dark chat bubbles */
+.chao-msg-bubble {
+  --tone-1: #fca5a5;
+  --tone-2: #fcd34d;
+  --tone-3: #6ee7b7;
+  --tone-4: #7dd3fc;
+  --tone-5: #cbd5e1;
+}
+
+.chao-msg-bubble .chao-msg-pinyin,
+.chao-msg-bubble .chao-msg-pinyin span {
+  font-weight: 700;
+}
+
+/* [HIGH #6] Crisp high-contrast subtitle & helper text inside Boutique dark hero */
+.boutique-hero .boutique-meta-line,
+.boutique-hero-cart-hint,
+.boutique-hero-cart-sub,
+.boutique-hero-copy p {
+  color: #f1f5f9 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* [MEDIUM #8] Crisp translucent pill backing for Du lịch hero kicker over bright sunrise sky */
+.dhk-hero-kicker {
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(10, 28, 30, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #fef3c7 !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  flex-wrap: wrap;
+  line-height: 1.35;
+}
+
+/* [HIGH #4] Smooth horizontal scroll without page overflow for dense tab bars */
+.cb-tablist,
+.hsk5-tabs,
+.winter-filter-row,
+.winter-quick-actions,
+.chao-mode-strip,
+.dhk-view-tabs,
+.dhk-filter-row,
+.srs-mode-tabs,
+.rewards-subtabs,
+.boutique-cat-bar,
+.wardrobe-slot-tabs,
+.tri-mode-pills {
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.cb-tablist::-webkit-scrollbar,
+.hsk5-tabs::-webkit-scrollbar,
+.winter-filter-row::-webkit-scrollbar,
+.winter-quick-actions::-webkit-scrollbar,
+.chao-mode-strip::-webkit-scrollbar,
+.dhk-view-tabs::-webkit-scrollbar,
+.dhk-filter-row::-webkit-scrollbar,
+.srs-mode-tabs::-webkit-scrollbar,
+.rewards-subtabs::-webkit-scrollbar,
+.boutique-cat-bar::-webkit-scrollbar,
+.wardrobe-slot-tabs::-webkit-scrollbar,
+.tri-mode-pills::-webkit-scrollbar {
+  display: none;
+}
+
+/* [CRITICAL #2 & HIGH #3 & MEDIUM #7] Mobile 375px-480px polish */
+@media (max-width: 640px) {
+  /* Stack AI Chao hero cleanly so Pinyin button never overlaps title */
+  .chao-studio-hero-inner {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+
+  .chao-studio-identity {
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  .chao-studio-hero-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .chao-studio-title {
+    font-size: 1.25rem !important;
+  }
+
+  /* Keep global topbar neatly inside 360px-375px with zero PY clip */
+  .winter-topbar-inner {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    max-width: 100vw !important;
+    overflow: hidden !important;
+  }
+
+  .winter-topbar-inner button,
+  .winter-stat-chip,
+  .winter-pinyin-btn {
+    padding: 5px 7px !important;
+    font-size: 0.72rem !important;
+    min-height: 34px !important;
+    white-space: nowrap !important;
+  }
+
+  .winter-topbar-avatar,
+  .winter-avatar-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Smooth scrollable single-row tablists with comfortable touch height & gap */
+  .cb-tablist,
+  .winter-filter-row,
+  .winter-quick-actions,
+  .chao-mode-strip,
+  .dhk-view-tabs,
+  .dhk-filter-row,
+  .srs-mode-tabs,
+  .rewards-subtabs,
+  .boutique-cat-bar,
+  .wardrobe-slot-tabs,
+  .tri-mode-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .cb-tab,
+  .winter-filter-tab,
+  .winter-mini-action,
+  .chao-mode-strip button,
+  .dhk-view-tabs button,
+  .dhk-filter-row button,
+  .srs-mode-tabs button,
+  .rewards-subtabs button,
+  .boutique-cat-bar button,
+  .wardrobe-slot-tabs button,
+  .tri-mode-btn {
+    flex: 0 0 auto !important;
+    min-height: 38px !important;
+    padding: 8px 13px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep Du lịch hero kicker tidy and readable on narrow mobile */
+  .dhk-hero-kicker {
+    font-size: 0.74rem !important;
+    border-radius: 14px !important;
+    text-align: left !important;
+  }
+
+  /* Comfortable Boutique action button row */
+  .boutique-card-actions {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+}
+
+/* Comfortable desktop Boutique top tabs & buttons */
+.rewards-subtabs button,
+.boutique-cat-bar button {
+  min-height: 38px;
+}
+
+.winter-filter-tab,
+.winter-mini-action {
+  min-height: 36px;
+}
+
 /* Frosted-glass overview chips in HSK 5 Mastery Hero */
 .hsk5-hero-chips {
   display: flex;
