@@ -16,7 +16,7 @@ import {
 import { HSK45_UNITS } from './hsk45Units';
 import { HSK5_STANDARD_UNITS } from './hsk5StandardUnits';
 import { HSK5_VOLUME2_UNITS } from './hsk5Volume2Units';
-import { VOCAB_MAP } from './vocab';
+import { VOCAB_LIST, VOCAB_MAP, getVocabHskLevel } from './vocab';
 import { enrichHsk23Unit } from '../utils/hskCurriculumUtils';
 
 const BASE_UNITS: UnitData[] = [
@@ -913,10 +913,11 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK45_UNITS,
 ];
 
-// Sort cleanly by HSK level, enrich every HSK 2-3 lesson with full multi-skill drills, and assign sequential order
+// Sort cleanly by HSK level, upgrade EVERY unit across HSK 1-5 to >= 6 progressive locked stages
+// (Core -> Listening -> Reading -> Syntax/Speaking -> Deep Drill -> Boss), and assign sequential order
 export const UNITS: UnitData[] = [...MERGED_UNITS]
   .sort((a, b) => a.level - b.level || a.order - b.order)
-  .map((u, idx) => enrichHsk23Unit({ ...u, order: idx + 1 }, VOCAB_MAP));
+  .map((u, idx) => enrichHsk23Unit({ ...u, order: idx + 1 }, VOCAB_MAP, VOCAB_LIST, getVocabHskLevel));
 
 export const ALL_LESSONS: LessonData[] = UNITS.flatMap((u) => u.lessons);
 
