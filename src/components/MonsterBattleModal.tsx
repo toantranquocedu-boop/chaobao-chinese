@@ -17,8 +17,6 @@ import {
 } from 'lucide-react';
 import type { EquippedCostume, VocabItem } from '../types/learning';
 import { getCharacter3DPortrait } from './CustomizableCharacter';
-import { MonsterBattle3DCanvas } from './MonsterBattle3DCanvas';
-import { getHeroCutoutUrl } from '../utils/battle3dModels';
 import { speakChinese, stopSpeaking } from '../utils/audio';
 import { playBattleSfx } from '../utils/monsterBattleSfx';
 import {
@@ -37,6 +35,20 @@ import {
   type BattleSkill,
   type SkillId,
 } from '../utils/monsterBattle';
+
+const MONSTER_CUTOUT_MAP: Record<string, string> = {
+  'jade-slime': '/battle/cutouts/jade-dragon.webp',
+  'fire-fox': '/battle/cutouts/fire-fox.webp',
+  'stone-golem': '/battle/cutouts/golden-crane.webp',
+  'shadow-dragon': '/battle/cutouts/shadow-dragon.webp',
+};
+
+function getHeroAvatarCutout(portraitSrc: string): string {
+  if (portraitSrc.includes('imperial')) return '/battle/cutouts/hero-imperial.webp';
+  if (portraitSrc.includes('tet')) return '/battle/cutouts/hero-tet.webp';
+  if (portraitSrc.includes('hanfu')) return '/battle/cutouts/hero-hanfu.webp';
+  return '/battle/cutouts/hero-default.webp';
+}
 
 export interface MonsterBattleModalProps {
   open: boolean;
@@ -113,7 +125,8 @@ export function MonsterBattleModal({
   onSaveWordToReview,
 }: MonsterBattleModalProps) {
   const heroPortrait = useMemo(() => getCharacter3DPortrait(equippedCostume), [equippedCostume]);
-  const heroCutoutUrl = useMemo(() => getHeroCutoutUrl(heroPortrait.src), [heroPortrait.src]);
+  const heroCutoutUrl = useMemo(() => getHeroAvatarCutout(heroPortrait.src), [heroPortrait.src]);
+  const monsterCutoutUrl = MONSTER_CUTOUT_MAP[MONSTER_STAGES[0].id];
 
   const [hskFilter, setHskFilter] = useState<BattleHskFilter>(2);
   const [stageIndex, setStageIndex] = useState(0);
@@ -155,6 +168,10 @@ export function MonsterBattleModal({
   const [arenaShake, setArenaShake] = useState(false);
   const [floaters, setFloaters] = useState<FloatingText[]>([]);
   const [lastReward, setLastReward] = useState<{ xp: number; coins: number } | null>(null);
+  const [lastHitSummary, setLastHitSummary] = useState<string>('Sẵn sàng ra chiêu!');
+  const [lastActionTag, setLastActionTag] = useState<{ actor: string; skill?: string; dmg?: string }>({
+    actor: '',
+  });
 
   const recentIdsRef = useRef<Set<string>>(new Set());
   const rewardGrantedRef = useRef(false);
@@ -215,7 +232,10 @@ export function MonsterBattleModal({
       setArenaShake(false);
       setFloaters([]);
       setLastReward(null);
-      setBannerText(targetStage.taunt);
+      setLastHitSummary('Sẵn sàng ra chiêu!');
+      setLastActionTag({ actor: '' });
+      const lvlLabel = filter === 'all' ? 'HSK 2–5' : `HSK ${filter}`;
+      setBannerText(`Thử thách ${targetStage.name} (${lvlLabel}) — Trả lời đúng để tung chiêu!`);
       const q = generateBattleQuestion(filter, recentIdsRef.current, 0);
       recentIdsRef.current.add(q.target.id);
       setQuestion(q);
@@ -378,7 +398,9 @@ export function MonsterBattleModal({
     setHeroAnim(skill.id === 'shield' ? 'heal' : 'attack');
     setActiveSkillFx(skill.id);
     playBattleSfx(skill.id, soundFx);
-    setBannerText(`${childName} tung chiêu ${skill.name}!`);
+    setBannerText(`${childName} vừa tung ${skill.name} (-${damage} HP)!`);
+    setLastHitSummary(`-${damage} HP · ${isCrit ? 'Chí mạng!' : '1 chiêu'}`);
+    setLastActionTag({ actor: childName, skill: skill.name, dmg: `-${damage} HP` });
 
     if (skill.healAmount > 0) {
       setHeroHp((hp) => Math.min(HERO_MAX_HP, hp + skill.healAmount));
@@ -452,10 +474,9 @@ export function MonsterBattleModal({
 
   if (!open) return null;
 
-  const heroPct = Math.round((heroHp / HERO_MAX_HP) * 100);
   const monsterPct = Math.round((monsterHp / stage.maxHp) * 100);
-  const energyPct = Math.round((energy / MAX_ENERGY) * 100);
   const hasNextStage = stageIndex < MONSTER_STAGES.length - 1;
+  const stageMonsterCutout = MONSTER_CUTOUT_MAP[stage.id] ?? monsterCutoutUrl;
   const bestSkillPreview = [...BATTLE_SKILLS]
     .reverse()
     .find((s) => energy + ENERGY_PER_CORRECT >= s.energyCost) ?? BATTLE_SKILLS[0];
@@ -580,31 +601,24 @@ export function MonsterBattleModal({
           </div>
         </div>
 
-        {/* REAL 3D WebGL Battle Arena (Three.js + Mộng Liên-inspired Boss Bar) */}
+        {/* Mộng Liên-Style SOLO GIANT BOSS ARENA (NO Hero Character on Stage) */}
         <div
-          className={`mb-arena mb-arena--webgl ${arenaShake ? 'is-shaking' : ''}`}
+          className={`ml-arena ${arenaShake ? 'is-shaking' : ''}`}
           style={
             {
               '--mb-accent': stage.accent,
               '--mb-glow': stage.glow,
-              backgroundImage: `linear-gradient(180deg, rgba(6, 12, 24, 0.28) 0%, rgba(8, 16, 30, 0.6) 100%), url("${stage.backdropPath}")`,
+              backgroundImage: 'url("/battle/arena-enchanted.webp")',
             } as React.CSSProperties
           }
         >
-          <MonsterBattle3DCanvas
-            stageId={stage.id}
-            accentHex={stage.accent}
-            heroPortraitUrl={heroPortrait.src}
-            heroAnim={heroAnim}
-            monsterAnim={monsterAnim}
-            activeSkillFx={activeSkillFx}
-            shieldActive={shieldActive}
-            monsterFrozen={monsterFrozen}
-            isBoss={stage.isBoss}
-          />
+          <div className="ml-arena-vignette" aria-hidden="true" />
+          <div className="ml-spark-layer" aria-hidden="true">
+            <span /><span /><span /><span /><span /><span /><span /><span />
+          </div>
 
-          {/* Mộng Liên-inspired Full-Width Cinematic Boss HP Bar */}
-          <div className="mb-boss-bar">
+          {/* Full-Width Cinematic Boss HP Bar */}
+          <div className="mb-boss-bar ml-boss-bar">
             <div className="mb-boss-bar-top">
               <div className="mb-boss-id">
                 <img src={stage.imagePath} alt="" className="mb-boss-avatar" />
@@ -623,52 +637,78 @@ export function MonsterBattleModal({
             </div>
           </div>
 
-          {/* Floating Hero Compact Status Pill (left edge) */}
-          <div className="mb-hero-chip">
-            <div className="mb-hero-chip-top">
+          {/* Mộng Liên-style Glowing Golden & Emerald Magic Rune Formation on Floor */}
+          <div className="ml-rune-stage" aria-hidden="true">
+            <svg viewBox="0 0 320 320" className="ml-rune-svg">
+              <circle cx="160" cy="160" r="144" fill="none" stroke="rgba(253,224,71,0.9)" strokeWidth="4" />
+              <circle cx="160" cy="160" r="126" fill="none" stroke="rgba(52,211,153,0.85)" strokeWidth="2.5" strokeDasharray="14 8" />
+              <circle cx="160" cy="160" r="102" fill="none" stroke="rgba(103,232,249,0.85)" strokeWidth="2.5" />
+              <polygon points="160,34 270,160 160,286 50,160" fill="none" stroke="rgba(253,224,71,0.75)" strokeWidth="2.5" />
+              <polygon points="71,71 249,71 249,249 71,249" fill="none" stroke="rgba(52,211,153,0.68)" strokeWidth="2" />
+              <circle cx="160" cy="160" r="64" fill="rgba(250,204,21,0.16)" stroke="rgba(253,224,71,0.7)" strokeWidth="2" />
+            </svg>
+            <div className="ml-outer-ring" />
+          </div>
+
+          {/* Giant Center-Stage Boss Monster (NO Hero Standing on Stage) */}
+          <div className={`ml-boss-wrap is-${monsterAnim} ${monsterFrozen ? 'is-frozen' : ''} ${stage.isBoss ? 'is-boss-size' : ''}`}>
+            <img
+              src={stageMonsterCutout}
+              alt={`${stage.name} (${stage.hanziName})`}
+              className="ml-boss-img"
+            />
+            <div className="ml-boss-shadow" aria-hidden="true" />
+          </div>
+
+          {/* Dramatic Elemental Spell VFX Directly Over Giant Boss */}
+          {activeSkillFx && (
+            <div className={`ml-fx is-${activeSkillFx}`} aria-hidden="true">
+              {activeSkillFx === 'slash' && <div className="ml-fx-slash" />}
+              {activeSkillFx === 'ice' && <div className="ml-fx-ice" />}
+              {activeSkillFx === 'shield' && <div className="ml-fx-shield" />}
+              {activeSkillFx === 'thunder' && <div className="ml-fx-thunder" />}
+              {activeSkillFx === 'dragon' && <div className="ml-fx-dragon" />}
+              {activeSkillFx === 'phoenix' && <div className="ml-fx-phoenix" />}
+              {activeSkillFx === 'monster' && <div className="ml-fx-monster" />}
+            </div>
+          )}
+
+          {/* Mộng Liên-Style Floating Warm-Gold Player Action Pill on LEFT */}
+          <div className={`ml-player-pill ${heroAnim === 'hit' ? 'is-hurt' : ''}`}>
+            <div className="ml-player-avatar-dot">
+              <img src={heroCutoutUrl} alt="" />
+            </div>
+            <div className="ml-player-copy">
               <strong>{childName}</strong>
-              <span className="mb-hp-num">
-                <Heart size={10} fill="#ef4444" color="#ef4444" /> {heroHp}/{HERO_MAX_HP}
+              <span>{lastHitSummary}</span>
+              <div className="ml-player-mini-stats">
+                <em><Heart size={10} fill="#ef4444" color="#ef4444" /> {heroHp}</em>
+                <em><Zap size={10} fill="#f59e0b" color="#f59e0b" /> {energy} NL</em>
+                {shieldActive && <em>🛡</em>}
+                {combo >= 2 && <em>🔥x{combo}</em>}
+              </div>
+            </div>
+          </div>
+
+          {/* Floating Crit / Damage / Heal Numbers */}
+          <div className="ml-floater-center" aria-hidden="true">
+            {floaters.map((f) => (
+              <span key={f.id} className={`mb-floater ml-floater is-${f.tone}`}>
+                {f.text}
               </span>
-            </div>
-            <div className="mb-bar mb-bar--compact">
-              <div className="mb-bar-fill is-hero" style={{ width: `${heroPct}%` }} />
-            </div>
-            <div className="mb-bar mb-bar--energy">
-              <div className="mb-bar-fill is-energy" style={{ width: `${energyPct}%` }} />
-            </div>
-            <div className="mb-sub-hud">
-              <span><Zap size={10} /> {energy} NL</span>
-              {shieldActive && <span className="mb-buff-chip">🛡 Khiên</span>}
-              {combo >= 2 && <span className="mb-combo-chip"><Flame size={10} /> x{combo}</span>}
-            </div>
+            ))}
           </div>
 
-          {/* Floating Damage / Buff Numbers Overlay */}
-          <div className="mb-floater-overlay" aria-hidden="true">
-            <div className="mb-floater-side is-hero">
-              {floaters
-                .filter((f) => f.side === 'hero')
-                .map((f) => (
-                  <span key={f.id} className={`mb-floater is-${f.tone}`}>
-                    {f.text}
-                  </span>
-                ))}
-            </div>
-            <div className="mb-floater-side is-monster">
-              {floaters
-                .filter((f) => f.side === 'monster')
-                .map((f) => (
-                  <span key={f.id} className={`mb-floater is-${f.tone}`}>
-                    {f.text}
-                  </span>
-                ))}
-            </div>
-          </div>
-
-          <div className="mb-arena-footer">
-            <div className="mb-banner-line">{bannerText}</div>
-            <span className="mb-drag-hint">↻ Kéo xoay 3D</span>
+          {/* Bottom Centered Glowing Action Line (Exact Mộng Liên Style) */}
+          <div className="ml-action-banner">
+            {lastActionTag.skill ? (
+              <>
+                <b className="ml-hl-cyan">{lastActionTag.actor}</b> vừa tung{' '}
+                <b className="ml-hl-gold">{lastActionTag.skill}</b> ({lastActionTag.dmg})!
+              </>
+            ) : (
+              bannerText
+            )}
           </div>
         </div>
 
