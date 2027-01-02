@@ -176,6 +176,15 @@ const RAW_C: Record<string, CompactHV> = {
   管: ['QUẢN', '竹 (trúc)', 14, 'Quản lý, dẫu sao (尽管).'],
   著: ['TRỨ', '艹 (thảo)', 11, 'Nổi bật, rõ rệt (显著).'],
   赖: ['LẠI', '贝 (bối)', 13, 'Tin cậy (信赖).'],
+  矮: ['ẢI', '矢 (thỉ)', 13, 'Thấp, lùn (矮一点儿).'],
+  胖: ['BÀN', '月 (nhục)', 9, 'Béo, mũm mĩm (胖了).'],
+  瘦: ['SẤU', '疒 (nạch)', 14, 'Gầy, mảnh khảnh (瘦了).'],
+  旧: ['CỰU', '日 (nhật)', 5, 'Cũ kỹ (旧书包).'],
+  拿: ['NÃ', '手 (thủ)', 10, 'Cầm, lấy (拿给我).'],
+  拾: ['THẬP', '扌 (thủ)', 9, 'Nhặt, thu dọn (收拾).'],
+  搬: ['BAN', '扌 (thủ)', 13, 'Di chuyển, khiêng (搬家).'],
+  寄: ['KÝ', '宀 (miên)', 11, 'Gửi thư, gửi đồ (寄信).'],
+  丢: ['ĐIÊU', '一 (nhất)', 6, 'Làm mất, đánh rơi (弄丢).'],
 };
 
 export const HAN_VIET_COMPLETE_C: Record<string, HanVietCharInfo> = expand(RAW_C);

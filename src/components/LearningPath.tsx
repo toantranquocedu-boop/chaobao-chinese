@@ -598,6 +598,53 @@ export function LearningPath({
                               {lesson.subtitle} · <strong>{lesson.exercises.length} bài tập</strong> ·{' '}
                               {lesson.durationMin} phút
                             </p>
+                            {(() => {
+                              const counts = { listen: 0, read: 0, fill: 0, wo: 0, write: 0, speak: 0, pair: 0 };
+                              for (const ex of lesson.exercises) {
+                                if (ex.type === 'listen-mcq') counts.listen += 1;
+                                else if (ex.type === 'read-match') counts.read += 1;
+                                else if (ex.type === 'fill-blank') counts.fill += 1;
+                                else if (ex.type === 'word-order') counts.wo += 1;
+                                else if (ex.type === 'write') counts.write += 1;
+                                else if (ex.type === 'speak') counts.speak += 1;
+                                else if (ex.type === 'match-pairs') counts.pair += 1;
+                              }
+                              const pills = [
+                                counts.listen > 0 ? `🎧 Nghe ${counts.listen}` : '',
+                                counts.read > 0 ? `📖 Đọc ${counts.read}` : '',
+                                counts.fill > 0 ? `📝 Điền ${counts.fill}` : '',
+                                counts.wo > 0 ? `🧩 Xếp ${counts.wo}` : '',
+                                counts.write > 0 ? `✍️ Viết ${counts.write}` : '',
+                                counts.speak > 0 ? `🎤 Nói ${counts.speak}` : '',
+                                counts.pair > 0 ? `🔗 Ghép ${counts.pair}` : '',
+                              ].filter(Boolean);
+                              return (
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: 5,
+                                    margin: '8px 0 10px',
+                                  }}
+                                >
+                                  {pills.map((label) => (
+                                    <span
+                                      key={label}
+                                      style={{
+                                        fontSize: '0.7rem',
+                                        fontWeight: 700,
+                                        padding: '2px 7px',
+                                        borderRadius: 999,
+                                        background: 'rgba(255,255,255,0.2)',
+                                        color: '#ffffff',
+                                      }}
+                                    >
+                                      {label}
+                                    </span>
+                                  ))}
+                                </div>
+                              );
+                            })()}
                             <button
                               type="button"
                               className="duo-popover-cta"

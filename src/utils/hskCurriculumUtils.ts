@@ -1,8 +1,9 @@
 import type { Exercise, LessonData, UnitData, UserProgress, VocabItem } from '../types/learning';
 import { HSK23_LESSON_ENHANCEMENTS } from '../data/hsk23Expansion';
 
-export const MIN_HSK23_EXERCISES = 6;
+export const MIN_HSK23_EXERCISES = 10;
 export const MIN_LESSONS_PER_UNIT = 6;
+export const MIN_HSK23_LESSONS_PER_UNIT = 8;
 
 export interface PathNodePlacement {
   xOffset: number;
@@ -105,15 +106,26 @@ export function enrichHsk23Unit(
     }
   }
 
-  // 3. Upgrade EVERY existing lesson across ALL HSK 1-5 levels to >= MIN_HSK23_EXERCISES
+  // 3. Upgrade every existing lesson (HSK 2 & 3 raised to >= 10 multi-skill exercises incl. write + word-order;
+  //    other levels stay at >= 6 exercises so they remain crisp and fast).
+  const isHsk23 = unit.level === 2 || unit.level === 3;
+  const lessonExTarget = isHsk23 ? MIN_HSK23_EXERCISES : 6;
+  const unitLessonTarget = isHsk23 ? MIN_HSK23_LESSONS_PER_UNIT : MIN_LESSONS_PER_UNIT;
+
   const upgradedLessons = unit.lessons.map((lesson) =>
-    enrichHsk23Lesson(lesson, enrichedPool, vocabMap)
+    enrichHsk23Lesson(lesson, enrichedPool, vocabMap, lessonExTarget, isHsk23)
   );
 
-  // 4. Add progressive locked mastery stages until the unit has >= MIN_LESSONS_PER_UNIT (6+)
-  const needed = Math.max(0, MIN_LESSONS_PER_UNIT - upgradedLessons.length);
+  // 4. Add progressive locked mastery stages (HSK 2 & 3 -> 8 stages incl. Write & Exam!)
+  const needed = Math.max(0, unitLessonTarget - upgradedLessons.length);
   if (needed > 0 && enrichedPool.length >= 4) {
-    const extraStages = buildProgressiveStages(unit, upgradedLessons.length, needed, enrichedPool);
+    const extraStages = buildProgressiveStages(
+      unit,
+      upgradedLessons.length,
+      needed,
+      enrichedPool,
+      isHsk23
+    );
     upgradedLessons.push(...extraStages);
   }
 
@@ -265,12 +277,14 @@ function buildProgressiveStages(
   unit: UnitData,
   startCount: number,
   needed: number,
-  pool: VocabItem[]
+  pool: VocabItem[],
+  isHsk23 = false
 ): LessonData[] {
   const stages: LessonData[] = [];
   const totalCount = startCount + needed;
+  const boost = isHsk23 ? 3 : 0;
 
-  // Ordered template blueprints ramping from Medium -> Hard -> Boss
+  // Ordered template blueprints ramping from Medium -> Hard -> Writing -> Exam -> Boss
   const templates: Array<{
     key: string;
     title: string;
@@ -283,55 +297,67 @@ function buildProgressiveStages(
     {
       key: 'listen',
       title: `Khóa Nghe & Phản xạ nhanh`,
-      subtitle: `Độ khó 2/4 · Nghe câu ngữ cảnh HSK ${unit.level}`,
+      subtitle: `Độ khó 2/5 · Nghe câu ngữ cảnh HSK ${unit.level}`,
       kind: 'practice',
-      exerciseTarget: 7,
+      exerciseTarget: 7 + boost,
       xp: 45 + unit.level * 5,
       sliceStart: 0,
     },
     {
       key: 'read',
       title: `Khóa Đọc hiểu & Ngữ cảnh`,
-      subtitle: `Độ khó 3/4 · Từ mở rộng & điền khuyết`,
+      subtitle: `Độ khó 3/5 · Từ mở rộng & điền khuyết`,
       kind: 'vocab',
-      exerciseTarget: 7,
+      exerciseTarget: 7 + boost,
       xp: 50 + unit.level * 5,
       sliceStart: 4,
     },
     {
-      key: 'syntax',
-      title: `Khóa Xếp câu & Nói tự tin`,
-      subtitle: `Độ khó 3/4 · Cấu trúc câu chuẩn HSK ${unit.level}`,
-      kind: 'practice',
-      exerciseTarget: 7,
-      xp: 55 + unit.level * 5,
-      sliceStart: 6,
+      key: 'write',
+      title: `Khóa Tập Viết Chữ Hán & Ngữ pháp`,
+      subtitle: `Độ khó 4/5 · Luyện nét chữ, xếp câu & điền từ`,
+      kind: 'vocab',
+      exerciseTarget: 10,
+      xp: 60 + unit.level * 5,
+      sliceStart: 3,
     },
     {
-      key: 'drill',
-      title: `Khóa Tăng cường tổng hợp`,
-      subtitle: `Độ khó 4/4 · Phản xạ đa kỹ năng`,
+      key: 'exam',
+      title: `Khóa Kiểm tra Nghe–Đọc–Viết–Nói`,
+      subtitle: `Độ khó 4/5 · Mô phỏng đề học thật HSK ${unit.level}`,
       kind: 'practice',
-      exerciseTarget: 8,
-      xp: 60 + unit.level * 5,
-      sliceStart: 8,
+      exerciseTarget: 12,
+      xp: 70 + unit.level * 5,
+      sliceStart: 7,
+    },
+    {
+      key: 'syntax',
+      title: `Khóa Xếp câu & Nói tự tin`,
+      subtitle: `Độ khó 3/5 · Cấu trúc câu chuẩn HSK ${unit.level}`,
+      kind: 'practice',
+      exerciseTarget: 7 + boost,
+      xp: 55 + unit.level * 5,
+      sliceStart: 6,
     },
     {
       key: 'boss',
       title: `Boss Cửa · Tổng kiểm tra HSK ${unit.level}`,
       subtitle: `Thử thách cao nhất · Đủ 4 kỹ năng + Viết`,
       kind: 'boss',
-      exerciseTarget: 9,
+      exerciseTarget: 9 + boost,
       xp: 75 + unit.level * 8,
       sliceStart: 2,
     },
   ];
 
-  // Always end the unit with the Boss stage!
+  // Always end the unit with the Boss stage! For HSK 2 & 3 (needed=5), include listen, read, write, exam, boss!
+  const bossTpl = templates[5];
   const chosenTemplates =
     needed === 1
-      ? [templates[4]]
-      : [...templates.slice(0, needed - 1), templates[4]];
+      ? [bossTpl]
+      : needed === 5
+        ? [templates[0], templates[1], templates[2], templates[3], bossTpl]
+        : [...templates.slice(0, Math.min(needed - 1, 4)), bossTpl];
 
   chosenTemplates.forEach((tpl, idx) => {
     const order = startCount + idx + 1;
@@ -379,6 +405,95 @@ function buildProgressiveStages(
       stageVocab.slice(1, 3).forEach((v, i) => {
         addEx(makeFillBlank(`${baseId}-fb-${i}`, v, pool, 'Chọn từ điền khuyết hợp ngữ cảnh nhất:'));
       });
+    } else if (tpl.key === 'write') {
+      // Dedicated Hanzi writing + syntax stage (learning-first!)
+      const seenChars = new Set<string>();
+      for (const v of stageVocab) {
+        if (seenChars.size >= 3) break;
+        const ch = [...v.hanzi].find((c) => /[\u4e00-\u9fff]/.test(c) && !seenChars.has(c));
+        if (ch) {
+          seenChars.add(ch);
+          addEx({
+            id: `${baseId}-wr-${seenChars.size}`,
+            type: 'write',
+            promptVi: `[Viết chuẩn] Tập viết nét chữ "${ch}" trong từ "${v.hanzi}":`,
+            char: ch,
+            pinyin: v.pinyin,
+            meaning: v.meaning,
+            hint: v.tip || 'Viết từ trái sang phải, từ trên xuống dưới nhé!',
+          });
+        }
+      }
+      stageVocab.slice(0, 3).forEach((v, i) => {
+        const wo = buildWordOrderTokens(v, pool, `${baseId}-wo-${i}`);
+        if (wo) {
+          addEx({
+            id: `${baseId}-wo-${i}`,
+            type: 'word-order',
+            promptVi: '[Ngữ pháp] Xếp câu tiếng Trung hoàn chỉnh:',
+            meaningVi: v.exampleMeaning,
+            targetHanzi: wo.targetClean,
+            targetPinyin: v.examplePinyin,
+            tokens: wo.tokens,
+            distractors: wo.distractors,
+          });
+        }
+      });
+      stageVocab.slice(0, 2).forEach((v, i) => {
+        addEx(makeFillBlank(`${baseId}-fb-${i}`, v, pool, '[Từ vựng] Chọn từ đúng điền vào chỗ trống:'));
+      });
+    } else if (tpl.key === 'exam') {
+      // Mini academic exam covering Listen + Read + Fill-blank + Word-order + Write + Speak
+      if (stageVocab.length >= 4) {
+        addEx(makeMatchPairs(`${baseId}-mp`, stageVocab.slice(0, 4), '[Kiểm tra] Ghép chuẩn 4 cặp từ trọng tâm:'));
+      }
+      stageVocab.slice(0, 2).forEach((v, i) => {
+        addEx(makeListenMcq(`${baseId}-lm-${i}`, v, pool, '[Nghe hiểu] Nghe câu mẫu và chọn từ khóa đúng:'));
+      });
+      stageVocab.slice(1, 3).forEach((v, i) => {
+        addEx(makeReadMatch(`${baseId}-rm-${i}`, v, pool, '[Đọc hiểu] Chọn nghĩa chính xác của câu sau:'));
+      });
+      stageVocab.slice(2, 4).forEach((v, i) => {
+        addEx(makeFillBlank(`${baseId}-fb-${i}`, v, pool, '[Ngữ cảnh] Điền từ chuẩn xác nhất:'));
+      });
+      if (stageVocab[0]) {
+        const wo = buildWordOrderTokens(stageVocab[0], pool, `${baseId}-wo-0`);
+        if (wo) {
+          addEx({
+            id: `${baseId}-wo-0`,
+            type: 'word-order',
+            promptVi: '[Xếp câu] Hoàn thiện trật tự câu chuẩn HSK:',
+            meaningVi: stageVocab[0].exampleMeaning,
+            targetHanzi: wo.targetClean,
+            targetPinyin: stageVocab[0].examplePinyin,
+            tokens: wo.tokens,
+            distractors: wo.distractors,
+          });
+        }
+      }
+      const exWrite = stageVocab.find((v) => /[\u4e00-\u9fff]/.test(v.hanzi));
+      if (exWrite) {
+        const ch = [...exWrite.hanzi].find((c) => /[\u4e00-\u9fff]/.test(c)) ?? exWrite.hanzi[0];
+        addEx({
+          id: `${baseId}-wr-0`,
+          type: 'write',
+          promptVi: `[Viết chữ] Luyện bút thuận chữ "${ch}" (${exWrite.hanzi}):`,
+          char: ch,
+          pinyin: exWrite.pinyin,
+          meaning: exWrite.meaning,
+          hint: exWrite.tip || 'Viết đúng thứ tự nét nhé!',
+        });
+      }
+      if (stageVocab[1]) {
+        addEx({
+          id: `${baseId}-sp-0`,
+          type: 'speak',
+          promptVi: '[Nói chuẩn] Đọc to câu sau rõ từng thanh điệu:',
+          hanzi: cleanSentence(stageVocab[1].exampleHanzi),
+          pinyin: stageVocab[1].examplePinyin,
+          meaning: stageVocab[1].exampleMeaning,
+        });
+      }
     } else if (tpl.key === 'syntax') {
       stageVocab.slice(0, 3).forEach((v, i) => {
         const wo = buildWordOrderTokens(v, pool, `${baseId}-wo-${i}`);
@@ -498,7 +613,9 @@ function buildProgressiveStages(
 export function enrichHsk23Lesson(
   lesson: LessonData,
   unitVocabPool: VocabItem[],
-  vocabMap: Record<string, VocabItem>
+  vocabMap: Record<string, VocabItem>,
+  targetExercises = MIN_HSK23_EXERCISES,
+  requireDeepSkills = false
 ): LessonData {
   const enhancement = HSK23_LESSON_ENHANCEMENTS[lesson.id];
   const existingExercises = [...lesson.exercises];
@@ -526,7 +643,7 @@ export function enrichHsk23Lesson(
 
   // 1. Add a match-pairs drill if lesson has >= 3 vocab items and doesn't already have one
   const hasMatchPairs = existingExercises.some((e) => e.type === 'match-pairs');
-  if (!hasMatchPairs && combinedPool.length >= 3 && existingExercises.length < MIN_HSK23_EXERCISES + 1) {
+  if (!hasMatchPairs && combinedPool.length >= 3 && existingExercises.length < targetExercises + 1) {
     const pairItems = combinedPool.slice(0, Math.min(4, combinedPool.length));
     existingExercises.push({
       id: `${lesson.id}-auto-mp`,
@@ -541,11 +658,54 @@ export function enrichHsk23Lesson(
     });
   }
 
+  // 1b. For HSK 2 & 3 (study-first mode), ensure EVERY lesson includes at least 1 Hanzi write
+  //     AND 1 word-order syntax drill (not just multiple-choice clicking!).
+  if (requireDeepSkills && combinedPool.length >= 3) {
+    if (!existingExercises.some((e) => e.type === 'write')) {
+      const target = lessonVocab.find((v) => /[\u4e00-\u9fff]/.test(v.hanzi)) ?? combinedPool[0];
+      const ch = [...target.hanzi].find((c) => /[\u4e00-\u9fff]/.test(c));
+      const id = `${lesson.id}-auto-wr-${target.id}`;
+      if (ch && !existingIds.has(id)) {
+        existingExercises.push({
+          id,
+          type: 'write',
+          promptVi: `Luyện viết chữ "${ch}" trong từ "${target.hanzi}":`,
+          char: ch,
+          pinyin: target.pinyin,
+          meaning: target.meaning,
+          hint: target.tip || 'Viết từ trái sang phải, từ trên xuống dưới nhé!',
+        });
+        existingIds.add(id);
+      }
+    }
+    if (!existingExercises.some((e) => e.type === 'word-order')) {
+      for (const cand of combinedPool) {
+        const id = `${lesson.id}-auto-wo-${cand.id}`;
+        if (existingIds.has(id)) continue;
+        const wo = buildWordOrderTokens(cand, combinedPool, id);
+        if (wo) {
+          existingExercises.push({
+            id,
+            type: 'word-order',
+            promptVi: 'Sắp xếp thành câu tiếng Trung đúng ngữ pháp:',
+            meaningVi: cand.exampleMeaning,
+            targetHanzi: wo.targetClean,
+            targetPinyin: cand.examplePinyin,
+            tokens: wo.tokens,
+            distractors: wo.distractors,
+          });
+          existingIds.add(id);
+          break;
+        }
+      }
+    }
+  }
+
   // 2. Add fill-blank exercises built directly from vocab example sentences
   const existingFillCount = existingExercises.filter((e) => e.type === 'fill-blank').length;
   if (existingFillCount === 0 && combinedPool.length >= 3) {
     for (const target of lessonVocab) {
-      if (existingExercises.length >= MIN_HSK23_EXERCISES + 1) break;
+      if (existingExercises.length >= targetExercises + 1) break;
       const idx = target.exampleHanzi.indexOf(target.hanzi);
       if (idx === -1) continue;
       const distractors = combinedPool
@@ -572,16 +732,17 @@ export function enrichHsk23Lesson(
         correctIndex,
         explanationVi: `"${target.hanzi}" (${target.pinyin}) nghĩa là "${target.meaning}". ${target.tip}`,
       });
+      existingIds.add(`${lesson.id}-auto-fb-${target.id}`);
       break;
     }
   }
 
-  // 3. Top up with listening, reading-in-context, and speaking drills until >= MIN_HSK23_EXERCISES
+  // 3. Top up with listening, reading, fill-blank, word-order, speaking & writing until >= targetExercises
   let cursor = 0;
-  while (existingExercises.length < MIN_HSK23_EXERCISES && combinedPool.length >= 3 && cursor < combinedPool.length * 2) {
+  while (existingExercises.length < targetExercises && combinedPool.length >= 3 && cursor < combinedPool.length * 4) {
     const target = combinedPool[cursor % combinedPool.length];
     const distractors = combinedPool.filter((v) => v.id !== target.id).slice(0, 2);
-    const stepKind = cursor % 3;
+    const stepKind = requireDeepSkills ? cursor % 5 : cursor % 3;
     cursor += 1;
 
     if (stepKind === 0) {
@@ -625,7 +786,7 @@ export function enrichHsk23Lesson(
         correctIndex,
       });
       existingIds.add(id);
-    } else {
+    } else if (stepKind === 2) {
       const id = `${lesson.id}-auto-sp-${target.id}`;
       if (existingIds.has(id)) continue;
       existingExercises.push({
@@ -637,6 +798,31 @@ export function enrichHsk23Lesson(
         meaning: target.exampleMeaning,
       });
       existingIds.add(id);
+    } else if (stepKind === 3) {
+      const id = `${lesson.id}-auto-fb2-${target.id}`;
+      if (existingIds.has(id)) continue;
+      const fb = makeFillBlank(id, target, combinedPool, 'Điền từ đúng ngữ cảnh vào chỗ trống:');
+      if (fb) {
+        existingExercises.push(fb);
+        existingIds.add(id);
+      }
+    } else {
+      const id = `${lesson.id}-auto-wo2-${target.id}`;
+      if (existingIds.has(id)) continue;
+      const wo = buildWordOrderTokens(target, combinedPool, id);
+      if (wo) {
+        existingExercises.push({
+          id,
+          type: 'word-order',
+          promptVi: 'Xếp từ thành câu tiếng Trung chuẩn xác:',
+          meaningVi: target.exampleMeaning,
+          targetHanzi: wo.targetClean,
+          targetPinyin: target.examplePinyin,
+          tokens: wo.tokens,
+          distractors: wo.distractors,
+        });
+        existingIds.add(id);
+      }
     }
   }
 
