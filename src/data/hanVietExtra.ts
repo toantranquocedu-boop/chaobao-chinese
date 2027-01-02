@@ -173,4 +173,9 @@ export const HAN_VIET_EXTRA: Record<string, HanVietCharInfo> = {
   办: { hanViet: 'BIỆN', radical: '力 (lực)', strokes: 4, noteVi: 'Làm việc, biện pháp (办法, 办公室).' },
   化: { hanViet: 'HÓA', radical: '匕 (chủy)', strokes: 4, noteVi: 'Biến hóa, văn hóa (变化, 文化).' },
   菜: { hanViet: 'THÁI', radical: '艹 (thảo)', strokes: 11, noteVi: 'Rau, món ăn (蔬菜, 菜单, 做菜).' },
+  再: { hanViet: 'TÁI', radical: '冂 (quynh)', strokes: 6, noteVi: 'Lại lần nữa (再见, 再次).' },
+  起: { hanViet: 'KHỞI', radical: '走 (tẩu)', strokes: 10, noteVi: 'Đứng dậy, bắt đầu (起床, 对不起, 一起).' },
+  没: { hanViet: 'MỘT', radical: '氵 (thủy)', strokes: 7, noteVi: 'Chưa, không có (没关系, 没有).' },
+  系: { hanViet: 'HỆ', radical: '糸 (mịch)', strokes: 7, noteVi: 'Quan hệ, liên hệ (关系, 联系).' },
+  熊: { hanViet: 'HÙNG', radical: '灬 (hỏa)', strokes: 14, noteVi: 'Con gấu (熊猫).' },
 };

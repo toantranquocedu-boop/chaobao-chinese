@@ -27,3 +27,6 @@ tải về mới nhất/
 *.njsproj
 *.sln
 *.sw?
+
+.vercel
+.env*
