@@ -67,6 +67,7 @@ import { VOCAB_LIST, getVocabHskLevel } from '../data/vocab';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { HanziTracer } from './HanziTracer';
 import { ToneText } from './ToneText';
+import trifectaScene from '../assets/images/hsk5_scene_lijiang.webp';
 
 interface TrifectaHubProps {
   speechRate: number;
@@ -272,7 +273,12 @@ export function TrifectaHub({
 
   return (
     <div className="tri-hub">
-      <div className="tri-hero">
+      <div
+        className="tri-hero tri-hero--scenic"
+        style={{
+          ['--cb-hero-img' as string]: `url(${trifectaScene})`,
+        }}
+      >
         <div>
           <div className="tri-kicker">CHAO BAO · KHO THỰC CHIẾN TOÀN DIỆN (HSK 1–5)</div>
           <h2>Tinh hoa: Đọc hiểu · Phản xạ · Hán–Việt</h2>

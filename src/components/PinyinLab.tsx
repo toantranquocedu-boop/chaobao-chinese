@@ -5,6 +5,7 @@ import type { ToneQuizItem } from '../data/pinyinData';
 import { pickRandomPraiseVi, playChime, speakChinese, speakVietnamese } from '../utils/audio';
 import { ChaoMascot } from './ChaoMascot';
 import { ToneText } from './ToneText';
+import pinyinScene from '../assets/images/hsk5_scene_guilin.webp';
 
 interface PinyinLabProps {
   speechRate: number;
@@ -49,12 +50,19 @@ export function PinyinLab({ speechRate, soundFx, onEarnXp }: PinyinLabProps) {
 
   return (
     <div>
-      <div className="section-header">
+      <div
+        className="section-header cb-scenic-hero"
+        style={{
+          ['--cb-hero-color' as string]: '#0f4c81',
+          ['--cb-hero-img' as string]: `url(${pinyinScene})`,
+        }}
+      >
         <div>
-          <h1>Phòng Luyện Pinyin & 4 Thanh Điệu</h1>
+          <div className="cb-scenic-kicker">NỀN TẢNG PHÁT ÂM CHUẨN BẮC KINH</div>
+          <h1>Phòng Luyện Pinyin &amp; 4 Thanh Điệu</h1>
           <p>Chạm để nghe từng âm chuẩn Bắc Kinh — nền tảng giúp bé nói hay từ ngày đầu!</p>
         </div>
-        <ChaoMascot size={62} mood="happy" />
+        <ChaoMascot size={64} mood="happy" />
       </div>
 
       {/* Accessible Tablist (modern-web-guidance: single row, underline indicator) */}

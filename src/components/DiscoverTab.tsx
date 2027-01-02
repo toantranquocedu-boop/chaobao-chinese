@@ -28,6 +28,7 @@ import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { ChaoMascot } from './ChaoMascot';
 import { ToneText } from './ToneText';
 import { TrifectaHub } from './TrifectaHub';
+import discoverScene from '../assets/images/hsk5_scene_beijing.webp';
 
 interface DiscoverTabProps {
   progress: UserProgress;
@@ -650,14 +651,21 @@ export function DiscoverTab({
 
   return (
     <div>
-      <div className="section-header">
+      <div
+        className="section-header cb-scenic-hero"
+        style={{
+          ['--cb-hero-color' as string]: '#312e81',
+          ['--cb-hero-img' as string]: `url(${discoverScene})`,
+        }}
+      >
         <div>
+          <div className="cb-scenic-kicker">KHO TRI THỨC &amp; TỪ ĐIỂN CHIẾT TỰ · HSK 2–5</div>
           <h1>Kho Tri Thức Tiếng Trung</h1>
           <p>
-            Kho truyện ngắn HSK 2–3 ({STORIES.length} truyện), Ngữ pháp ({allGrammar.length} mẫu), Từ điển ({VOCAB_LIST.length} từ) và Văn hóa!
+            Đọc hiểu HSK 2–5, Ngữ pháp ({allGrammar.length} mẫu), Từ điển Hán–Việt ({VOCAB_LIST.length} từ), Truyện ngắn &amp; Văn hóa!
           </p>
         </div>
-        <ChaoMascot size={62} mood="happy" />
+        <ChaoMascot size={64} mood="happy" />
       </div>
 
       <div className="cb-tablist" role="tablist" aria-label="Mục Kho Tri Thức">

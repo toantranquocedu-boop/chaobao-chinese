@@ -30,6 +30,7 @@ import {
 import { ChaoMascot } from './ChaoMascot';
 import { AudioDictationPanel, DifficultTonePanel } from './ReviewAudioLabs';
 import { ToneText } from './ToneText';
+import reviewScene from '../assets/images/hsk5_scene_study.webp';
 
 interface ReviewCenterProps {
   progress: UserProgress;
@@ -412,12 +413,18 @@ export function ReviewCenter({
   return (
     <div className="review-lux-shell srs-dashboard-shell">
       {/* Header */}
-      <div className="section-header srs-dash-header">
+      <div
+        className="section-header srs-dash-header cb-scenic-hero"
+        style={{
+          ['--cb-hero-color' as string]: '#0f5c5c',
+          ['--cb-hero-img' as string]: `url(${reviewScene})`,
+        }}
+      >
         <div>
-          <div className="boutique-kicker">BẢNG ĐIỀU KHIỂN HỌC TẬP · SRS &amp; HSK 5</div>
+          <div className="cb-scenic-kicker">BẢNG ĐIỀU KHIỂN HỌC TẬP · SRS &amp; HSK 2–5</div>
           <h1 className="review-lux-title">Trung Tâm Ôn Tập Thông Minh</h1>
           <p>
-            Cân bằng ghi nhớ dài hạn và ôn thi HSK 5: nghe gõ song song, phân biệt thanh điệu khó và theo dõi sổ lỗi sai hợp nhất.
+            Cân bằng ghi nhớ dài hạn và ôn thi HSK 2–5: nghe gõ song song, phân biệt thanh điệu khó và theo dõi sổ lỗi sai hợp nhất.
           </p>
         </div>
       </div>
