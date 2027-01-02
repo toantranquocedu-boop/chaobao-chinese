@@ -448,7 +448,11 @@ export function MonsterBattleModal({
         : `${childName} cùng đồng đội tung ${skill.name} (-1 đòn)!`
     );
     setLastHitSummary(`-1/10 HP · ${isCrit ? 'Chí mạng!' : 'Chuẩn xác!'}`);
-    setLastActionTag({ actor: childName, skill: skill.name, dmg: '-1 đòn' });
+    setLastActionTag({
+      actor: combo >= 3 ? `Đội 5 bạn & ${childName}` : `${childName} & đồng đội`,
+      skill: skill.name,
+      dmg: '-1 đòn',
+    });
 
     if (skill.healAmount > 0) {
       setHeroHp((hp) => Math.min(HERO_MAX_HP, hp + skill.healAmount));
@@ -769,8 +773,8 @@ export function MonsterBattleModal({
             <div className="ml-boss-shadow" aria-hidden="true" />
           </div>
 
-          {/* 5-Hero Co-Op Raid Squad Standing Below Giant Boss */}
-          <div className={`ml-squad-row is-${heroAnim}`} aria-hidden="true">
+          {/* 5-Hero Co-Op Raid Squad Orbiting & Strafing Around Giant Boss */}
+          <div className={`ml-squad-orbit is-${heroAnim}`} aria-hidden="true">
             {raidSquad.map((member, idx) => {
               const firing =
                 Boolean(activeSkillFx && activeSkillFx !== 'monster') &&
@@ -778,7 +782,7 @@ export function MonsterBattleModal({
               return (
                 <div
                   key={member.id}
-                  className={`ml-squad-member slot-${idx} ${member.isLeader ? 'is-leader' : ''}`}
+                  className={`ml-orbiter orbiter-${idx} ${member.isLeader ? 'is-leader' : ''}`}
                   style={
                     {
                       '--member-color': member.color,
@@ -795,19 +799,93 @@ export function MonsterBattleModal({
             })}
           </div>
 
-          {/* Dramatic Elemental Spell VFX Shooting FROM Mini Hero UP INTO Giant Boss */}
+          {/* Cinematic Multi-Part Elemental Spell VFX */}
           {activeSkillFx && (
             <div className={`ml-fx is-${activeSkillFx}`} aria-hidden="true">
-              {activeSkillFx !== 'monster' && (
-                <div className={`ml-hero-beam is-${activeSkillFx}`} />
+              {activeSkillFx === 'thunder' && (
+                <div className="ml-vfx-thunder">
+                  <div className="ml-sky-flash" />
+                  <svg viewBox="0 0 360 320" className="ml-bolt-svg">
+                    <path d="M180 0 L152 92 L198 104 L142 208 L184 214 L126 318" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinejoin="round" />
+                    <path d="M180 0 L152 92 L198 104 L142 208 L184 214 L126 318" fill="none" stroke="#c084fc" strokeWidth="18" strokeLinejoin="round" opacity="0.55" />
+                    <path d="M98 12 L126 84 L96 102 L148 188" fill="none" stroke="#fde047" strokeWidth="5" strokeLinejoin="round" />
+                    <path d="M262 18 L228 96 L256 112 L206 204" fill="none" stroke="#7dd3fc" strokeWidth="5" strokeLinejoin="round" />
+                    <path d="M198 104 L244 156 L226 174 L268 232" fill="none" stroke="#e9d5ff" strokeWidth="3.5" strokeLinejoin="round" />
+                  </svg>
+                  <div className="ml-thunder-ring" />
+                </div>
               )}
-              {activeSkillFx === 'slash' && <div className="ml-fx-slash" />}
-              {activeSkillFx === 'ice' && <div className="ml-fx-ice" />}
-              {activeSkillFx === 'shield' && <div className="ml-fx-shield" />}
-              {activeSkillFx === 'thunder' && <div className="ml-fx-thunder" />}
-              {activeSkillFx === 'dragon' && <div className="ml-fx-dragon" />}
-              {activeSkillFx === 'phoenix' && <div className="ml-fx-phoenix" />}
-              {activeSkillFx === 'monster' && <div className="ml-fx-monster" />}
+
+              {activeSkillFx === 'slash' && (
+                <div className="ml-vfx-slash">
+                  <svg viewBox="0 0 360 280" className="ml-slash-svg">
+                    <path d="M40 240 Q180 120 320 36" fill="none" stroke="#e0f2fe" strokeWidth="14" strokeLinecap="round" className="ml-slash-arc-a" />
+                    <path d="M40 240 Q180 120 320 36" fill="none" stroke="#38bdf8" strokeWidth="26" strokeLinecap="round" opacity="0.45" />
+                    <path d="M44 42 Q180 148 318 242" fill="none" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" className="ml-slash-arc-b" />
+                    <path d="M44 42 Q180 148 318 242" fill="none" stroke="#7dd3fc" strokeWidth="22" strokeLinecap="round" opacity="0.42" />
+                  </svg>
+                </div>
+              )}
+
+              {activeSkillFx === 'ice' && (
+                <div className="ml-vfx-ice">
+                  <svg viewBox="0 0 320 320" className="ml-ice-svg">
+                    <g stroke="#cffafe" strokeWidth="6" strokeLinecap="round">
+                      <line x1="160" y1="32" x2="160" y2="288" />
+                      <line x1="48" y1="96" x2="272" y2="224" />
+                      <line x1="272" y1="96" x2="48" y2="224" />
+                    </g>
+                    <polygon points="160,54 252,107 252,213 160,266 68,213 68,107" fill="rgba(6,182,212,0.24)" stroke="#67e8f9" strokeWidth="5" />
+                    <polygon points="28,160 98,136 98,184" fill="#a5f3fc" />
+                    <polygon points="292,160 222,136 222,184" fill="#a5f3fc" />
+                  </svg>
+                  <div className="ml-ice-burst" />
+                </div>
+              )}
+
+              {activeSkillFx === 'dragon' && (
+                <div className="ml-vfx-dragon">
+                  <div className="ml-fire-pillar" />
+                  <div className="ml-fire-ring" />
+                  <div className="ml-fire-ring is-outer" />
+                </div>
+              )}
+
+              {activeSkillFx === 'phoenix' && (
+                <div className="ml-vfx-phoenix">
+                  <svg viewBox="0 0 420 260" className="ml-phoenix-svg">
+                    <path d="M210 176 Q142 96 18 46 Q68 118 112 138 Q64 146 34 178 Q128 178 210 198 Q292 178 386 178 Q356 146 308 138 Q352 118 402 46 Q278 96 210 176 Z" fill="url(#phxGrad)" stroke="#fef08a" strokeWidth="4" />
+                    <defs>
+                      <linearGradient id="phxGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.92" />
+                        <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.92" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div className="ml-fire-ring is-pink" />
+                </div>
+              )}
+
+              {activeSkillFx === 'shield' && (
+                <div className="ml-vfx-shield">
+                  <svg viewBox="0 0 300 300" className="ml-shield-svg">
+                    <polygon points="150,24 258,86 258,214 150,276 42,214 42,86" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" strokeWidth="6" />
+                    <circle cx="150" cy="150" r="96" fill="none" stroke="#a7f3d0" strokeWidth="4" strokeDasharray="16 10" />
+                  </svg>
+                </div>
+              )}
+
+              {activeSkillFx === 'monster' && (
+                <div className="ml-vfx-claw">
+                  <svg viewBox="0 0 360 280" className="ml-claw-svg">
+                    <path d="M84 36 Q156 138 222 250" fill="none" stroke="#ef4444" strokeWidth="14" strokeLinecap="round" />
+                    <path d="M138 26 Q202 128 264 238" fill="none" stroke="#fecaca" strokeWidth="12" strokeLinecap="round" />
+                    <path d="M196 32 Q250 124 302 224" fill="none" stroke="#dc2626" strokeWidth="11" strokeLinecap="round" />
+                  </svg>
+                  <div className="ml-fx-monster" />
+                </div>
+              )}
             </div>
           )}
 

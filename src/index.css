@@ -24790,6 +24790,263 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   100% { transform: translateY(-165px) scaleY(1.2); opacity: 0; }
 }
 
+/* ============================================================
+ * LIVELY 5-HERO ORBITING RAID + CINEMATIC SVG SPELL VFX
+ * ============================================================ */
+.ml-squad-orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ml-orbiter {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform;
+}
+
+.ml-orbiter.orbiter-0 { animation: mlOrbit0 7.6s ease-in-out infinite; }
+.ml-orbiter.orbiter-1 { animation: mlOrbit1 6.4s ease-in-out infinite; }
+.ml-orbiter.orbiter-2 { animation: mlOrbit2 5.8s ease-in-out infinite; z-index: 7; }
+.ml-orbiter.orbiter-3 { animation: mlOrbit3 6.8s ease-in-out infinite; }
+.ml-orbiter.orbiter-4 { animation: mlOrbit4 8.0s ease-in-out infinite; }
+
+.ml-squad-orbit.is-attack .ml-orbiter .ml-squad-img {
+  animation: mlMiniLaunch 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--member-delay, 0ms);
+}
+
+.ml-squad-orbit.is-hit .ml-orbiter .ml-squad-img {
+  animation: mlBossHit 0.35s ease-out both;
+}
+
+@keyframes mlOrbit0 {
+  0%   { transform: translate(-235px, -22px) scale(0.92); z-index: 5; }
+  25%  { transform: translate(-182px, -48px) scale(0.84); z-index: 3; }
+  50%  { transform: translate(-146px, -10px) scale(0.98); z-index: 6; }
+  75%  { transform: translate(-204px, 4px) scale(1.0); z-index: 6; }
+  100% { transform: translate(-235px, -22px) scale(0.92); z-index: 5; }
+}
+
+@keyframes mlOrbit1 {
+  0%   { transform: translate(-122px, -4px) scale(1.0); z-index: 6; }
+  25%  { transform: translate(-158px, -28px) scale(0.9); z-index: 5; }
+  50%  { transform: translate(-96px, -50px) scale(0.85); z-index: 3; }
+  75%  { transform: translate(-74px, -2px) scale(1.02); z-index: 6; }
+  100% { transform: translate(-122px, -4px) scale(1.0); z-index: 6; }
+}
+
+@keyframes mlOrbit2 {
+  0%   { transform: translate(-36px, 0px) scale(1.06); }
+  25%  { transform: translate(6px, -12px) scale(1.02); }
+  50%  { transform: translate(-62px, -10px) scale(1.03); }
+  75%  { transform: translate(-14px, 2px) scale(1.08); }
+  100% { transform: translate(-36px, 0px) scale(1.06); }
+}
+
+@keyframes mlOrbit3 {
+  0%   { transform: translate(64px, -4px) scale(1.0); z-index: 6; }
+  25%  { transform: translate(102px, -38px) scale(0.86); z-index: 3; }
+  50%  { transform: translate(126px, -10px) scale(0.96); z-index: 6; }
+  75%  { transform: translate(42px, -22px) scale(0.94); z-index: 5; }
+  100% { transform: translate(64px, -4px) scale(1.0); z-index: 6; }
+}
+
+@keyframes mlOrbit4 {
+  0%   { transform: translate(168px, -18px) scale(0.92); z-index: 5; }
+  25%  { transform: translate(136px, -4px) scale(1.0); z-index: 6; }
+  50%  { transform: translate(188px, -46px) scale(0.84); z-index: 3; }
+  75%  { transform: translate(148px, -30px) scale(0.92); z-index: 5; }
+  100% { transform: translate(168px, -18px) scale(0.92); z-index: 5; }
+}
+
+@media (max-width: 640px) {
+  .ml-orbiter { bottom: 48px; }
+  @keyframes mlOrbit0 {
+    0%, 100% { transform: translate(-148px, -18px) scale(0.84); }
+    50%      { transform: translate(-114px, -34px) scale(0.76); }
+  }
+  @keyframes mlOrbit1 {
+    0%, 100% { transform: translate(-84px, -4px) scale(0.88); }
+    50%      { transform: translate(-106px, -26px) scale(0.8); }
+  }
+  @keyframes mlOrbit2 {
+    0%, 100% { transform: translate(-28px, 0px) scale(0.96); }
+    50%      { transform: translate(-4px, -10px) scale(0.92); }
+  }
+  @keyframes mlOrbit3 {
+    0%, 100% { transform: translate(40px, -4px) scale(0.88); }
+    50%      { transform: translate(68px, -26px) scale(0.8); }
+  }
+  @keyframes mlOrbit4 {
+    0%, 100% { transform: translate(96px, -18px) scale(0.84); }
+    50%      { transform: translate(78px, -34px) scale(0.76); }
+  }
+}
+
+/* Cinematic Multi-Part Elemental Spell VFX */
+.ml-vfx-thunder,
+.ml-vfx-slash,
+.ml-vfx-ice,
+.ml-vfx-dragon,
+.ml-vfx-phoenix,
+.ml-vfx-shield,
+.ml-vfx-claw {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.ml-sky-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.9), rgba(168, 85, 247, 0.45) 60%, transparent);
+  animation: mlSkyStrobe 0.56s ease-out forwards;
+}
+
+.ml-bolt-svg {
+  width: 380px;
+  height: 100%;
+  filter: drop-shadow(0 0 18px #c084fc) drop-shadow(0 0 36px #7dd3fc);
+  animation: mlBoltStrike 0.54s ease-out forwards;
+}
+
+.ml-thunder-ring {
+  position: absolute;
+  width: 260px;
+  height: 68px;
+  bottom: 46px;
+  border-radius: 999px;
+  border: 5px solid #e9d5ff;
+  box-shadow: 0 0 42px #a855f7, 0 0 70px #fde047;
+  animation: mlFxPulseBurst 0.52s ease-out forwards;
+}
+
+.ml-slash-svg {
+  width: 340px;
+  height: 260px;
+  filter: drop-shadow(0 0 18px #38bdf8) drop-shadow(0 0 36px #ffffff);
+  animation: mlFxSlashCross 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ml-ice-svg {
+  width: 290px;
+  height: 290px;
+  filter: drop-shadow(0 0 22px #06b6d4) drop-shadow(0 0 40px #cffafe);
+  animation: mlFxIceSeal 0.58s ease-out forwards;
+}
+
+.ml-ice-burst {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(207, 250, 254, 0.55), transparent 72%);
+  animation: mlFxPulseBurst 0.52s ease-out forwards;
+}
+
+.ml-fire-pillar {
+  width: 140px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(0deg, #fffbeb 0%, #f59e0b 32%, #ef4444 68%, transparent 100%);
+  box-shadow: 0 0 64px #f97316, 0 0 96px #dc2626;
+  animation: mlPillarErupt 0.58s ease-out forwards;
+}
+
+.ml-fire-ring {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 999px;
+  border: 10px solid #fbbf24;
+  box-shadow: 0 0 48px #ef4444, inset 0 0 36px #f97316;
+  animation: mlFxPulseBurst 0.56s ease-out forwards;
+}
+
+.ml-fire-ring.is-outer {
+  border-color: #ef4444;
+  animation-delay: 0.1s;
+}
+
+.ml-fire-ring.is-pink {
+  border-color: #ec4899;
+  box-shadow: 0 0 54px #ec4899, 0 0 80px #fbbf24;
+}
+
+.ml-phoenix-svg {
+  width: 400px;
+  height: 260px;
+  filter: drop-shadow(0 0 26px #f59e0b) drop-shadow(0 0 44px #ec4899);
+  animation: mlPhoenixSoar 0.62s cubic-bezier(0.18, 0.89, 0.32, 1.2) forwards;
+}
+
+.ml-shield-svg {
+  width: 290px;
+  height: 290px;
+  filter: drop-shadow(0 0 28px #10b981);
+  animation: mlShieldSpinBurst 0.62s ease-out forwards;
+}
+
+.ml-claw-svg {
+  width: 340px;
+  height: 260px;
+  filter: drop-shadow(0 0 20px #ef4444);
+  animation: mlFxSlashCross 0.44s ease-out forwards;
+}
+
+@keyframes mlSkyStrobe {
+  0% { opacity: 0.95; }
+  20% { opacity: 0.35; }
+  38% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+@keyframes mlBoltStrike {
+  0% { opacity: 0; transform: scaleY(0.1); transform-origin: top center; }
+  18% { opacity: 1; transform: scaleY(1.04); transform-origin: top center; }
+  42% { opacity: 0.45; }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+
+@keyframes mlFxSlashCross {
+  0% { opacity: 0; transform: scale(0.45) rotate(-10deg); }
+  45% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.38) rotate(6deg); }
+}
+
+@keyframes mlFxIceSeal {
+  0% { opacity: 0; transform: scale(0.3) rotate(-60deg); }
+  55% { opacity: 1; transform: scale(1.08) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.35) rotate(32deg); }
+}
+
+@keyframes mlPillarErupt {
+  0% { opacity: 0; transform: scaleY(0.1) scaleX(0.6); transform-origin: bottom center; }
+  45% { opacity: 1; transform: scaleY(1.05) scaleX(1.25); transform-origin: bottom center; }
+  100% { opacity: 0; transform: scaleY(1.2) scaleX(0.4); transform-origin: bottom center; }
+}
+
+@keyframes mlPhoenixSoar {
+  0% { opacity: 0; transform: scale(0.35) translateY(50px); }
+  50% { opacity: 1; transform: scale(1.14) translateY(-12px); }
+  100% { opacity: 0; transform: scale(1.36) translateY(-48px); }
+}
+
+@keyframes mlShieldSpinBurst {
+  0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  55% { opacity: 1; transform: scale(1.08) rotate(45deg); }
+  100% { opacity: 0; transform: scale(1.34) rotate(90deg); }
+}
+
 /* 5-Hero Co-Op Raid Squad Standing Below Giant Boss */
 .ml-squad-row {
   position: absolute;
