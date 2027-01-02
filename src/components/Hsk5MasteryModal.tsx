@@ -26,6 +26,12 @@ import {
   type Hsk5MockQuestion,
 } from '../data/hsk5MasteryData';
 import {
+  HSK5_VOL2_GRAMMAR,
+  HSK5_VOL2_SYNONYM_PAIRS,
+} from '../data/hsk5Vol2MasteryData';
+
+const ALL_HSK5_SYNONYM_PAIRS = [...HSK5_SYNONYM_PAIRS, ...HSK5_VOL2_SYNONYM_PAIRS];
+import {
   ALL_HSK5_MOCK_EXAMS,
   HSK5_FULL_LENGTH_EXAMS,
   HSK5_OFFICIAL_SOURCES,
@@ -106,9 +112,10 @@ export function Hsk5MasteryModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Hsk5MasteryTab>(initialTab);
   const [synQuery, setSynQuery] = useState('');
+  const [synVolFilter, setSynVolFilter] = useState<'all' | '5a' | '5b'>('all');
   const [synAnswers, setSynAnswers] = useState<Record<string, 'A' | 'B'>>({});
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
-  const [topicFilter, setTopicFilter] = useState<'all' | 'expansion' | 'collocation'>('all');
+  const [topicFilter, setTopicFilter] = useState<'all' | 'expansion' | 'collocation' | 'grammar5b'>('all');
 
   // Exam runner state
   const [examFilter, setExamFilter] = useState<'all' | 'full' | 'real' | 'textbook'>('all');
@@ -135,15 +142,22 @@ export function Hsk5MasteryModal({
   }, [open]);
 
   const filteredSynonyms = useMemo(() => {
+    const base =
+      synVolFilter === '5a'
+        ? HSK5_SYNONYM_PAIRS
+        : synVolFilter === '5b'
+        ? HSK5_VOL2_SYNONYM_PAIRS
+        : ALL_HSK5_SYNONYM_PAIRS;
     const q = synQuery.trim().toLowerCase();
-    if (!q) return HSK5_SYNONYM_PAIRS;
-    return HSK5_SYNONYM_PAIRS.filter((p) => {
+    if (!q) return base;
+    return base.filter((p) => {
       const hay = `${p.wordA} ${p.wordB} ${p.pinyinA} ${p.pinyinB} ${p.commonVi} ${p.diffAVi} ${p.diffBVi} bài ${p.lesson}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [synQuery]);
+  }, [synQuery, synVolFilter]);
 
   const filteredTopics = useMemo(() => {
+    if (topicFilter === 'grammar5b') return [];
     if (topicFilter === 'all') return HSK5_TOPIC_PACKS;
     return HSK5_TOPIC_PACKS.filter((p) => p.kind === topicFilter);
   }, [topicFilter]);
@@ -152,7 +166,7 @@ export function Hsk5MasteryModal({
     let total = 0;
     let answered = 0;
     let correct = 0;
-    for (const pair of HSK5_SYNONYM_PAIRS) {
+    for (const pair of ALL_HSK5_SYNONYM_PAIRS) {
       pair.drills.forEach((d, idx) => {
         total += 1;
         const key = `${pair.id}-${idx}`;
@@ -288,7 +302,7 @@ export function Hsk5MasteryModal({
         {/* Header */}
         <header className="hsk5-head">
           <div>
-            <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · 12 ĐƠN VỊ · 30 BÀI</div>
+            <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · 12 ĐƠN VỊ CHUẨN · 36 BÀI</div>
             <h2 className="hsk5-title">Trung tâm Tinh thông HSK 5</h2>
           </div>
           <button
@@ -314,7 +328,7 @@ export function Hsk5MasteryModal({
             }}
           >
             <BookOpen size={15} />
-            <span>Phân biệt từ (18)</span>
+            <span>Phân biệt từ ({ALL_HSK5_SYNONYM_PAIRS.length})</span>
           </button>
           <button
             type="button"
@@ -411,9 +425,27 @@ export function Hsk5MasteryModal({
 
         {/* Body */}
         <div className="hsk5-body">
-          {/* ============ TAB 1: 18 OFFICIAL 词语辨析 ============ */}
+          {/* ============ TAB 1: OFFICIAL 词语辨析 (5上 + 5下) ============ */}
           {tab === 'synonyms' && (
             <div className="hsk5-syn-pane">
+              <div className="hsk5-topic-filter" style={{ marginBottom: 10 }}>
+                {(
+                  [
+                    ['all', `Tất cả (${ALL_HSK5_SYNONYM_PAIRS.length})`],
+                    ['5a', `Quyển Thượng 5上 (${HSK5_SYNONYM_PAIRS.length})`],
+                    ['5b', `Quyển Hạ 5下 (${HSK5_VOL2_SYNONYM_PAIRS.length})`],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`hsk5-filter-btn ${synVolFilter === val ? 'is-active' : ''}`}
+                    onClick={() => setSynVolFilter(val)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <div className="hsk5-toolbar">
                 <div className="hsk5-search-wrap">
                   <Search size={16} className="hsk5-search-icon" />
@@ -422,7 +454,7 @@ export function Hsk5MasteryModal({
                     className="hsk5-search-input"
                     value={synQuery}
                     onChange={(e) => setSynQuery(e.target.value)}
-                    placeholder="Tìm cặp từ (vd: 如何, 悄悄, 忽视, Bài 7...)"
+                    placeholder="Tìm cặp từ (vd: 如何, 怀念, 偶然, 轻易, Bài 19...)"
                     aria-label="Tìm cặp từ gần nghĩa HSK 5"
                   />
                 </div>
@@ -1021,6 +1053,7 @@ export function Hsk5MasteryModal({
                     ['all', 'Tất cả'],
                     ['expansion', 'Chủ đề mở rộng (扩展)'],
                     ['collocation', 'Cụm từ cố định (搭配)'],
+                    ['grammar5b', `Ngữ pháp 5下 (${HSK5_VOL2_GRAMMAR.length} bài)`],
                   ] as const
                 ).map(([val, label]) => (
                   <button
@@ -1034,6 +1067,41 @@ export function Hsk5MasteryModal({
                 ))}
               </div>
 
+              {topicFilter === 'grammar5b' ? (
+                <div className="hsk5-topic-grid">
+                  {HSK5_VOL2_GRAMMAR.map((g) => (
+                    <section key={g.id} className="hsk5-topic-card">
+                      <div className="hsk5-topic-head">
+                        <span className="hsk5-lesson-tag">{g.unitTitle}</span>
+                        <h3>{g.title}</h3>
+                      </div>
+                      <p className="hsk5-common-vi" style={{ marginTop: 8 }}>
+                        <strong>Cấu trúc:</strong> {g.pattern}
+                      </p>
+                      <p className="hsk5-col-desc" style={{ marginTop: 6 }}>
+                        {g.explanation}
+                      </p>
+                      {g.examples.map((ex, i) => (
+                        <div key={i} className="hsk5-example-line" style={{ marginTop: 8 }}>
+                          <button
+                            type="button"
+                            className="hsk5-inline-play"
+                            onClick={() => speakChinese(ex.hanzi, speechRate)}
+                            aria-label={`Nghe ví dụ ${ex.hanzi}`}
+                          >
+                            <Volume2 size={13} />
+                          </button>
+                          <div>
+                            <div className="hanzi">{ex.hanzi}</div>
+                            {showPinyin && <ToneText text={ex.pinyin} className="hsk5-pinyin-xs" />}
+                            <div className="hsk5-ex-vi">{ex.meaning}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              ) : (
               <div className="hsk5-topic-grid">
                 {filteredTopics.map((pack) => (
                   <section key={pack.id} className="hsk5-topic-card">
@@ -1085,6 +1153,7 @@ export function Hsk5MasteryModal({
                   </section>
                 ))}
               </div>
+              )}
             </div>
           )}
         </div>

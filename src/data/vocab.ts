@@ -8,6 +8,7 @@ import { HSK3_BOOST_VOCAB } from './hsk3Boost';
 import { HSK4_EXTRA_VOCAB, HSK5_EXTRA_VOCAB } from './hsk45ExtraVocab';
 import { HSK45_VOCAB } from './hsk45Vocab';
 import { HSK5_STANDARD_VOCAB } from './hsk5StandardVocab';
+import { HSK5_VOL2_STANDARD_VOCAB } from './hsk5Vol2StandardVocab';
 import { HSK5_VOLUME2_VOCAB } from './hsk5Volume2Vocab';
 
 const BASE_VOCAB: VocabItem[] = [
@@ -132,6 +133,7 @@ const RAW_VOCAB_LIST: VocabItem[] = [
   ...HSK45_VOCAB,
   ...HSK4_EXTRA_VOCAB,
   ...HSK5_STANDARD_VOCAB,
+  ...HSK5_VOL2_STANDARD_VOCAB,
   ...HSK5_VOLUME2_VOCAB,
   ...HSK5_EXTRA_VOCAB,
 ];
@@ -161,6 +163,7 @@ const HSK4_ID_SET = new Set(HSK4_EXTRA_VOCAB.map((v) => v.id));
 
 const HSK5_ALL_ID_SET = new Set([
   ...HSK5_STANDARD_VOCAB.map((v) => v.id),
+  ...HSK5_VOL2_STANDARD_VOCAB.map((v) => v.id),
   ...HSK5_VOLUME2_VOCAB.map((v) => v.id),
   ...HSK5_EXTRA_VOCAB.map((v) => v.id),
 ]);

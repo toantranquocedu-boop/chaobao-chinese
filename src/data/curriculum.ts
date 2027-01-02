@@ -15,6 +15,7 @@ import {
 } from './hsk3Boost';
 import { HSK45_UNITS } from './hsk45Units';
 import { HSK5_STANDARD_UNITS } from './hsk5StandardUnits';
+import { HSK5_VOL2_STANDARD_UNITS } from './hsk5Vol2StandardUnits';
 import { HSK5_VOLUME2_UNITS } from './hsk5Volume2Units';
 import { VOCAB_LIST, VOCAB_MAP, getVocabHskLevel } from './vocab';
 import { enrichHsk23Unit } from '../utils/hskCurriculumUtils';
@@ -909,7 +910,8 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK23_MASTER_UNITS,
   ...HSK23_STANDARD_UNITS,
   ...HSK5_STANDARD_UNITS,
-  ...HSK5_VOLUME2_UNITS,
+  ...HSK5_VOL2_STANDARD_UNITS,
+  ...HSK5_VOLUME2_UNITS.map((u) => ({ ...u, order: u.order + 6 })),
   ...HSK45_UNITS,
 ];
 

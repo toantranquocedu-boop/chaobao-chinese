@@ -1,5 +1,6 @@
 import { HSK5_EXTRA_VOCAB } from '../data/hsk45ExtraVocab';
 import { HSK5_STANDARD_VOCAB } from '../data/hsk5StandardVocab';
+import { HSK5_VOL2_STANDARD_VOCAB } from '../data/hsk5Vol2StandardVocab';
 import { HSK5_VOLUME2_VOCAB } from '../data/hsk5Volume2Vocab';
 import { VOCAB_LIST } from '../data/vocab';
 import type { UserProgress, VocabItem } from '../types/learning';
@@ -56,6 +57,7 @@ export function getNextIntervalLabel(currentLevel: number, quality: 'again' | 'g
 
 const HSK5_ID_SET = new Set([
   ...HSK5_STANDARD_VOCAB.map((v) => v.id),
+  ...HSK5_VOL2_STANDARD_VOCAB.map((v) => v.id),
   ...HSK5_VOLUME2_VOCAB.map((v) => v.id),
   ...HSK5_EXTRA_VOCAB.map((v) => v.id),
 ]);
