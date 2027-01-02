@@ -55,17 +55,17 @@ export interface LuckyWheelSegment {
   weight: number;
 }
 
-export const PIECE_SALVAGE_COINS = 10;
+export const PIECE_SALVAGE_COINS = 6;
 export const CARD_SALVAGE_COINS: Record<'R' | 'SR' | 'SSR', number> = {
-  R: 12,
-  SR: 22,
-  SSR: 40,
+  R: 6,
+  SR: 12,
+  SSR: 22,
 };
 
 export const PITY_SSR_THRESHOLD = 12;
 export const MAX_GIFT_HISTORY = 40;
-export const FIRST_SPIN_COIN_COST = 90;
-export const REGULAR_SPIN_COIN_COST = 160;
+export const FIRST_SPIN_COIN_COST = 150;
+export const REGULAR_SPIN_COIN_COST = 260;
 export const MAX_DAILY_SPINS = 2;
 
 export const ROOM_BACKDROPS: RoomBackdropItem[] = [
@@ -278,12 +278,12 @@ export const SCHOLAR_TITLES: ScholarTitleItem[] = [
 
 export const LUCKY_WHEEL_SEGMENTS: LuckyWheelSegment[] = [
   { id: 'w-xp-35', label: '+15 XP đổi quà', shortLabel: '+15 XP', kind: 'xp', amount: 15, rarity: 'R', color: '#1b2b34', weight: 30 },
-  { id: 'w-coin-60', label: 'Túi 35 Xu vàng', shortLabel: '+35 Xu', kind: 'coins', amount: 35, rarity: 'SR', color: '#2b2214', weight: 12 },
+  { id: 'w-coin-60', label: 'Túi 20 Xu vàng', shortLabel: '+20 Xu', kind: 'coins', amount: 20, rarity: 'SR', color: '#2b2214', weight: 12 },
   { id: 'w-piece', label: '1 Mảnh ghép lễ hội', shortLabel: 'Mảnh ghép', kind: 'piece', amount: 1, rarity: 'SR', color: '#183029', weight: 9 },
   { id: 'w-xp-55', label: '+25 XP đổi quà', shortLabel: '+25 XP', kind: 'xp', amount: 25, rarity: 'R', color: '#222634', weight: 19 },
   { id: 'w-pity', label: '+1 Mốc Bảo đảm SSR', shortLabel: '+1 Mốc SSR', kind: 'pity', amount: 1, rarity: 'SR', color: '#331c20', weight: 8 },
   { id: 'w-card', label: '1 Thẻ Sưu Tập SR/SSR', shortLabel: 'Thẻ SR/SSR', kind: 'card', amount: 1, rarity: 'SSR', color: '#2e2412', weight: 3 },
-  { id: 'w-coin-30', label: '+18 Xu vàng', shortLabel: '+18 Xu', kind: 'coins', amount: 18, rarity: 'R', color: '#17252c', weight: 17 },
+  { id: 'w-coin-30', label: '+10 Xu vàng', shortLabel: '+10 Xu', kind: 'coins', amount: 10, rarity: 'R', color: '#17252c', weight: 17 },
   { id: 'w-jackpot', label: 'Đại Thưởng +65 XP', shortLabel: '+65 XP', kind: 'jackpot', amount: 65, rarity: 'SSR', color: '#3b280e', weight: 2 },
 ];
 

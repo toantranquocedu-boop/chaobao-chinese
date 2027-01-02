@@ -143,8 +143,8 @@ test('checkoutGiftCart unlocks outfits, mystery boxes, bonus coins, and cards at
   assert.equal(res.nextProgress.spendableXp, 33);
   assert.ok(res.nextProgress.ownedWearableIds.includes('hat-special-crown'));
   assert.equal(res.nextProgress.equippedCostume.hat, 'hat-special-crown');
-  assert.equal(res.bonusCoinsGained, 25);
-  assert.equal(res.nextProgress.coins, state.coins + 25);
+  assert.equal(res.bonusCoinsGained, 10);
+  assert.equal(res.nextProgress.coins, state.coins + 10);
   assert.equal(res.unlockedCardIds.length, 1);
 
   // Insufficient XP blocks checkout without mutating state
@@ -177,15 +177,15 @@ test('recycleDuplicatePieces and recycleDuplicateCard convert extras cleanly int
   };
   const pRes = recycleDuplicatePieces(start, 2);
   assert.equal(pRes.ok, true);
-  assert.equal(pRes.coinsGained, 20);
+  assert.equal(pRes.coinsGained, 12);
   assert.equal(pRes.nextProgress.duplicatePieceCount, 1);
-  assert.equal(pRes.nextProgress.coins, 70);
+  assert.equal(pRes.nextProgress.coins, 62);
 
   const cRes = recycleDuplicateCard(pRes.nextProgress, 'card-dragon', 1);
   assert.equal(cRes.ok, true);
-  assert.ok(cRes.coinsGained >= 12);
+  assert.ok(cRes.coinsGained >= 6);
   assert.equal(cRes.nextProgress.duplicateCardCounts?.['card-dragon'], 1);
-  assert.equal(cRes.nextProgress.coins, 70 + cRes.coinsGained);
+  assert.equal(cRes.nextProgress.coins, 62 + cRes.coinsGained);
 });
 
 test('getDailyDeals returns 3 deterministic discounted items per date key', async () => {
@@ -200,21 +200,21 @@ test('getDailyDeals returns 3 deterministic discounted items per date key', asyn
   });
 });
 
-test('spinLuckyWheel charges 90 Xu first daily spin, 160 Xu after, and logs history', async () => {
+test('spinLuckyWheel charges 150 Xu first daily spin, 260 Xu after, and logs history', async () => {
   const { getDailySpinStatus, spinLuckyWheel } = await import('./rewardSystem');
-  const start = { ...createInitialProgress(), coins: 260 };
+  const start = { ...createInitialProgress(), coins: 450 };
   const s0 = getDailySpinStatus(start, '2026-12-31');
-  assert.equal(s0.nextCost, 90);
+  assert.equal(s0.nextCost, 150);
   assert.equal(s0.isDiscountedFirst, true);
 
   const spin1 = spinLuckyWheel(start, '2026-12-31', ['card-dragon'], 7);
   assert.equal(spin1.ok, true);
-  assert.equal(spin1.costCoins, 90);
+  assert.equal(spin1.costCoins, 150);
   assert.equal(spin1.nextProgress.dailySpinCount, 1);
   assert.ok((spin1.nextProgress.giftHistory ?? []).length === 1);
 
   const s1 = getDailySpinStatus(spin1.nextProgress, '2026-12-31');
-  assert.equal(s1.nextCost, 160);
+  assert.equal(s1.nextCost, 260);
   assert.equal(s1.isDiscountedFirst, false);
 });
 

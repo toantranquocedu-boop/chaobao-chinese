@@ -135,7 +135,7 @@ test('rollBossVictoryChest returns balanced SSR/SR/R cards, puzzle pieces, or co
   if (r.kind === 'card') assert.equal(r.rarity, 'R');
   assert.equal(piece.kind, 'piece');
   assert.equal(coins.kind, 'coins');
-  assert.ok(coins.bonusCoins >= 30);
+  assert.ok(coins.bonusCoins >= 18);
 });
 
 test('Raid squad has 20 unique sprites, 250 unique Vietnamese names, and picks 7-8 rotating heroes', () => {

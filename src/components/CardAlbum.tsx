@@ -420,9 +420,9 @@ export function CardAlbum({
           <div className="filter-pill-row" aria-label="Lọc theo độ hiếm">
             {[
               { id: 'all' as const, label: `Mọi độ hiếm (${filteredCards.length})` },
-              { id: 'SSR' as const, label: '★★★ Huyền thoại (420 Xu)' },
-              { id: 'SR' as const, label: '★★ Siêu hiếm (240 Xu)' },
-              { id: 'R' as const, label: '★ Quý hiếm (120 Xu)' },
+              { id: 'SSR' as const, label: '★★★ Huyền thoại (800 Xu)' },
+              { id: 'SR' as const, label: '★★ Siêu hiếm (420 Xu)' },
+              { id: 'R' as const, label: '★ Quý hiếm (200 Xu)' },
             ].map((item) => (
               <button
                 key={item.id}

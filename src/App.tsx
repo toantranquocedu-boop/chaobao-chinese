@@ -303,7 +303,7 @@ export function App() {
       let next = touchStreak(prev, res.minutes);
       const oldRec = next.completedLessons[res.lessonId];
       const earnedStars = oldRec ? Math.max(0, res.stars - oldRec.stars) : res.stars;
-      const bonusCoins = res.stars === 3 ? 6 : 3;
+      const bonusCoins = res.stars === 3 ? 3 : 1;
       const lessonsPerPiece = Math.max(2, next.settings.lessonsPerPiece || 6);
       const nextToward = (next.lessonsTowardPiece ?? 0) + 1;
 
@@ -368,7 +368,7 @@ export function App() {
       setChestState({
         open: true,
         card: seasonBonusCard,
-        bonusCoins: 30,
+        bonusCoins: 12,
         titleVi: `🎉 Đủ bộ "${completedSeasonTitle}"! Tặng Thẻ Đặc Biệt!`,
       });
     }
@@ -415,7 +415,7 @@ export function App() {
       setChestState({
         open: true,
         card: bonusCard,
-        bonusCoins: 25,
+        bonusCoins: 10,
         titleVi: `🎉 Hoàn thành bộ "${ev.title}"! (+${ev.bonusXp} XP)`,
       });
     } else if (outcome.isDuplicate) {
@@ -465,7 +465,7 @@ export function App() {
       setChestState({
         open: true,
         card: bonusCard,
-        bonusCoins: 25,
+        bonusCoins: 10,
         titleVi: `🎉 Đủ bộ "${ev.title}"! (+${ev.bonusXp} XP)`,
       });
     } else if (outcome.isDuplicate) {
@@ -492,7 +492,7 @@ export function App() {
     setChestState({
       open: true,
       card: reward,
-      bonusCoins: 15,
+      bonusCoins: 6,
       titleVi: `✨ Ghép ${threshold} mảnh trùng thành Thẻ Bộ Sưu Tập!`,
     });
   };
@@ -573,7 +573,7 @@ export function App() {
 
   const handleClaimChest = (chestId: string, preferredCardId?: string) => {
     const reward = pickRewardCard(progress.unlockedCardIds, preferredCardId);
-    const bonusCoins = 20;
+    const bonusCoins = 8;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + bonusCoins,
@@ -609,7 +609,7 @@ export function App() {
     const existing = progress.claimedQuestIds ?? [];
     if (existing.includes('q-daily-chest')) return;
     const reward = pickRewardCard(progress.unlockedCardIds);
-    const bonusCoins = 15;
+    const bonusCoins = 6;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + bonusCoins,
@@ -630,7 +630,7 @@ export function App() {
     const cost = 100;
     if (progress.coins < cost) return;
     const reward = pickRewardCard(progress.unlockedCardIds);
-    const bonusCoins = 5;
+    const bonusCoins = 2;
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins - cost + bonusCoins,
@@ -827,7 +827,7 @@ export function App() {
         xp: next.xp + gain,
         spendableXp: next.spendableXp + gain,
         stars: next.stars + (already ? 0 : 1),
-        coins: next.coins + (already ? 0 : 15),
+        coins: next.coins + (already ? 0 : 5),
         readStoryIds: already ? next.readStoryIds : [...next.readStoryIds, storyId],
       };
     });
@@ -846,7 +846,7 @@ export function App() {
         ...next,
         xp: next.xp + 15,
         spendableXp: next.spendableXp + 15,
-        coins: next.coins + 15,
+        coins: next.coins + 5,
       };
     });
     showToast(`Hoàn thành bài đọc "${titleVi}" (+15 XP, +15 Xu)!`);
@@ -871,7 +871,7 @@ export function App() {
         )
       : touchStreak(progress, 2);
     const bonusXp = earnedPiece ? 30 : 20;
-    const bonusCoins = earnedPiece ? 15 : 10;
+    const bonusCoins = earnedPiece ? 6 : 4;
     setProgress({
       ...base,
       xp: base.xp + bonusXp,
@@ -1169,8 +1169,8 @@ export function App() {
                     ? Math.max(20, Math.round(station.xpReward * (pct / 100)))
                     : 10;
                   const earnedCoins = passed
-                    ? Math.max(10, Math.round(station.coinsReward * (pct / 100)))
-                    : 5;
+                    ? Math.max(4, Math.round(station.coinsReward * 0.4 * (pct / 100)))
+                    : 2;
                   const progressKey = makeTravelProgressKey(hskLevel, station.id);
                   setProgress((prev) => {
                     const next = touchStreak(prev, 4);
@@ -1626,8 +1626,9 @@ export function App() {
                   next = { ...next, unlockedCardIds: [...next.unlockedCardIds, chosen.id] };
                 } else {
                   // Duplicate card turns into bonus gold coins!
-                  extraCoins += roll.rarity === 'SSR' ? 40 : roll.rarity === 'SR' ? 22 : 12;
-                  next = { ...next, coins: next.coins + (roll.rarity === 'SSR' ? 40 : roll.rarity === 'SR' ? 22 : 12) };
+                  const dupXu = roll.rarity === 'SSR' ? 18 : roll.rarity === 'SR' ? 10 : 5;
+                  extraCoins += dupXu;
+                  next = { ...next, coins: next.coins + dupXu };
                 }
               } else if (roll.kind === 'piece') {
                 const outcome = grantSeasonalPiece(
