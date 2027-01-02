@@ -2,7 +2,14 @@ import type { VocabItem } from '../types/learning';
 import { VOCAB_LIST, getVocabHskLevel } from '../data/vocab';
 
 export type BattleHskFilter = 'all' | 2 | 3 | 4 | 5;
-export type BattleQuestionKind = 'zh-to-vi' | 'vi-to-zh' | 'listen-to-vi' | 'pinyin-to-vi';
+export type BattleQuestionKind =
+  | 'zh-to-vi'
+  | 'vi-to-zh'
+  | 'cloze'
+  | 'listen-to-vi'
+  | 'listen-to-zh'
+  | 'pinyin-to-vi'
+  | 'hanzi-to-pinyin';
 export type SkillId = 'slash' | 'ice' | 'shield' | 'thunder' | 'dragon' | 'phoenix';
 
 export interface MonsterStage {
@@ -43,11 +50,14 @@ export interface BattleSkill {
 export interface BattleQuestion {
   id: string;
   kind: BattleQuestionKind;
+  kindBadge: string;
   hskLevel: 1 | 2 | 3 | 4 | 5;
   promptLabel: string;
   promptMain: string;
   promptSub?: string;
+  promptHint?: string;
   audioText?: string;
+  showPromptAudio: boolean;
   target: VocabItem;
   options: Array<{
     id: string;
@@ -234,6 +244,75 @@ function shuffleArray<T>(arr: T[]): T[] {
   return out;
 }
 
+const TONE_MAP: Record<string, string[]> = {
+  ā: ['á', 'ǎ', 'à'],
+  á: ['ā', 'ǎ', 'à'],
+  ǎ: ['ā', 'á', 'à'],
+  à: ['ā', 'á', 'ǎ'],
+  ē: ['é', 'ě', 'è'],
+  é: ['ē', 'ě', 'è'],
+  ě: ['ē', 'é', 'è'],
+  è: ['ē', 'é', 'ě'],
+  ī: ['í', 'ǐ', 'ì'],
+  í: ['ī', 'ǐ', 'ì'],
+  ǐ: ['ī', 'í', 'ì'],
+  ì: ['ī', 'í', 'ǐ'],
+  ō: ['ó', 'ǒ', 'ò'],
+  ó: ['ō', 'ǒ', 'ò'],
+  ǒ: ['ō', 'ó', 'ò'],
+  ò: ['ō', 'ó', 'ǒ'],
+  ū: ['ú', 'ǔ', 'ù'],
+  ú: ['ū', 'ǔ', 'ù'],
+  ǔ: ['ū', 'ú', 'ù'],
+  ù: ['ū', 'ú', 'ǔ'],
+  ǖ: ['ǘ', 'ǚ', 'ǜ'],
+  ǘ: ['ǖ', 'ǚ', 'ǜ'],
+  ǚ: ['ǖ', 'ǘ', 'ǜ'],
+  ǜ: ['ǖ', 'ǘ', 'ǚ'],
+};
+
+function makeToneTrapPinyin(pinyin: string, variantIdx: number): string | null {
+  for (let i = 0; i < pinyin.length; i += 1) {
+    const ch = pinyin[i];
+    const alts = TONE_MAP[ch];
+    if (alts && alts[variantIdx]) {
+      return `${pinyin.slice(0, i)}${alts[variantIdx]}${pinyin.slice(i + 1)}`;
+    }
+  }
+  return null;
+}
+
+function pickSmartDistractors(target: VocabItem, pool: VocabItem[]): VocabItem[] {
+  const sameMeaning = new Set([target.meaning.trim().toLowerCase()]);
+  const sameHanzi = new Set([target.hanzi.trim()]);
+  const targetLen = target.hanzi.trim().length;
+  const targetCat = (target.category ?? '').trim();
+
+  // Score candidates: same category & same length first -> same length -> same category -> rest
+  const ranked = shuffleArray(pool).sort((a, b) => {
+    const score = (x: VocabItem) =>
+      ((x.category ?? '').trim() === targetCat && targetCat ? 2 : 0) +
+      (x.hanzi.trim().length === targetLen ? 2 : 0);
+    return score(b) - score(a);
+  });
+
+  const out: VocabItem[] = [];
+  for (const item of ranked) {
+    if (out.length >= 3) break;
+    if (
+      item.id === target.id ||
+      sameHanzi.has(item.hanzi.trim()) ||
+      sameMeaning.has(item.meaning.trim().toLowerCase())
+    ) {
+      continue;
+    }
+    sameHanzi.add(item.hanzi.trim());
+    sameMeaning.add(item.meaning.trim().toLowerCase());
+    out.push(item);
+  }
+  return out;
+}
+
 export function generateBattleQuestion(
   level: BattleHskFilter,
   recentIds: Set<string>,
@@ -243,46 +322,120 @@ export function generateBattleQuestion(
   const candidates = pool.filter((v) => !recentIds.has(v.id));
   const usable = candidates.length > 0 ? candidates : pool;
   const target = usable[Math.floor(Math.random() * usable.length)];
+  const distractors = pickSmartDistractors(target, pool);
+  const hskLevel = getVocabHskLevel(target);
 
-  const sameMeaningGuard = new Set([target.meaning.trim().toLowerCase()]);
-  const sameHanziGuard = new Set([target.hanzi.trim()]);
-  const distractors: VocabItem[] = [];
-  for (const item of shuffleArray(pool)) {
-    if (distractors.length >= 3) break;
-    if (
-      item.id === target.id ||
-      sameHanziGuard.has(item.hanzi.trim()) ||
-      sameMeaningGuard.has(item.meaning.trim().toLowerCase())
-    ) {
-      continue;
-    }
-    sameHanziGuard.add(item.hanzi.trim());
-    sameMeaningGuard.add(item.meaning.trim().toLowerCase());
-    distractors.push(item);
+  const canCloze = Boolean(target.exampleHanzi && target.exampleHanzi.includes(target.hanzi));
+  const rawKinds: BattleQuestionKind[] =
+    hskLevel >= 5
+      ? ['cloze', 'zh-to-vi', 'listen-to-zh', 'vi-to-zh', 'listen-to-vi', 'cloze']
+      : hskLevel === 4
+        ? ['zh-to-vi', 'cloze', 'hanzi-to-pinyin', 'listen-to-zh', 'vi-to-zh', 'listen-to-vi']
+        : ['zh-to-vi', 'vi-to-zh', 'cloze', 'listen-to-vi', 'hanzi-to-pinyin', 'pinyin-to-vi', 'listen-to-zh'];
+
+  let kind = rawKinds[turnNumber % rawKinds.length];
+  if (kind === 'cloze' && !canCloze) kind = 'zh-to-vi';
+
+  const allItems = shuffleArray([target, ...distractors]);
+
+  if (kind === 'cloze' && target.exampleHanzi) {
+    const blanked = target.exampleHanzi.replace(target.hanzi, '＿＿＿');
+    return {
+      id: `${target.id}-${turnNumber}-cloze`,
+      kind,
+      kindBadge: 'Điền câu',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Chọn từ điền đúng vào chỗ trống`,
+      promptMain: blanked,
+      promptSub: hskLevel <= 3 && target.exampleMeaning ? `Gợi ý: ${target.exampleMeaning}` : undefined,
+      promptHint: hskLevel >= 4 ? `Chủ đề: ${target.category ?? `HSK ${hskLevel}`}` : undefined,
+      audioText: undefined,
+      showPromptAudio: false,
+      target,
+      options: allItems.map((it) => ({
+        id: it.id,
+        primary: it.hanzi,
+        secondary: hskLevel <= 2 ? it.pinyin : undefined,
+        isCorrect: it.id === target.id,
+      })),
+    };
   }
 
-  const hskLevel = getVocabHskLevel(target);
-  const kinds: BattleQuestionKind[] =
-    hskLevel >= 4
-      ? ['zh-to-vi', 'vi-to-zh', 'listen-to-vi']
-      : ['zh-to-vi', 'vi-to-zh', 'listen-to-vi', 'pinyin-to-vi'];
-  const kind = kinds[turnNumber % kinds.length];
-  const allItems = shuffleArray([target, ...distractors]);
+  if (kind === 'hanzi-to-pinyin') {
+    const toneOptions: Array<{ id: string; primary: string; secondary?: string; isCorrect: boolean }> = [
+      { id: `${target.id}-ok`, primary: target.pinyin, secondary: target.meaning, isCorrect: true },
+    ];
+    const usedPy = new Set([target.pinyin.trim().toLowerCase()]);
+    for (let v = 0; v < 3; v += 1) {
+      const trap = makeToneTrapPinyin(target.pinyin, v);
+      if (trap && !usedPy.has(trap.trim().toLowerCase())) {
+        usedPy.add(trap.trim().toLowerCase());
+        toneOptions.push({ id: `${target.id}-trap-${v}`, primary: trap, isCorrect: false });
+      }
+    }
+    for (const d of distractors) {
+      if (toneOptions.length >= 4) break;
+      if (!usedPy.has(d.pinyin.trim().toLowerCase())) {
+        usedPy.add(d.pinyin.trim().toLowerCase());
+        toneOptions.push({ id: d.id, primary: d.pinyin, isCorrect: false });
+      }
+    }
+    return {
+      id: `${target.id}-${turnNumber}-h2p`,
+      kind,
+      kindBadge: 'Thanh điệu',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Chọn Pinyin & thanh điệu chuẩn`,
+      promptMain: target.hanzi,
+      promptSub: target.category ? `Chủ đề: ${target.category}` : undefined,
+      audioText: undefined,
+      showPromptAudio: false,
+      target,
+      options: shuffleArray(toneOptions.slice(0, 4)).map((opt) => ({
+        id: opt.id,
+        primary: opt.primary,
+        isCorrect: opt.isCorrect,
+      })),
+    };
+  }
 
   if (kind === 'vi-to-zh') {
     return {
       id: `${target.id}-${turnNumber}-v2z`,
       kind,
+      kindBadge: 'Chọn Hán tự',
       hskLevel,
       promptLabel: `HSK ${hskLevel} · Chọn chữ Hán đúng để tung chiêu`,
       promptMain: target.meaning,
       promptSub: target.category ? `Chủ đề: ${target.category}` : undefined,
-      audioText: target.hanzi,
+      audioText: undefined,
+      showPromptAudio: false,
       target,
       options: allItems.map((it) => ({
         id: it.id,
         primary: it.hanzi,
-        secondary: hskLevel >= 5 ? undefined : it.pinyin,
+        secondary: hskLevel <= 3 ? it.pinyin : undefined,
+        isCorrect: it.id === target.id,
+      })),
+    };
+  }
+
+  if (kind === 'listen-to-zh') {
+    return {
+      id: `${target.id}-${turnNumber}-l2z`,
+      kind,
+      kindBadge: 'Nghe chọn chữ',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Nghe phát âm rồi chọn chữ Hán đúng`,
+      promptMain: '🎧 Nghe âm & bắt đúng chữ Hán',
+      promptSub: 'Rèn tai nghe + nhận diện mặt chữ!',
+      audioText: target.hanzi,
+      showPromptAudio: true,
+      target,
+      options: allItems.map((it) => ({
+        id: it.id,
+        primary: it.hanzi,
+        secondary: undefined,
         isCorrect: it.id === target.id,
       })),
     };
@@ -292,11 +445,13 @@ export function generateBattleQuestion(
     return {
       id: `${target.id}-${turnNumber}-l2v`,
       kind,
+      kindBadge: 'Nghe hiểu',
       hskLevel,
       promptLabel: `HSK ${hskLevel} · Nghe phát âm rồi chọn nghĩa đúng`,
-      promptMain: '🔊 Bấm loa để nghe lại',
+      promptMain: '🎧 Bấm loa để nghe lại',
       promptSub: 'Nhận diện âm chuẩn để nạp chiêu!',
       audioText: target.hanzi,
+      showPromptAudio: true,
       target,
       options: allItems.map((it) => ({
         id: it.id,
@@ -311,11 +466,13 @@ export function generateBattleQuestion(
     return {
       id: `${target.id}-${turnNumber}-p2v`,
       kind,
+      kindBadge: 'Đọc Pinyin',
       hskLevel,
       promptLabel: `HSK ${hskLevel} · Đọc Pinyin chọn nghĩa tiếng Việt`,
       promptMain: target.pinyin,
       promptSub: target.category ? `Chủ đề: ${target.category}` : undefined,
-      audioText: target.hanzi,
+      audioText: undefined,
+      showPromptAudio: false,
       target,
       options: allItems.map((it) => ({
         id: it.id,
@@ -329,11 +486,14 @@ export function generateBattleQuestion(
   return {
     id: `${target.id}-${turnNumber}-z2v`,
     kind,
+    kindBadge: 'Đọc hiểu',
     hskLevel,
     promptLabel: `HSK ${hskLevel} · Nghĩa đúng của từ này là gì?`,
     promptMain: target.hanzi,
-    promptSub: hskLevel >= 5 && target.exampleHanzi ? target.exampleHanzi : target.pinyin,
+    promptSub: hskLevel >= 4 ? target.category : target.pinyin,
+    promptHint: hskLevel >= 4 && target.exampleHanzi ? target.exampleHanzi : undefined,
     audioText: target.hanzi,
+    showPromptAudio: hskLevel <= 3,
     target,
     options: allItems.map((it) => ({
       id: it.id,

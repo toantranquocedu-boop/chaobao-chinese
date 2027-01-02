@@ -32,14 +32,33 @@ test('Battle vocab pool excludes HSK 1 and supports HSK 2..5 filters', () => {
   }
 });
 
-test('generateBattleQuestion returns 4 unique options with exactly 1 correct answer', () => {
-  const recent = new Set<string>();
-  for (let turn = 0; turn < 12; turn += 1) {
-    const q = generateBattleQuestion('all', recent, turn);
-    recent.add(q.target.id);
-    assert.equal(q.options.length, 4);
-    assert.equal(q.options.filter((o) => o.isCorrect).length, 1);
-    assert.equal(new Set(q.options.map((o) => o.id)).size, 4);
+test('generateBattleQuestion returns 4 unique options with varied HSK types & zero spoiler audio', () => {
+  for (const lvl of [2, 3, 4, 5] as const) {
+    const recent = new Set<string>();
+    const seenKinds = new Set<string>();
+    for (let turn = 0; turn < 14; turn += 1) {
+      const q = generateBattleQuestion(lvl, recent, turn);
+      recent.add(q.target.id);
+      seenKinds.add(q.kind);
+      assert.equal(q.options.length, 4, `HSK ${lvl} turn ${turn} (${q.kind}) must have 4 options`);
+      assert.equal(
+        q.options.filter((o) => o.isCorrect).length,
+        1,
+        `HSK ${lvl} turn ${turn} must have exactly 1 correct answer`
+      );
+      assert.equal(
+        new Set(q.options.map((o) => o.id)).size,
+        4,
+        `HSK ${lvl} turn ${turn} must have unique option ids`
+      );
+      if (q.kind === 'vi-to-zh' || q.kind === 'cloze' || q.kind === 'hanzi-to-pinyin' || q.kind === 'pinyin-to-vi') {
+        assert.equal(q.showPromptAudio, false, `${q.kind} must not spoil audio before answering`);
+      }
+      if (q.kind === 'cloze') {
+        assert.ok(q.promptMain.includes('＿＿＿'), 'cloze prompt must blank out target word');
+      }
+    }
+    assert.ok(seenKinds.size >= 4, `HSK ${lvl} should cover at least 4 distinct question types`);
   }
 });
 

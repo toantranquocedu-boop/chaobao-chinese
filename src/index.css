@@ -24707,6 +24707,44 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
 }
 
+.mb-track-step.is-bad {
+  background: #ef4444;
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.mb-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.mb-q-hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mb-wrong-example {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.mb-wrong-tip {
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: #92400e;
+  font-weight: 600;
+}
+
 .mb-track-step.is-current {
   background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
   border-color: #fef08a;

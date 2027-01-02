@@ -92,6 +92,7 @@ export function MonsterBattleModal({
   const [maxCombo, setMaxCombo] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [turn, setTurn] = useState(0);
+  const [turnResults, setTurnResults] = useState<Array<'ok' | 'bad'>>([]);
 
   const [phase, setPhase] = useState<BattlePhase>('question');
   const [pickedOptId, setPickedOptId] = useState<string | null>(null);
@@ -155,6 +156,7 @@ export function MonsterBattleModal({
       setMaxCombo(0);
       setCorrectCount(0);
       setTurn(0);
+      setTurnResults([]);
       setPickedOptId(null);
       setActiveSkillFx(null);
       setHeroAnim('idle');
@@ -188,10 +190,10 @@ export function MonsterBattleModal({
     };
   }, [open, onClose, clearTimers]);
 
-  // Auto-pronounce listening questions
+  // Auto-pronounce listening questions (both listen-to-vi and listen-to-zh)
   useEffect(() => {
     if (!open || phase !== 'question' || !question.audioText) return;
-    if (question.kind === 'listen-to-vi') {
+    if (question.kind === 'listen-to-vi' || question.kind === 'listen-to-zh') {
       const t = window.setTimeout(() => {
         speakChinese(question.audioText!, Math.min(0.92, speechRate));
       }, 220);
@@ -254,6 +256,7 @@ export function MonsterBattleModal({
       setMaxCombo(nextMaxCombo);
       setCorrectCount(nextCorrect);
       setEnergy(nextEnergy);
+      setTurnResults((prev) => [...prev.slice(-9), 'ok']);
       playBattleSfx('charge', soundFx);
       setBannerText(
         nextCombo >= 3
@@ -267,6 +270,7 @@ export function MonsterBattleModal({
 
     // Wrong answer -> Monster attacks immediately!
     setCombo(0);
+    setTurnResults((prev) => [...prev.slice(-9), 'bad']);
     setPhase('animating');
     const atk = calculateMonsterAttackDamage(stage, shieldActive, monsterFrozen);
     setMonsterAnim('attack');
@@ -363,6 +367,33 @@ export function MonsterBattleModal({
     setSavedWordIds((prev) => new Set(prev).add(question.target.id));
   };
 
+  // Keyboard shortcuts: 1-4 / A-D to answer quickly, Enter to continue after wrong
+  useEffect(() => {
+    if (!open) return;
+    const onShortcut = (e: KeyboardEvent) => {
+      if (phase === 'question') {
+        const key = e.key.toLowerCase();
+        const idx =
+          key === '1' || key === 'a'
+            ? 0
+            : key === '2' || key === 'b'
+              ? 1
+              : key === '3' || key === 'c'
+                ? 2
+                : key === '4' || key === 'd'
+                  ? 3
+                  : -1;
+        if (idx >= 0 && question.options[idx]) {
+          handleAnswer(question.options[idx].id);
+        }
+      } else if (phase === 'wrong' && e.key === 'Enter') {
+        advanceQuestion(turn + 1);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  });
+
   if (!open) return null;
 
   const heroPct = Math.round((heroHp / HERO_MAX_HP) * 100);
@@ -374,7 +405,7 @@ export function MonsterBattleModal({
     .find((s) => energy + ENERGY_PER_CORRECT >= s.energyCost) ?? BATTLE_SKILLS[0];
   const bestSkillDmg = calculateSkillDamage(bestSkillPreview, combo + 1).damage;
   const trackTotal = 10;
-  const activeStep = (turn % trackTotal) + 1;
+  const activeStep = Math.min(trackTotal, turnResults.length + 1);
 
   return (
     <div className="mb-backdrop" role="dialog" aria-modal="true" aria-label="Đấu trường đánh quái 3D">
@@ -530,14 +561,14 @@ export function MonsterBattleModal({
         <div className="mb-progress-track" aria-label="Tiến độ lượt đánh">
           {Array.from({ length: trackTotal }, (_, idx) => {
             const num = idx + 1;
-            const isCurrent = num === activeStep;
-            const isDone = num < activeStep || (turn >= trackTotal && idx < correctCount % trackTotal);
+            const res = turnResults[idx];
+            const isCurrent = !res && num === activeStep;
             return (
               <span
                 key={num}
-                className={`mb-track-step ${isCurrent ? 'is-current' : ''} ${isDone && !isCurrent ? 'is-done' : ''}`}
+                className={`mb-track-step ${isCurrent ? 'is-current' : ''} ${res === 'ok' ? 'is-done' : ''} ${res === 'bad' ? 'is-bad' : ''}`}
               >
-                {isDone && !isCurrent ? <Zap size={12} fill="currentColor" /> : num}
+                {res === 'ok' ? <Zap size={12} fill="currentColor" /> : res === 'bad' ? '✕' : num}
               </span>
             );
           })}
@@ -550,6 +581,7 @@ export function MonsterBattleModal({
               <div className="mb-q-head">
                 <div className="mb-q-head-left">
                   <div className="mb-q-meta-row">
+                    <span className="mb-kind-badge">{question.kindBadge}</span>
                     <span className="mb-q-label">Lượt {turn + 1} · {question.promptLabel}</span>
                     <span className="mb-reward-preview">
                       ⚡ Chiêu mở: {bestSkillPreview.name} (~{bestSkillDmg} HP)
@@ -559,8 +591,11 @@ export function MonsterBattleModal({
                   {showPinyin && question.promptSub && (
                     <div className="mb-q-sub">{question.promptSub}</div>
                   )}
+                  {question.promptHint && (
+                    <div className="mb-q-hint">{question.promptHint}</div>
+                  )}
                 </div>
-                {question.audioText && (
+                {question.showPromptAudio && question.audioText && (
                   <div className="mb-audio-btns">
                     <button
                       type="button"
@@ -673,6 +708,15 @@ export function MonsterBattleModal({
                   <span>{question.target.pinyin}</span>
                   <em>{question.target.meaning}</em>
                 </div>
+                {question.target.exampleHanzi && (
+                  <div className="mb-wrong-example">
+                    <b>Ví dụ:</b> {question.target.exampleHanzi}
+                    {question.target.exampleMeaning && <> — <i>{question.target.exampleMeaning}</i></>}
+                  </div>
+                )}
+                {question.target.tip && (
+                  <div className="mb-wrong-tip">💡 {question.target.tip}</div>
+                )}
               </div>
               <div className="mb-wrong-actions">
                 <button
