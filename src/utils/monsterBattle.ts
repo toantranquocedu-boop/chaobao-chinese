@@ -70,79 +70,216 @@ export interface BattleQuestion {
 export const HERO_MAX_HP = 100;
 export const MAX_ENERGY = 100;
 export const ENERGY_PER_CORRECT = 35;
+export const DAILY_BATTLE_LIMIT = 2;
+export const MONSTER_MAX_HITS = 10;
+
+export interface DailyBattleState {
+  dateKey: string;
+  used: number;
+  wins: number;
+  lastMonsterId?: string;
+}
+
+export function getBattleTodayKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getDailyBattleStorageKey(childName: string): string {
+  const safe = (childName || 'default').trim().toLowerCase().replace(/\s+/g, '-');
+  return `chaobao-battle-daily-v1-${safe}`;
+}
+
+export function loadDailyBattleState(childName: string, dateKey = getBattleTodayKey()): DailyBattleState {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return { dateKey, used: 0, wins: 0 };
+  }
+  try {
+    const raw = window.localStorage.getItem(getDailyBattleStorageKey(childName));
+    if (!raw) return { dateKey, used: 0, wins: 0 };
+    const parsed = JSON.parse(raw) as DailyBattleState;
+    if (parsed.dateKey !== dateKey) return { dateKey, used: 0, wins: 0 };
+    return {
+      dateKey,
+      used: Math.max(0, Math.min(DAILY_BATTLE_LIMIT, Number(parsed.used) || 0)),
+      wins: Math.max(0, Number(parsed.wins) || 0),
+      lastMonsterId: parsed.lastMonsterId,
+    };
+  } catch {
+    return { dateKey, used: 0, wins: 0 };
+  }
+}
+
+export function saveDailyBattleCompletion(
+  childName: string,
+  stageId: string,
+  won: boolean,
+  dateKey = getBattleTodayKey()
+): DailyBattleState {
+  const current = loadDailyBattleState(childName, dateKey);
+  const next: DailyBattleState = {
+    dateKey,
+    used: Math.min(DAILY_BATTLE_LIMIT, current.used + 1),
+    wins: current.wins + (won ? 1 : 0),
+    lastMonsterId: stageId,
+  };
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(getDailyBattleStorageKey(childName), JSON.stringify(next));
+    } catch {
+      // ignore quota errors
+    }
+  }
+  return next;
+}
 
 export const MONSTER_STAGES: MonsterStage[] = [
   {
     id: 'jade-slime',
     name: 'Ngọc Long Con',
     hanziName: '翠玉幼龙',
-    title: 'HSK 2 · Hồ Ngọc',
+    title: 'Tiểu Thần Hồ Ngọc',
     defaultHsk: 2,
     element: 'water',
     accent: '#10b981',
-    glow: 'rgba(16, 185, 129, 0.52)',
+    glow: 'rgba(16, 185, 129, 0.56)',
     imagePath: '/battle/monster-jade-slime.webp',
-    backdropPath: '/shop/backdrop-bamboo-moon.jpg',
-    maxHp: 110,
-    attack: 14,
-    xpReward: 25,
-    coinReward: 15,
-    taunt: 'Thử xem bé nắm chắc từ vựng HSK 2 chưa nào!',
-    defeatLine: 'Ái cha! Bé giỏi HSK 2 quá đi!',
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
+    attack: 16,
+    xpReward: 40,
+    coinReward: 25,
+    taunt: 'Đánh trúng 10 chiêu để hạ Ngọc Long Con!',
+    defeatLine: 'Ái cha! Bé giỏi tiếng Trung quá đi!',
   },
   {
     id: 'fire-fox',
     name: 'Xích Viêm Hồ',
     hanziName: '赤炎狐',
-    title: 'HSK 3 · Đèn Lồng',
-    defaultHsk: 3,
+    title: 'Hồ Ly Chín Đuôi',
+    defaultHsk: 2,
     element: 'fire',
     accent: '#f97316',
-    glow: 'rgba(249, 115, 22, 0.56)',
+    glow: 'rgba(249, 115, 22, 0.58)',
     imagePath: '/battle/monster-fire-fox.webp',
-    backdropPath: '/shop/backdrop-lantern-market.jpg',
-    maxHp: 150,
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
     attack: 18,
-    xpReward: 35,
-    coinReward: 22,
-    taunt: 'Đuôi lửa HSK 3 của ta nhanh lắm đó!',
-    defeatLine: 'Chịu thua rồi! Tặng bé sao vàng HSK 3!',
+    xpReward: 45,
+    coinReward: 28,
+    taunt: 'Đuôi lửa của ta nhanh lắm đó!',
+    defeatLine: 'Chịu thua rồi! Tặng bé sao vàng này!',
   },
   {
     id: 'stone-golem',
     name: 'Kim Hạc Thần Sứ',
     hanziName: '金鹤神使',
-    title: 'HSK 4 · Cổ Điện',
-    defaultHsk: 4,
+    title: 'Hộ Vệ Cổ Điện',
+    defaultHsk: 3,
     element: 'earth',
     accent: '#06b6d4',
-    glow: 'rgba(56, 189, 248, 0.54)',
+    glow: 'rgba(56, 189, 248, 0.56)',
     imagePath: '/battle/monster-stone-golem.webp',
-    backdropPath: '/shop/backdrop-palace-terrace.jpg',
-    maxHp: 195,
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
+    attack: 20,
+    xpReward: 50,
+    coinReward: 32,
+    taunt: 'Cánh hạc gió thần không dễ chạm vào đâu!',
+    defeatLine: 'Phong ấn cổ đã mở... Bé thật xuất sắc!',
+  },
+  {
+    id: 'thunder-qilin',
+    name: 'Lôi Điện Lân',
+    hanziName: '雷电麟',
+    title: 'Thần Thú Sấm Sét',
+    defaultHsk: 3,
+    element: 'earth',
+    accent: '#8b5cf6',
+    glow: 'rgba(139, 92, 246, 0.6)',
+    imagePath: '/battle/monster-thunder-qilin.webp',
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
     attack: 22,
-    xpReward: 48,
-    coinReward: 30,
-    taunt: 'Cánh hạc HSK 4 không dễ chạm vào đâu!',
-    defeatLine: 'Phong ấn HSK 4 đã mở... Bé thật xuất sắc!',
+    xpReward: 55,
+    coinReward: 36,
+    taunt: 'Sấm sét Kỳ Lân thử thách phản xạ của bé!',
+    defeatLine: 'Ầm vang thán phục! Bé quá siêu đẳng!',
+  },
+  {
+    id: 'frost-tiger',
+    name: 'Hàn Băng Hổ',
+    hanziName: '寒冰虎',
+    title: 'Bạch Hổ Bắc Cực',
+    defaultHsk: 4,
+    element: 'water',
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.6)',
+    imagePath: '/battle/monster-frost-tiger.webp',
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
+    attack: 23,
+    xpReward: 62,
+    coinReward: 40,
+    taunt: 'Gầm vang băng tuyết! Coi chừng trượt chân nhé!',
+    defeatLine: 'Bạch Hổ khâm phục bản lĩnh của bé!',
+  },
+  {
+    id: 'fire-phoenix',
+    name: 'Hỏa Chu Tước',
+    hanziName: '火朱雀',
+    title: 'Phượng Hoàng Lửa',
+    defaultHsk: 4,
+    element: 'fire',
+    accent: '#ec4899',
+    glow: 'rgba(236, 72, 153, 0.62)',
+    imagePath: '/battle/monster-fire-phoenix.webp',
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
+    attack: 24,
+    xpReward: 68,
+    coinReward: 44,
+    taunt: 'Đôi cánh phượng hoàng rực cháy chờ bé chinh phục!',
+    defeatLine: 'Ánh sáng tri thức của bé sáng hơn cả lửa thiêng!',
+  },
+  {
+    id: 'black-tortoise',
+    name: 'Huyền Vũ Vương',
+    hanziName: '玄武王',
+    title: 'Cổ Thú Trấn Hải',
+    defaultHsk: 5,
+    element: 'water',
+    accent: '#14b8a6',
+    glow: 'rgba(20, 184, 166, 0.6)',
+    imagePath: '/battle/monster-black-tortoise.webp',
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
+    attack: 25,
+    xpReward: 76,
+    coinReward: 48,
+    taunt: 'Mai ngọc ngàn năm chỉ mở trước cao thủ thực thụ!',
+    defeatLine: 'Huyền Vũ trao tặng bé ấn ký trí tuệ!',
+    isBoss: true,
   },
   {
     id: 'shadow-dragon',
     name: 'Ám Diệm Thần Long',
     hanziName: '暗焰神龙',
-    title: 'HSK 5 · TRÙM CUỐI',
+    title: 'TRÙM CUỐI HOÀNG CUNG',
     defaultHsk: 5,
     element: 'shadow',
     accent: '#ef4444',
-    glow: 'rgba(239, 68, 68, 0.6)',
+    glow: 'rgba(239, 68, 68, 0.65)',
     imagePath: '/battle/monster-shadow-dragon.webp',
-    backdropPath: '/shop/backdrop-palace-terrace.jpg',
-    maxHp: 260,
+    backdropPath: '/battle/arena-enchanted.webp',
+    maxHp: MONSTER_MAX_HITS,
     attack: 26,
-    xpReward: 85,
-    coinReward: 55,
-    taunt: 'Dám thách đấu Thần Long trình độ HSK 5 sao?',
-    defeatLine: 'Khôi Nguyên vô địch HSK 5! Rồng thần xin bái phục!',
+    xpReward: 95,
+    coinReward: 60,
+    taunt: 'Dám tung đủ 10 chiêu hạ Thần Long hoàng cung sao?',
+    defeatLine: 'Khôi Nguyên vô địch! Rồng thần xin bái phục!',
     isBoss: true,
   },
 ];

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   MONSTER_STAGES,
   BATTLE_SKILLS,
+  DAILY_BATTLE_LIMIT,
+  MONSTER_MAX_HITS,
   getBattleVocabPool,
   generateBattleQuestion,
   calculateSkillDamage,
@@ -10,19 +12,19 @@ import {
   computeBattleRewards,
 } from './monsterBattle';
 
-test('Monster battle has 4 escalating stages matching HSK 2..5 and 6 skills', () => {
-  assert.equal(MONSTER_STAGES.length, 4);
+test('Monster battle has 8 escalating mythical beasts (10 hits each), daily limit 2, and 6 skills', () => {
+  assert.equal(MONSTER_STAGES.length, 8);
+  assert.equal(DAILY_BATTLE_LIMIT, 2);
+  assert.equal(MONSTER_MAX_HITS, 10);
   assert.equal(BATTLE_SKILLS.length, 6);
-  assert.deepEqual(
-    MONSTER_STAGES.map((s) => s.defaultHsk),
-    [2, 3, 4, 5]
-  );
+  for (const st of MONSTER_STAGES) {
+    assert.equal(st.maxHp, 10, `${st.name} must require exactly 10 hits to defeat`);
+  }
   for (let i = 1; i < MONSTER_STAGES.length; i += 1) {
-    assert.ok(MONSTER_STAGES[i].maxHp > MONSTER_STAGES[i - 1].maxHp);
-    assert.ok(MONSTER_STAGES[i].attack > MONSTER_STAGES[i - 1].attack);
+    assert.ok(MONSTER_STAGES[i].attack >= MONSTER_STAGES[i - 1].attack);
     assert.ok(MONSTER_STAGES[i].xpReward > MONSTER_STAGES[i - 1].xpReward);
   }
-  assert.equal(MONSTER_STAGES[3].isBoss, true);
+  assert.equal(MONSTER_STAGES[MONSTER_STAGES.length - 1].isBoss, true);
 });
 
 test('Battle vocab pool excludes HSK 1 and supports HSK 2..5 filters', () => {

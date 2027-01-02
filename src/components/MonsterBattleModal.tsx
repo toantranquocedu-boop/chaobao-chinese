@@ -21,18 +21,22 @@ import { speakChinese, stopSpeaking } from '../utils/audio';
 import { playBattleSfx } from '../utils/monsterBattleSfx';
 import {
   BATTLE_SKILLS,
+  DAILY_BATTLE_LIMIT,
   ENERGY_PER_CORRECT,
   HERO_MAX_HP,
   MAX_ENERGY,
+  MONSTER_MAX_HITS,
   MONSTER_STAGES,
   calculateMonsterAttackDamage,
-  calculateSkillDamage,
   computeBattleRewards,
   generateBattleQuestion,
   getBattleVocabPool,
+  loadDailyBattleState,
+  saveDailyBattleCompletion,
   type BattleHskFilter,
   type BattleQuestion,
   type BattleSkill,
+  type DailyBattleState,
   type SkillId,
 } from '../utils/monsterBattle';
 
@@ -40,6 +44,10 @@ const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'jade-slime': '/battle/cutouts/jade-dragon.webp',
   'fire-fox': '/battle/cutouts/fire-fox.webp',
   'stone-golem': '/battle/cutouts/golden-crane.webp',
+  'thunder-qilin': '/battle/cutouts/thunder-qilin.webp',
+  'frost-tiger': '/battle/cutouts/frost-tiger.webp',
+  'fire-phoenix': '/battle/cutouts/fire-phoenix.webp',
+  'black-tortoise': '/battle/cutouts/black-tortoise.webp',
   'shadow-dragon': '/battle/cutouts/shadow-dragon.webp',
 };
 
@@ -129,9 +137,12 @@ export function MonsterBattleModal({
   const monsterCutoutUrl = MONSTER_CUTOUT_MAP[MONSTER_STAGES[0].id];
 
   const [hskFilter, setHskFilter] = useState<BattleHskFilter>(2);
+  const [selectedMonsterIdx, setSelectedMonsterIdx] = useState(0);
   const [stageIndex, setStageIndex] = useState(0);
+  const [dailyState, setDailyState] = useState<DailyBattleState>(() => loadDailyBattleState(childName));
   const [defeatedByHsk, setDefeatedByHsk] = useState<Record<string, string[]>>({});
   const defeatedIds = defeatedByHsk[String(hskFilter)] ?? [];
+  const remainingRuns = Math.max(0, DAILY_BATTLE_LIMIT - dailyState.used);
 
   const hskPoolStats = useMemo(
     () =>
@@ -208,6 +219,11 @@ export function MonsterBattleModal({
 
   const startStage = useCallback(
     (idx: number, filter: BattleHskFilter) => {
+      const latestDaily = loadDailyBattleState(childName);
+      setDailyState(latestDaily);
+      if (latestDaily.used >= DAILY_BATTLE_LIMIT) {
+        return;
+      }
       clearTimers();
       stopSpeaking();
       const targetStage = MONSTER_STAGES[idx];
@@ -216,7 +232,7 @@ export function MonsterBattleModal({
       setStageIndex(idx);
       setHskFilter(filter);
       setHeroHp(HERO_MAX_HP);
-      setMonsterHp(targetStage.maxHp);
+      setMonsterHp(MONSTER_MAX_HITS);
       setEnergy(35);
       setShieldActive(false);
       setMonsterFrozen(false);
@@ -235,13 +251,13 @@ export function MonsterBattleModal({
       setLastHitSummary('Sẵn sàng ra chiêu!');
       setLastActionTag({ actor: '' });
       const lvlLabel = filter === 'all' ? 'HSK 2–5' : `HSK ${filter}`;
-      setBannerText(`Thử thách ${targetStage.name} (${lvlLabel}) — Trả lời đúng để tung chiêu!`);
+      setBannerText(`Thử thách ${targetStage.name} (${lvlLabel}) — Đánh trúng 10 chiêu là thắng!`);
       const q = generateBattleQuestion(filter, recentIdsRef.current, 0);
       recentIdsRef.current.add(q.target.id);
       setQuestion(q);
       setPhase('question');
     },
-    [clearTimers]
+    [clearTimers, childName]
   );
 
   useEffect(() => {
@@ -292,6 +308,8 @@ export function MonsterBattleModal({
     (won: boolean, finalCorrect: number, finalMaxCombo: number) => {
       if (rewardGrantedRef.current) return;
       rewardGrantedRef.current = true;
+      const updatedDaily = saveDailyBattleCompletion(childName, stage.id, won);
+      setDailyState(updatedDaily);
       const reward = computeBattleRewards(stage, won, finalCorrect, finalMaxCombo);
       setLastReward(reward);
       if (won) {
@@ -394,13 +412,13 @@ export function MonsterBattleModal({
     const nextEnergy = Math.max(0, energy - skill.energyCost);
     setEnergy(nextEnergy);
 
-    const { damage, isCrit } = calculateSkillDamage(skill, combo);
+    const isCrit = Boolean(skill.critBonus) || combo >= 3;
     setHeroAnim(skill.id === 'shield' ? 'heal' : 'attack');
     setActiveSkillFx(skill.id);
     playBattleSfx(skill.id, soundFx);
-    setBannerText(`${childName} vừa tung ${skill.name} (-${damage} HP)!`);
-    setLastHitSummary(`-${damage} HP · ${isCrit ? 'Chí mạng!' : '1 chiêu'}`);
-    setLastActionTag({ actor: childName, skill: skill.name, dmg: `-${damage} HP` });
+    setBannerText(`${childName} vừa tung ${skill.name} (-1 đòn)!`);
+    setLastHitSummary(`-1/10 HP · ${isCrit ? 'Chí mạng!' : 'Chuẩn xác!'}`);
+    setLastActionTag({ actor: childName, skill: skill.name, dmg: '-1 đòn' });
 
     if (skill.healAmount > 0) {
       setHeroHp((hp) => Math.min(HERO_MAX_HP, hp + skill.healAmount));
@@ -417,11 +435,11 @@ export function MonsterBattleModal({
     schedule(() => {
       setArenaShake(true);
       setMonsterAnim('hit');
-      const nextMonsterHp = Math.max(0, monsterHp - damage);
+      const nextMonsterHp = Math.max(0, monsterHp - 1);
       setMonsterHp(nextMonsterHp);
       pushFloater(
         'monster',
-        isCrit ? `-${damage}! CHÍ MẠNG` : `-${damage}`,
+        isCrit ? `-1! CHÍ MẠNG` : `-1 ĐÒN`,
         isCrit ? 'crit' : 'damage'
       );
 
@@ -474,14 +492,12 @@ export function MonsterBattleModal({
 
   if (!open) return null;
 
-  const monsterPct = Math.round((monsterHp / stage.maxHp) * 100);
-  const hasNextStage = stageIndex < MONSTER_STAGES.length - 1;
+  const monsterPct = Math.round((monsterHp / MONSTER_MAX_HITS) * 100);
   const stageMonsterCutout = MONSTER_CUTOUT_MAP[stage.id] ?? monsterCutoutUrl;
   const bestSkillPreview = [...BATTLE_SKILLS]
     .reverse()
     .find((s) => energy + ENERGY_PER_CORRECT >= s.energyCost) ?? BATTLE_SKILLS[0];
-  const bestSkillDmg = calculateSkillDamage(bestSkillPreview, combo + 1).damage;
-  const trackTotal = 10;
+  const trackTotal = MONSTER_MAX_HITS;
   const activeStep = Math.min(trackTotal, turnResults.length + 1);
 
   return (
@@ -513,14 +529,55 @@ export function MonsterBattleModal({
             <div className="mb-lobby-hero">
               <img src={heroCutoutUrl} alt={heroPortrait.label} className="mb-lobby-avatar" />
               <div className="mb-lobby-copy">
-                <span className="mb-lobby-kicker">⚔️ Bước 1 · Chọn trình độ HSK</span>
-                <h3>Chào {childName}! Bé muốn đánh quái cấp độ nào?</h3>
+                <div className="mb-lobby-kicker-row">
+                  <span className="mb-lobby-kicker">⚔️ Chọn 1 quái + 1 cấp HSK</span>
+                  <span className={`mb-daily-quota ${remainingRuns === 0 ? 'is-empty' : ''}`}>
+                    Lượt hôm nay: {remainingRuns}/{DAILY_BATTLE_LIMIT}
+                  </span>
+                </div>
+                <h3>Chào {childName}! Mỗi ngày đánh 2 trận · mỗi trận 1 quái!</h3>
                 <p>
-                  Mỗi cấp HSK có <strong>bộ câu hỏi riêng biệt</strong> (điền câu, thanh điệu, nghe hiểu, chọn chữ) và bảng thành tích hạ gục 4 quái riêng.
+                  Đánh trúng đúng <strong>10 chiêu</strong> là quái hết máu chiến thắng và nhận thưởng XP + Xu lớn!
                 </p>
               </div>
             </div>
 
+            {remainingRuns === 0 && (
+              <div className="mb-daily-lock-banner">
+                <strong>🎉 Hôm nay bé đã hoàn thành đủ {DAILY_BATTLE_LIMIT}/{DAILY_BATTLE_LIMIT} trận đánh quái!</strong>
+                <span>Quay lại ngày mai để chiến tiếp nhé — giờ mình học thêm Lộ trình & Ôn tập nào!</span>
+              </div>
+            )}
+
+            {/* Step 1: Pick 1 of 8 Mythical Beasts */}
+            <div className="mb-monster-picker-head">
+              <strong>1. Chọn 1 Thần Thú (8 quái):</strong>
+              <span>Đang chọn: <b>{MONSTER_STAGES[selectedMonsterIdx].name}</b></span>
+            </div>
+            <div className="mb-monster-grid">
+              {MONSTER_STAGES.map((st, idx) => {
+                const selected = idx === selectedMonsterIdx;
+                const cleared = defeatedIds.includes(st.id);
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className={`mb-monster-tile ${selected ? 'is-selected' : ''} ${st.isBoss ? 'is-boss' : ''}`}
+                    style={{ '--tile-accent': st.accent } as React.CSSProperties}
+                    onClick={() => setSelectedMonsterIdx(idx)}
+                  >
+                    <img src={st.imagePath} alt={st.name} />
+                    <strong>{st.isBoss ? '👑 ' : ''}{st.name}</strong>
+                    <small>{st.hanziName}{cleared ? ' ✓' : ''}</small>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Step 2: Pick HSK Level to Launch */}
+            <div className="mb-monster-picker-head">
+              <strong>2. Chọn cấp độ câu hỏi để vào trận:</strong>
+            </div>
             <div className="mb-lobby-grid">
               {HSK_LOBBY_CARDS.map((card) => {
                 const stats = hskPoolStats[String(card.level)] ?? { total: 0, cloze: 0 };
@@ -529,6 +586,7 @@ export function MonsterBattleModal({
                   <button
                     key={card.level}
                     type="button"
+                    disabled={remainingRuns === 0}
                     className="mb-lobby-card"
                     style={
                       {
@@ -536,17 +594,17 @@ export function MonsterBattleModal({
                         background: card.accentBg,
                       } as React.CSSProperties
                     }
-                    onClick={() => startStage(0, card.level)}
+                    onClick={() => startStage(selectedMonsterIdx, card.level)}
                   >
                     <div className="mb-lobby-card-top">
                       <span className="mb-lobby-tag">{card.tag}</span>
-                      <span className="mb-lobby-progress">{clearedCount}/4 quái</span>
+                      <span className="mb-lobby-progress">{clearedCount}/8 quái</span>
                     </div>
                     <h4>{card.title}</h4>
                     <p>{card.desc}</p>
                     <div className="mb-lobby-card-foot">
                       <span>{stats.total} từ · {stats.cloze} câu điền</span>
-                      <strong>Vào đấu →</strong>
+                      <strong>{remainingRuns === 0 ? 'Hết lượt' : 'Vào đấu →'}</strong>
                     </div>
                   </button>
                 );
@@ -556,17 +614,20 @@ export function MonsterBattleModal({
             <div className="mb-lobby-footer">
               <button
                 type="button"
+                disabled={remainingRuns === 0}
                 className="mb-lobby-mix-btn"
-                onClick={() => startStage(0, 'all')}
+                onClick={() => startStage(selectedMonsterIdx, 'all')}
               >
                 <Sparkles size={16} />
-                Chế độ Tổng hợp (HSK 2–5 · {hskPoolStats['all']?.total ?? 838} từ) — Vào đấu →
+                {remainingRuns === 0
+                  ? 'Hôm nay đã hết lượt đánh quái — Hẹn bé ngày mai!'
+                  : `Đấu ${MONSTER_STAGES[selectedMonsterIdx].name} · Tổng hợp (HSK 2–5) →`}
               </button>
             </div>
           </div>
         ) : (
         <>
-        {/* Locked HSK Badge & 4 Monster Stage Selector */}
+        {/* Locked 1-Monster & 1-HSK Battle Bar */}
         <div className="mb-selectors">
           <button
             type="button"
@@ -578,26 +639,18 @@ export function MonsterBattleModal({
             }}
           >
             <ArrowLeft size={14} />
-            <span>{hskFilter === 'all' ? 'Tổng hợp' : `HSK ${hskFilter}`}</span>
+            <span>Sảnh chọn</span>
           </button>
-          <div className="mb-stage-strip" role="tablist" aria-label="Chọn quái vật">
-            {MONSTER_STAGES.map((st, idx) => {
-              const cleared = defeatedIds.includes(st.id);
-              const active = idx === stageIndex;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`mb-stage-pill ${active ? 'is-active' : ''} ${st.isBoss ? 'is-boss' : ''}`}
-                  onClick={() => startStage(idx, hskFilter)}
-                >
-                  <span>{st.isBoss ? '👑 ' : ''}{st.name}</span>
-                  {cleared && <strong className="mb-cleared-dot" aria-label="Đã thắng">✓</strong>}
-                </button>
-              );
-            })}
+          <div className="mb-locked-match-info">
+            <span className="mb-locked-chip">
+              {stage.isBoss ? '👑 ' : ''}{stage.name}
+            </span>
+            <span className="mb-locked-chip is-hsk">
+              {hskFilter === 'all' ? 'HSK 2–5' : `HSK ${hskFilter}`}
+            </span>
+            <span className="mb-locked-chip is-quota">
+              Còn {remainingRuns}/{DAILY_BATTLE_LIMIT} lượt hôm nay
+            </span>
           </div>
         </div>
 
@@ -629,7 +682,7 @@ export function MonsterBattleModal({
                 {monsterFrozen && <span className="mb-frozen-chip">❄ Băng</span>}
               </div>
               <span className="mb-boss-hp-text">
-                HP {monsterHp} / {stage.maxHp}
+                Còn {monsterHp} / {MONSTER_MAX_HITS} đòn
               </span>
             </div>
             <div className="mb-boss-track">
@@ -686,9 +739,18 @@ export function MonsterBattleModal({
             <div className="ml-boss-shadow" aria-hidden="true" />
           </div>
 
-          {/* Dramatic Elemental Spell VFX Directly Over Giant Boss */}
+          {/* Miniature Hero Character Standing BELOW Boss to Fire Skills Upward! */}
+          <div className={`ml-mini-hero is-${heroAnim}`} aria-hidden="true">
+            <img src={heroCutoutUrl} alt="" className="ml-mini-hero-img" />
+            <div className="ml-mini-hero-ring" />
+          </div>
+
+          {/* Dramatic Elemental Spell VFX Shooting FROM Mini Hero UP INTO Giant Boss */}
           {activeSkillFx && (
             <div className={`ml-fx is-${activeSkillFx}`} aria-hidden="true">
+              {activeSkillFx !== 'monster' && (
+                <div className={`ml-hero-beam is-${activeSkillFx}`} />
+              )}
               {activeSkillFx === 'slash' && <div className="ml-fx-slash" />}
               {activeSkillFx === 'ice' && <div className="ml-fx-ice" />}
               {activeSkillFx === 'shield' && <div className="ml-fx-shield" />}
@@ -765,7 +827,7 @@ export function MonsterBattleModal({
                     <span className="mb-kind-badge">{question.kindBadge}</span>
                     <span className="mb-q-label">Lượt {turn + 1} · {question.promptLabel}</span>
                     <span className="mb-reward-preview">
-                      ⚡ Chiêu mở: {bestSkillPreview.name} (~{bestSkillDmg} HP)
+                      ⚡ Chiêu mở: {bestSkillPreview.name} (-1/10 HP)
                     </span>
                   </div>
                   <div className="mb-q-main">{question.promptMain}</div>
@@ -827,7 +889,6 @@ export function MonsterBattleModal({
               <div className="mb-skill-grid">
                 {BATTLE_SKILLS.map((skill) => {
                   const locked = energy < skill.energyCost;
-                  const preview = calculateSkillDamage(skill, combo);
                   const Icon =
                     skill.id === 'dragon'
                       ? Flame
@@ -864,7 +925,7 @@ export function MonsterBattleModal({
                       <span className="mb-skill-hanzi">{skill.hanzi}</span>
                       <small>{skill.description}</small>
                       <div className="mb-skill-dmg">
-                        Gây ~{preview.damage} sát thương{preview.isCrit ? ' ⚡' : ''}
+                        Gây 1 đòn (1/10 HP quái){skill.healAmount > 0 ? ` · Hồi +${skill.healAmount} HP` : ''}{skill.freezeSlow ? ' · ❄' : ''}{skill.shieldBlock ? ' · 🛡' : ''}
                       </div>
                     </button>
                   );
@@ -955,26 +1016,19 @@ export function MonsterBattleModal({
               <div className="mb-result-actions">
                 <button
                   type="button"
-                  className="mb-audio-btn"
-                  onClick={() => startStage(stageIndex, hskFilter)}
+                  className="mb-next-btn"
+                  onClick={() => setPhase('lobby')}
                 >
-                  <RotateCcw size={15} /> Đánh lại
+                  {remainingRuns > 0
+                    ? `Về sảnh (Còn ${remainingRuns}/${DAILY_BATTLE_LIMIT} lượt)`
+                    : 'Về sảnh (Đã đủ 2/2 lượt hôm nay)'}
                 </button>
-                {phase === 'victory' && hasNextStage && (
-                  <button
-                    type="button"
-                    className="mb-next-btn"
-                    onClick={() => startStage(stageIndex + 1, hskFilter)}
-                  >
-                    Quái tiếp theo ({hskFilter === 'all' ? 'HSK 2–5' : `HSK ${hskFilter}`}) →
-                  </button>
-                )}
                 <button
                   type="button"
                   className="mb-close-secondary"
-                  onClick={() => setPhase('lobby')}
+                  onClick={onClose}
                 >
-                  Đổi HSK
+                  Đóng
                 </button>
               </div>
             </div>
