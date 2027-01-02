@@ -301,13 +301,6 @@ export function LearningPath({
             </button>
             <button
               type="button"
-              className="winter-mini-action hsk5-mini-chip"
-              onClick={() => onOpenHsk5Mastery('exams')}
-            >
-              <BookText size={14} /> HSK 5 Chuẩn
-            </button>
-            <button
-              type="button"
               className="winter-mini-action winter-mini-action--sky"
               onClick={onOpenShop}
             >
@@ -371,8 +364,8 @@ export function LearningPath({
               <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · TRỌN BỘ TẬP 1 &amp; TẬP 2</div>
               <h2 className="hsk5-hero-heading">Phòng Luyện Thi &amp; Tinh Thông HSK 5</h2>
               <p className="hsk5-hero-desc">
-                Đầy đủ 12 đơn vị / 30 bài học 5上 &amp; 5下, 18 đề bài văn có chấm điểm, nghe chép chính tả từng chữ,
-                18 cặp <strong>词语辨析</strong> và 6 đề thi thử chuẩn HSK 5.
+                Đầy đủ 12 đơn vị chuẩn / 36 bài học (5上 &amp; 5下), 18 đề Q99 + 2 đề tranh Q100, nghe chép chính tả từng chữ,
+                31 cặp <strong>词语辨析</strong>, Thi máy CBT 100 câu và 19 đề thi thử chuẩn HSK 5.
               </p>
             </div>
             <div className="hsk5-hero-actions">
@@ -402,7 +395,7 @@ export function LearningPath({
                 className="hsk5-secondary-btn"
                 onClick={() => onOpenHsk5Mastery('synonyms')}
               >
-                18 Cặp Phân biệt từ
+                31 Cặp Phân biệt từ
               </button>
               <button
                 type="button"
