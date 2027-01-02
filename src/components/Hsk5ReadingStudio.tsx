@@ -16,6 +16,7 @@ import {
   type Hsk5ReadingWordHint,
 } from '../data/hsk5WritingData';
 import { VOCAB_LIST } from '../data/vocab';
+import { HSK5_READING_IMAGES } from '../data/hsk5Visuals';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { ToneText } from './ToneText';
 
@@ -144,23 +145,41 @@ export function Hsk5ReadingStudio({
         <div className="hsk5-reading-grid">
           {HSK5_READINGS.map((p) => {
             const done = readHsk5Ids.includes(p.id);
+            const cover = HSK5_READING_IMAGES[p.id];
             return (
               <button
                 key={p.id}
                 type="button"
-                className={`hsk5-reading-card ${done ? 'is-done' : ''}`}
+                className={`hsk5-reading-card hsk5-reading-card--art ${done ? 'is-done' : ''}`}
                 onClick={() => openPassage(p)}
               >
-                <div className="hsk5-reading-card-top">
-                  <span className="hsk5-reading-emoji" aria-hidden="true">{p.emoji}</span>
-                  <span className="hsk5-reading-badge">{p.levelLabel}</span>
-                  {done && <CheckCircle2 size={16} className="hsk5-reading-done-icon" />}
-                </div>
-                <div className="hsk5-reading-zh hanzi">{p.titleZh}</div>
-                {showPinyin && <ToneText text={p.titlePinyin} className="hsk5-pinyin-xs" />}
-                <div className="hsk5-reading-vi">{p.titleVi}</div>
-                <div className="hsk5-reading-meta">
-                  {p.paragraphs.length} đoạn · {p.vocabHints.length} từ bấm dịch · {p.quiz.length} câu hỏi
+                {cover && (
+                  <div className="hsk5-reading-cover-wrap">
+                    <img
+                      src={cover}
+                      alt={p.titleVi}
+                      className="hsk5-reading-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className="hsk5-reading-cover-badge">{p.levelLabel}</span>
+                    {done && (
+                      <span className="hsk5-reading-cover-done" aria-label="Đã đọc">
+                        <CheckCircle2 size={15} />
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className="hsk5-reading-card-body">
+                  <div className="hsk5-reading-card-top">
+                    <span className="hsk5-reading-emoji" aria-hidden="true">{p.emoji}</span>
+                    <div className="hsk5-reading-zh hanzi">{p.titleZh}</div>
+                  </div>
+                  {showPinyin && <ToneText text={p.titlePinyin} className="hsk5-pinyin-xs" />}
+                  <div className="hsk5-reading-vi">{p.titleVi}</div>
+                  <div className="hsk5-reading-meta">
+                    {p.paragraphs.length} đoạn · {p.vocabHints.length} từ bấm dịch · {p.quiz.length} câu hỏi
+                  </div>
                 </div>
               </button>
             );
@@ -220,7 +239,16 @@ export function Hsk5ReadingStudio({
         </div>
       </div>
 
-      <header className="hsk5-reading-header">
+      <header
+        className="hsk5-reading-header hsk5-reading-header--art"
+        style={
+          HSK5_READING_IMAGES[active.id]
+            ? {
+                backgroundImage: `linear-gradient(96deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.68) 60%, rgba(15, 23, 42, 0.32) 100%), url(${HSK5_READING_IMAGES[active.id]})`,
+              }
+            : undefined
+        }
+      >
         <div className="hsk5-kicker">{active.levelLabel}</div>
         <h3 className="hanzi hsk5-reading-detail-zh">{active.titleZh}</h3>
         {showPinyin && <ToneText text={active.titlePinyin} className="hsk5-pinyin-sm" />}

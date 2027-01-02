@@ -39,6 +39,7 @@ import {
   computeHsk5OfficialScore,
 } from '../data/hsk5RealExams';
 import { VOCAB_LIST } from '../data/vocab';
+import { HSK5_HERO_BANNER } from '../data/hsk5Visuals';
 import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { Hsk5CbtSimulator } from './Hsk5CbtSimulator';
@@ -300,7 +301,12 @@ export function Hsk5MasteryModal({
     >
       <div className="hsk5-shell">
         {/* Header */}
-        <header className="hsk5-head">
+        <header
+          className="hsk5-head hsk5-head--illustrated"
+          style={{
+            backgroundImage: `linear-gradient(96deg, rgba(10, 25, 38, 0.92) 0%, rgba(10, 25, 38, 0.78) 54%, rgba(10, 25, 38, 0.42) 100%), url(${HSK5_HERO_BANNER})`,
+          }}
+        >
           <div>
             <div className="hsk5-kicker">HSK 标准教程 5（上 &amp; 下） · 12 ĐƠN VỊ CHUẨN · 36 BÀI</div>
             <h2 className="hsk5-title">Trung tâm Tinh thông HSK 5</h2>

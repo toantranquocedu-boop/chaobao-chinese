@@ -22376,3 +22376,130 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
 .dhk-world-node:hover > circle:nth-of-type(1) {
   opacity: 0.42;
 }
+
+/* ==================== HSK 5 Illustrated Lesson Art ==================== */
+.hsk5-head--illustrated {
+  background-size: cover;
+  background-position: center right;
+  min-height: 98px;
+}
+
+.hsk5-head--illustrated .hsk5-kicker {
+  color: #bae6fd !important;
+}
+
+.hsk5-head--illustrated .hsk5-title {
+  color: #ffffff !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.hsk5-reading-card--art {
+  padding: 0 !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.hsk5-reading-cover-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.hsk5-reading-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.28s ease;
+}
+
+.hsk5-reading-card--art:hover .hsk5-reading-cover {
+  transform: scale(1.04);
+}
+
+.hsk5-reading-cover-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  backdrop-filter: blur(4px);
+}
+
+.hsk5-reading-cover-done {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.hsk5-reading-card-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.hsk5-reading-card--art .hsk5-reading-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hsk5-reading-header--art {
+  background-size: cover;
+  background-position: center;
+  border-radius: 16px;
+  padding: 18px 20px !important;
+  color: #ffffff !important;
+}
+
+.hsk5-reading-header--art .hsk5-kicker {
+  color: #bae6fd !important;
+}
+
+.hsk5-reading-header--art .hsk5-reading-detail-zh,
+.hsk5-reading-header--art .hsk5-reading-detail-vi {
+  color: #ffffff !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.hsk5-reading-header--art .hsk5-pinyin-sm,
+.hsk5-reading-header--art .hsk5-pinyin-sm span {
+  color: #e0f2fe !important;
+}
+
+.hsk5-unit-banner-art {
+  width: 96px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  margin-right: 10px;
+}
+
+@media (max-width: 520px) {
+  .hsk5-unit-banner-art {
+    display: none;
+  }
+}

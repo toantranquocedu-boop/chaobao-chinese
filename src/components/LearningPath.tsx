@@ -20,6 +20,7 @@ import { REWARD_CARDS } from '../data/rewardCards';
 import { SEASON_EVENT_MAP } from '../data/seasonalOutfits';
 import type { LessonData, UnitData, UserProgress } from '../types/learning';
 import { getPathNodePlacement, getUnitMasteryStars } from '../utils/hskCurriculumUtils';
+import { getHsk5UnitImage } from '../data/hsk5Visuals';
 import { getSeasonProgress } from '../utils/rewardSystem';
 import { CustomizableCharacter } from './CustomizableCharacter';
 import { DailyQuestsCard } from './DailyQuestsCard';
@@ -467,6 +468,17 @@ export function LearningPath({
                     </span>
                   </h2>
                 </div>
+
+                {unit.level === 5 && getHsk5UnitImage(unit.id) && (
+                  <img
+                    src={getHsk5UnitImage(unit.id)!}
+                    alt=""
+                    aria-hidden="true"
+                    className="hsk5-unit-banner-art"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
 
                 <button
                   type="button"
