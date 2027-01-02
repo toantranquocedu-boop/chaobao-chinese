@@ -58,6 +58,14 @@ import {
   TRAVEL_ROUTES,
   type TravelHskLevel,
 } from '../data/travelRoutes';
+import {
+  getGrand64Coords,
+  getNextTravelChest,
+  getTravelChestState,
+  TRAVEL_CHEST_MILESTONES,
+  type ClaimedTravelChestSummary,
+  type TravelChestMilestone,
+} from '../data/travelRewards';
 import type { UserProgress } from '../types/learning';
 import { playDuHoaKySfx, speakChinese } from '../utils/audio';
 import { DuHoaKyGameRunner } from './DuHoaKyGames';
@@ -95,6 +103,10 @@ interface DuHoaKyTabProps {
   onRecordMistake: (station: DuHoaKyStation, item: DuHoaKyMissedItem) => void;
   onMasterMistake: (mistakeId: string) => void;
   onClearAllMistakes: () => void;
+  onClaimTravelChest: (
+    level: TravelHskLevel,
+    milestone: TravelChestMilestone
+  ) => ClaimedTravelChestSummary | null;
 }
 
 type ViewMode =
@@ -218,6 +230,7 @@ export function DuHoaKyTab({
   onRecordMistake,
   onMasterMistake,
   onClearAllMistakes,
+  onClaimTravelChest,
 }: DuHoaKyTabProps) {
   const rawTarget = progress.settings.targetHskLevel ?? 2;
   const defaultHskLevel: TravelHskLevel =
@@ -235,9 +248,11 @@ export function DuHoaKyTab({
   const levelSecretStations = route.secretStations;
 
   const [viewMode, setViewMode] = useState<ViewMode>('map');
+  const [mapDisplayMode, setMapDisplayMode] = useState<'grand64' | 'region'>('grand64');
   const [categoryFilter, setCategoryFilter] = useState<'all' | DuHoaKyCategory>('all');
   const [showAll64Cards, setShowAll64Cards] = useState(true);
   const [activeStation, setActiveStation] = useState<DuHoaKyStation | null>(null);
+  const [openedChest, setOpenedChest] = useState<ClaimedTravelChestSummary | null>(null);
   const [trainStationId, setTrainStationId] = useState<string>(routeMain[0].id);
   const [openPostcard, setOpenPostcard] = useState<{ card: DuHoaKyPostcard; station: DuHoaKyStation } | null>(null);
   const [reviewingMistakes, setReviewingMistakes] = useState(false);
@@ -272,15 +287,28 @@ export function DuHoaKyTab({
   };
 
   const handleSelectRegion = (idx: number) => {
-    if (idx === regionIdx && !showAll64Cards) return;
     setIsCruising(false);
     setCruiseStationLabel(null);
     setCategoryFilter('all');
     setShowAll64Cards(false);
+    setMapDisplayMode('region');
     setRegionIdx(idx);
     const nextReg = route.regions[idx] ?? route.regions[0];
     setTrainStationId(nextReg.mainStations[0].id);
     currentLenRef.current = 0;
+  };
+
+  const claimedChests = useMemo(
+    () => progress.travelClaimedChests ?? [],
+    [progress.travelClaimedChests]
+  );
+
+  const handleOpenChest = (milestone: TravelChestMilestone) => {
+    const summary = onClaimTravelChest(hskLevel, milestone);
+    if (summary) {
+      playDuHoaKySfx('record', progress.settings.soundFx);
+      setOpenedChest(summary);
+    }
   };
 
   const jumpToStationRegion = (st: DuHoaKyStation) => {
@@ -367,6 +395,33 @@ export function DuHoaKyTab({
   const levelPct = Math.round((levelStampedCount / STATIONS_PER_LEVEL) * 100);
   const nextHskLevel: TravelHskLevel | null =
     hskLevel === 2 ? 3 : hskLevel === 3 ? 4 : hskLevel === 4 ? 5 : null;
+  const nextChest = getNextTravelChest(hskLevel, levelStampedCount, claimedChests);
+  const sortedLevelStations = useMemo(
+    () => levelAllStations.slice().sort((a, b) => a.order - b.order),
+    [levelAllStations]
+  );
+  const grand64Points = useMemo(
+    () => sortedLevelStations.map((st) => ({ st, ...getGrand64Coords(st.order) })),
+    [sortedLevelStations]
+  );
+  const grand64FullPath = useMemo(
+    () => buildSmoothSvgPath(grand64Points.map((p) => ({ x: p.x, y: p.y })), 0.16),
+    [grand64Points]
+  );
+  const grand64DoneCount = useMemo(() => {
+    let highest = 0;
+    for (const p of grand64Points) {
+      if ((getTravelStamp(stamps, hskLevel, p.st.id)?.bestPct ?? 0) >= 60) {
+        highest = Math.max(highest, p.st.order);
+      }
+    }
+    return highest;
+  }, [grand64Points, stamps, hskLevel]);
+  const grand64DonePath = useMemo(() => {
+    if (grand64DoneCount < 2) return '';
+    const slice = grand64Points.slice(0, grand64DoneCount);
+    return buildSmoothSvgPath(slice.map((p) => ({ x: p.x, y: p.y })), 0.16);
+  }, [grand64Points, grand64DoneCount]);
 
   const cardSourceStations = showAll64Cards ? levelAllStations : routeAll;
 
@@ -812,6 +867,57 @@ export function DuHoaKyTab({
                     );
                   })}
               </div>
+              {/* MILESTONE TREASURE CHESTS STRIP (Motivates kids with real rewards!) */}
+              <div className="dhk-chests-box" aria-label="Rương quà theo cột mốc 64 ga">
+                <div className="dhk-chests-head">
+                  <div className="dhk-chests-cta">
+                    <span className="dhk-chest-icon-badge" aria-hidden="true">🎁</span>
+                    <div>
+                      {nextChest?.state === 'ready' ? (
+                        <strong>
+                          Chúc mừng! {nextChest.milestone.tierNameVi} đã mở — bấm nhận {nextChest.milestone.taglineVi}!
+                        </strong>
+                      ) : nextChest ? (
+                        <span>
+                          Chỉ còn <strong>{nextChest.remaining} ga nữa</strong> mở <strong>{nextChest.milestone.tierNameVi}</strong> ({nextChest.milestone.taglineVi})
+                        </span>
+                      ) : (
+                        <strong>Bé đã mở trọn bộ cả 8 Rương Quà HSK {hskLevel}! Siêu đỉnh!</strong>
+                      )}
+                    </div>
+                  </div>
+                  {nextChest?.state === 'ready' && (
+                    <button
+                      type="button"
+                      className="dhk-chest-claim-btn"
+                      onClick={() => handleOpenChest(nextChest.milestone)}
+                    >
+                      ✨ Mở rương ngay!
+                    </button>
+                  )}
+                </div>
+
+                <div className="dhk-chests-row">
+                  {TRAVEL_CHEST_MILESTONES.map((m) => {
+                    const st = getTravelChestState(m, hskLevel, levelStampedCount, claimedChests);
+                    return (
+                      <button
+                        key={m.target}
+                        type="button"
+                        disabled={st !== 'ready'}
+                        className={`dhk-chest-chip is-${st}`}
+                        title={`${m.tierNameVi} (${m.target} ga): ${m.taglineVi}`}
+                        onClick={() => handleOpenChest(m)}
+                      >
+                        <span aria-hidden="true">{st === 'claimed' ? '✅' : '🎁'}</span>
+                        <strong>{m.target} ga</strong>
+                        <small>{st === 'claimed' ? 'Đã nhận' : st === 'ready' ? 'Mở quà!' : `+${m.xp} XP`}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="dhk-64-legend">
                 <span><i className="is-done" /> Đã đi qua</span>
                 <span><i className="is-current" /> Đang ở đây</span>
@@ -860,34 +966,60 @@ export function DuHoaKyTab({
 
           {viewMode === 'map' && (
             <>
-              {/* 1. ILLUSTRATED SCENIC ROUTE MAP (Front and center!) */}
-              <section className="dhk-map-card" aria-label={`Bản đồ chặng ${regionIdx + 1}: ${activeRegion.titleVi}`}>
+              {/* 1. ILLUSTRATED SCENIC ROUTE MAP (Grand 64-station view OR Classic Regional Zoom!) */}
+              <section className="dhk-map-card" aria-label={`Bản đồ HSK ${hskLevel}`}>
                 <div className="dhk-map-header">
                   <div>
-                    <h2>HSK {hskLevel} · Chặng {regionIdx + 1}: {activeRegion.titleVi}</h2>
+                    <h2>
+                      {mapDisplayMode === 'grand64'
+                        ? `Bản đồ Toàn cảnh ${STATIONS_PER_LEVEL} ga · HSK ${hskLevel}`
+                        : `HSK ${hskLevel} · Chặng ${regionIdx + 1}: ${activeRegion.titleVi}`}
+                    </h2>
                     <span>
-                      {isCruising
-                        ? `Đoàn tàu 3D đang lướt qua vùng ${cruiseStationLabel ?? currentTrainCity}…`
-                        : <>Tàu đang dừng tại <strong>{currentTrainCity}</strong> · Bấm trực tiếp vào ga trên đường ray để vào chơi</>}
+                      {mapDisplayMode === 'grand64'
+                        ? '8 Rương Quà nằm ngay trên đường ray (ga 8, 16, 24, 32, 40, 48, 56, 64) — chạm số để vào ga!'
+                        : isCruising
+                          ? `Đoàn tàu 3D đang lướt qua vùng ${cruiseStationLabel ?? currentTrainCity}…`
+                          : <>Tàu đang dừng tại <strong>{currentTrainCity}</strong> · Bấm trực tiếp vào ga trên đường ray để vào chơi</>}
                     </span>
                   </div>
                   <div className="dhk-map-btns">
                     <button
                       type="button"
-                      className={`dhk-primary-btn dhk-btn-compact ${isCruising ? 'is-cruising' : ''}`}
+                      className={`dhk-secondary-btn dhk-btn-compact ${mapDisplayMode === 'grand64' ? 'is-mode-on' : ''}`}
                       onClick={() => {
-                        if (isCruising) {
-                          setIsCruising(false);
-                          setCruiseStationLabel(null);
-                        } else {
-                          playDuHoaKySfx('whistle', progress.settings.soundFx);
-                          setIsCruising(true);
-                        }
+                        setIsCruising(false);
+                        setMapDisplayMode('grand64');
                       }}
                     >
-                      {isCruising ? <Square size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
-                      {isCruising ? 'Dừng tàu' : 'Chạy dọc tuyến'}
+                      Toàn cảnh 64 ga
                     </button>
+                    <button
+                      type="button"
+                      className={`dhk-secondary-btn dhk-btn-compact ${mapDisplayMode === 'region' ? 'is-mode-on' : ''}`}
+                      onClick={() => setMapDisplayMode('region')}
+                    >
+                      Chi tiết Chặng {regionIdx + 1}
+                    </button>
+                    {mapDisplayMode === 'region' && (
+                      <button
+                        type="button"
+                        className={`dhk-primary-btn dhk-btn-compact ${isCruising ? 'is-cruising' : ''}`}
+                        onClick={() => {
+                          if (isCruising) {
+                            setIsCruising(false);
+                            setCruiseStationLabel(null);
+                          } else {
+                            playDuHoaKySfx('whistle', progress.settings.soundFx);
+                            setIsCruising(true);
+                          }
+                        }}
+                      >
+                        {isCruising ? <Square size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+                        {isCruising ? 'Dừng tàu' : 'Chạy dọc tuyến'}
+                      </button>
+                    )}
+                    {mapDisplayMode === 'region' && (
                     <button
                       type="button"
                       className="dhk-secondary-btn dhk-btn-compact"
@@ -905,6 +1037,7 @@ export function DuHoaKyTab({
                     >
                       <TrainFront size={14} /> Sang ga kế
                     </button>
+                    )}
                   </div>
                 </div>
 
@@ -916,6 +1049,205 @@ export function DuHoaKyTab({
                 />
 
                 <div className="dhk-svg-wrap">
+                  {mapDisplayMode === 'grand64' ? (
+                    <svg
+                      viewBox="0 0 1000 440"
+                      className="dhk-route-svg"
+                      role="img"
+                      aria-label={`Bản đồ toàn cảnh ${STATIONS_PER_LEVEL} ga và 8 rương quà HSK ${hskLevel}`}
+                    >
+                      <defs>
+                        <clipPath id="dhkGrand64Clip">
+                          <rect x="0" y="0" width="1000" height="440" rx="16" />
+                        </clipPath>
+                        <radialGradient id="dhkGrandVignette" cx="50%" cy="50%" r="74%">
+                          <stop offset="0%" stopColor="rgba(8, 28, 32, 0.22)" />
+                          <stop offset="72%" stopColor="rgba(8, 24, 30, 0.50)" />
+                          <stop offset="100%" stopColor="rgba(6, 16, 22, 0.80)" />
+                        </radialGradient>
+                      </defs>
+                      <g clipPath="url(#dhkGrand64Clip)">
+                        <image
+                          href={mapBackdropImg}
+                          x="0"
+                          y="0"
+                          width="1000"
+                          height="440"
+                          preserveAspectRatio="xMidYMid slice"
+                        />
+                        <rect x="0" y="0" width="1000" height="440" fill="url(#dhkGrandVignette)" />
+                        <rect
+                          x="10"
+                          y="10"
+                          width="980"
+                          height="420"
+                          rx="12"
+                          fill="none"
+                          stroke="rgba(245, 212, 122, 0.42)"
+                          strokeWidth="1.5"
+                        />
+
+                        {/* Full serpentine railway bed connecting all 64 stations */}
+                        <path
+                          d={grand64FullPath}
+                          fill="none"
+                          stroke="rgba(4, 12, 18, 0.6)"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d={grand64FullPath}
+                          fill="none"
+                          stroke="rgba(226, 232, 240, 0.45)"
+                          strokeWidth="2.5"
+                          strokeDasharray="6 7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+
+                        {/* Glowing golden completed railway trail */}
+                        {grand64DonePath && (
+                          <path
+                            d={grand64DonePath}
+                            fill="none"
+                            stroke="#fbbf24"
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        )}
+
+                        {/* Start / Finish subtle badges */}
+                        <text x="78" y="424" textAnchor="middle" fill="#fef3c7" fontSize="10" fontWeight="800">
+                          XUẤT PHÁT
+                        </text>
+                        <text x="78" y="24" textAnchor="middle" fill="#fde047" fontSize="10" fontWeight="800">
+                          ĐÍCH 64 · VÔ ĐỊCH
+                        </text>
+
+                        {/* 64 clickable station nodes */}
+                        {grand64Points.map(({ st, x, y }) => {
+                          const done = (getTravelStamp(stamps, hskLevel, st.id)?.bestPct ?? 0) >= 60;
+                          const unlocked = isStationUnlockedForLevel(st);
+                          const isCurrent = st.id === nextUnstampedStation.id && !done;
+                          const isMilestone = st.order % 8 === 0;
+                          const milestone = isMilestone
+                            ? TRAVEL_CHEST_MILESTONES.find((m) => m.target === st.order)
+                            : undefined;
+                          const chestState = milestone
+                            ? getTravelChestState(milestone, hskLevel, levelStampedCount, claimedChests)
+                            : null;
+                          const r = isCurrent ? 15 : done ? 13 : st.isSecret ? 11.5 : 12.5;
+                          const fill = done
+                            ? '#059669'
+                            : isCurrent
+                              ? '#0284c7'
+                              : !unlocked
+                                ? '#334155'
+                                : st.isSecret
+                                  ? '#be123c'
+                                  : st.accent;
+                          return (
+                            <g key={`g64-${st.id}`}>
+                              <g
+                                className="dhk-grand-node"
+                                transform={`translate(${x}, ${y})`}
+                                onClick={() => jumpToStationRegion(st)}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`Ga ${st.order}: ${st.cityVi}`}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    jumpToStationRegion(st);
+                                  }
+                                }}
+                              >
+                                <title>{`Ga ${st.order}: ${st.cityVi} (${st.cityZh})${st.isSecret ? ' · Bí mật' : ''}${done ? ' · Đã xong' : !unlocked ? ` · Cần ${st.requiredStamps} dấu` : ''}`}</title>
+                                {isCurrent && (
+                                  <circle r="20" fill="none" stroke="#fde047" strokeWidth="2.4" strokeDasharray="4 3" />
+                                )}
+                                <circle
+                                  r={r}
+                                  fill={fill}
+                                  stroke={isCurrent ? '#fef08a' : done ? '#a7f3d0' : '#fffbf0'}
+                                  strokeWidth={isCurrent ? '2.8' : '2'}
+                                />
+                                <text
+                                  textAnchor="middle"
+                                  dominantBaseline="central"
+                                  fill="#ffffff"
+                                  fontSize={done || !unlocked ? '9.5' : '9.2'}
+                                  fontWeight="800"
+                                >
+                                  {done ? '✓' : !unlocked ? '🔒' : st.order}
+                                </text>
+                                {(isCurrent || st.order === 1 || st.order === 64 || st.order % 8 === 0) && (
+                                  <g transform="translate(0, 21)">
+                                    <rect
+                                      x="-38"
+                                      y="-8"
+                                      width="76"
+                                      height="14"
+                                      rx="5"
+                                      fill="rgba(9, 20, 28, 0.88)"
+                                      stroke="rgba(245, 212, 122, 0.4)"
+                                      strokeWidth="0.7"
+                                    />
+                                    <text
+                                      textAnchor="middle"
+                                      dominantBaseline="central"
+                                      fill="#fef3c7"
+                                      fontSize="7.8"
+                                      fontWeight="700"
+                                    >
+                                      {st.cityVi}
+                                    </text>
+                                  </g>
+                                )}
+                              </g>
+
+                              {/* Milestone Treasure Chest right above every 8th station! */}
+                              {milestone && chestState && (
+                                <g
+                                  className={`dhk-grand-chest is-${chestState}`}
+                                  transform={`translate(${x + 17}, ${y - 16})`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (chestState === 'ready') handleOpenChest(milestone);
+                                  }}
+                                  role={chestState === 'ready' ? 'button' : undefined}
+                                  aria-label={`Rương quà ${milestone.target} ga`}
+                                >
+                                  <title>{`${milestone.tierNameVi} (${milestone.target} ga): ${milestone.taglineVi}`}</title>
+                                  <circle
+                                    r="11"
+                                    fill={
+                                      chestState === 'claimed'
+                                        ? '#16a34a'
+                                        : chestState === 'ready'
+                                          ? '#f59e0b'
+                                          : 'rgba(15, 23, 42, 0.85)'
+                                    }
+                                    stroke="#fef08a"
+                                    strokeWidth="1.6"
+                                  />
+                                  <text
+                                    textAnchor="middle"
+                                    dominantBaseline="central"
+                                    fontSize="10.5"
+                                  >
+                                    {chestState === 'claimed' ? '✓' : '🎁'}
+                                  </text>
+                                </g>
+                              )}
+                            </g>
+                          );
+                        })}
+                      </g>
+                    </svg>
+                  ) : (
                   <svg viewBox="0 0 1000 400" className="dhk-route-svg" role="img" aria-label={`Bản đồ ${routeAll.length} ga tàu Du lịch HSK ${hskLevel} trên nền địa hình`}>
                     <defs>
                       <clipPath id="dhkMapClip">
@@ -1489,6 +1821,7 @@ export function DuHoaKyTab({
                       </g>
                     </g>
                   </svg>
+                  )}
                 </div>
               </section>
 
@@ -1961,6 +2294,59 @@ export function DuHoaKyTab({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* CHEST OPENING CELEBRATION MODAL */}
+      {openedChest && (
+        <div className="dhk-modal-backdrop" onClick={() => setOpenedChest(null)}>
+          <div
+            className="dhk-chest-modal-card"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={`Chúc mừng mở ${openedChest.milestone.tierNameVi}`}
+          >
+            <div className="dhk-chest-big-emoji" aria-hidden="true">🎉🎁🎉</div>
+            <div className="dhk-64-kicker">
+              HSK {openedChest.level} · Cột mốc {openedChest.milestone.target} ga
+            </div>
+            <h3 style={{ margin: '4px 0 6px', fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>
+              {openedChest.milestone.tierNameVi}!
+            </h3>
+            <p style={{ margin: '0 0 6px', fontSize: '0.86rem', color: '#475569' }}>
+              Tuyệt vời quá! Bé đã nhận trọn bộ phần thưởng thật vào tài khoản:
+            </p>
+            <div className="dhk-chest-reward-list">
+              <div className="dhk-chest-reward-row">
+                <span>⭐ Kinh nghiệm (XP)</span>
+                <strong>+{openedChest.earnedXp} XP</strong>
+              </div>
+              <div className="dhk-chest-reward-row">
+                <span>🪙 Xu thưởng Boutique</span>
+                <strong>+{openedChest.earnedCoins} Xu</strong>
+              </div>
+              {openedChest.pieceCount > 0 && (
+                <div className="dhk-chest-reward-row">
+                  <span>🧩 Mảnh trang phục mùa lễ hội</span>
+                  <strong>+{openedChest.pieceCount} mảnh</strong>
+                </div>
+              )}
+              {openedChest.cardTitle && (
+                <div className="dhk-chest-reward-row">
+                  <span>🃏 Thẻ bài sưu tầm</span>
+                  <strong>{openedChest.cardTitle}</strong>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="dhk-primary-btn"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={() => setOpenedChest(null)}
+            >
+              Nhận quà &amp; đi tiếp!
+            </button>
           </div>
         </div>
       )}

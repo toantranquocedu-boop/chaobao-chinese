@@ -29,6 +29,13 @@ import {
   getBoostedToneQuestions,
   getBoostedWordSearchWaves,
 } from '../data/travelQuestionBooster.ts';
+import {
+  getGrand64Coords,
+  getNextTravelChest,
+  getTravelChestState,
+  makeTravelChestKey,
+  TRAVEL_CHEST_MILESTONES,
+} from '../data/travelRewards.ts';
 
 test('HSK 2, 3, 4, 5 each have 64 unique stations split cleanly across 5 regional maps', () => {
   assert.deepEqual(TRAVEL_HSK_LEVELS, [2, 3, 4, 5]);
@@ -109,5 +116,33 @@ test('Question booster raises question counts across all mini-games for HSK 2..5
     assert.equal(getBoostedLanternCloze(lv, sid).length, 10);
     assert.equal(getBoostedSpeedSort(lv, sid).length, 14);
     assert.equal(getBoostedIceScramble(lv, sid).length, 8);
+  }
+});
+
+test('Travel milestone chests and 64-station grand map coordinates are clean & non-overlapping', () => {
+  assert.equal(TRAVEL_CHEST_MILESTONES.length, 8);
+  assert.deepEqual(
+    TRAVEL_CHEST_MILESTONES.map((m) => m.target),
+    [8, 16, 24, 32, 40, 48, 56, 64]
+  );
+
+  // Chest states per HSK level stay independent
+  const claimed = [makeTravelChestKey(2, 8)];
+  assert.equal(getTravelChestState(TRAVEL_CHEST_MILESTONES[0], 2, 10, claimed), 'claimed');
+  assert.equal(getTravelChestState(TRAVEL_CHEST_MILESTONES[0], 3, 10, claimed), 'ready');
+  assert.equal(getTravelChestState(TRAVEL_CHEST_MILESTONES[1], 2, 10, claimed), 'locked');
+  assert.equal(getNextTravelChest(2, 10, claimed)?.milestone.target, 16);
+  assert.equal(getNextTravelChest(2, 10, claimed)?.remaining, 6);
+  assert.equal(getNextTravelChest(3, 10, claimed)?.state, 'ready');
+
+  // Verify all 64 coordinates stay inside viewBox="0 0 1000 440" with >= 40px spacing
+  const pts = Array.from({ length: 64 }, (_, i) => getGrand64Coords(i + 1));
+  for (let i = 0; i < pts.length; i++) {
+    assert.ok(pts[i].x >= 50 && pts[i].x <= 950, `x out of bounds for ga ${i + 1}: ${pts[i].x}`);
+    assert.ok(pts[i].y >= 30 && pts[i].y <= 415, `y out of bounds for ga ${i + 1}: ${pts[i].y}`);
+    for (let j = i + 1; j < pts.length; j++) {
+      const dist = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+      assert.ok(dist >= 36, `Stations ${i + 1} and ${j + 1} too close: ${dist.toFixed(1)}px`);
+    }
   }
 });

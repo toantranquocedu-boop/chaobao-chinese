@@ -21650,3 +21650,170 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
 .dhk-64-legend i.is-current { background: #0284c7; border-color: #0369a1; }
 .dhk-64-legend i.is-open { background: #f8fafc; border-color: #cbd5e1; }
 .dhk-64-legend i.is-locked { background: #f1f5f9; border-color: #cbd5e1; }
+
+/* Milestone Treasure Chests & Grand 64 Map */
+.dhk-chests-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1.5px solid #f59e0b;
+}
+
+.dhk-chests-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dhk-chests-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #78350f;
+}
+
+.dhk-chest-icon-badge {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.dhk-chest-claim-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b45309;
+  animation: dhkChestPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes dhkChestPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+.dhk-chests-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.dhk-chest-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid #fcd34d;
+  background: #ffffff;
+  color: #78350f;
+  font-size: 0.72rem;
+  cursor: default;
+}
+
+.dhk-chest-chip strong {
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.dhk-chest-chip small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.dhk-chest-chip.is-ready {
+  cursor: pointer;
+  background: #fef08a;
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.3);
+  animation: dhkChestPulse 1.4s ease-in-out infinite;
+}
+
+.dhk-chest-chip.is-claimed {
+  background: #dcfce7;
+  border-color: #16a34a;
+  opacity: 0.85;
+}
+
+.dhk-chest-chip.is-claimed small {
+  color: #15803d;
+}
+
+.dhk-btn-compact.is-mode-on {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+.dhk-grand-node {
+  cursor: pointer;
+}
+
+.dhk-grand-node:hover circle {
+  stroke: #fef08a;
+  stroke-width: 3;
+}
+
+.dhk-grand-chest {
+  cursor: pointer;
+}
+
+.dhk-grand-chest.is-ready circle {
+  animation: dhkChestPulse 1.3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dhk-chest-modal-card {
+  background: #ffffff;
+  color: #0f172a;
+  max-width: 400px;
+  width: 92%;
+  border-radius: 24px;
+  padding: 26px 22px;
+  text-align: center;
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+  position: relative;
+}
+
+.dhk-chest-big-emoji {
+  font-size: 3.4rem;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.dhk-chest-reward-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 18px;
+  text-align: left;
+}
+
+.dhk-chest-reward-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.dhk-chest-reward-row strong {
+  color: #b45309;
+}

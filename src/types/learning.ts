@@ -244,6 +244,7 @@ export interface UserProgress {
   readHsk5Ids?: string[];
   // Du Hoa Ky railway mini-game passport stamps, mistakes & personal high-score board
   duHoaKyStamps?: Record<string, { bestPct: number; tiers: string[]; stampedAt: number }>;
+  travelClaimedChests?: string[];
   duHoaKyHighScores?: Record<string, {
     bestPoints: number;
     bestPct: number;

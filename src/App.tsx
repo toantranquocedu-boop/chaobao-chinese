@@ -66,6 +66,11 @@ import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
 import type { DuHoaKyStation, DuHoaKyTier } from './data/duHoaKyData';
 import { computeRankFromPct, createMistakeKey } from './data/duHoaKyExpansion';
 import { makeTravelProgressKey, type TravelHskLevel } from './data/travelRoutes';
+import {
+  makeTravelChestKey,
+  type ClaimedTravelChestSummary,
+  type TravelChestMilestone,
+} from './data/travelRewards';
 import type { DuHoaKyMissedItem, DuHoaKyRoundResult } from './components/DuHoaKySecretGames';
 import type { LessonData, SeasonId, TabId, UserProgress, UserSettings, WearableSlot } from './types/learning';
 import { playChime } from './utils/audio';
@@ -1179,6 +1184,51 @@ export function App() {
                 onClearAllMistakes={() => {
                   setProgress((prev) => ({ ...prev, duHoaKyMistakes: [] }));
                   showToast('Đã làm sạch sổ tay sửa lỗi Du lịch');
+                }}
+                onClaimTravelChest={(level: TravelHskLevel, milestone: TravelChestMilestone): ClaimedTravelChestSummary | null => {
+                  const key = makeTravelChestKey(level, milestone.target);
+                  if ((progress.travelClaimedChests ?? []).includes(key)) return null;
+                  let nextState = touchStreak(progress, 3);
+                  nextState = {
+                    ...nextState,
+                    xp: nextState.xp + milestone.xp,
+                    spendableXp: nextState.spendableXp + milestone.xp,
+                    coins: nextState.coins + milestone.coins,
+                    travelClaimedChests: [...(nextState.travelClaimedChests ?? []), key],
+                  };
+                  for (let i = 0; i < milestone.pieces; i++) {
+                    const out = grantSeasonalPiece(
+                      nextState,
+                      nextState.settings.activeSeason,
+                      undefined,
+                      Date.now() + milestone.target * 31 + i * 17
+                    );
+                    nextState = out.nextProgress;
+                  }
+                  let cardTitle: string | undefined;
+                  if (milestone.cards > 0) {
+                    const picked = pickRewardCard(nextState.unlockedCardIds);
+                    cardTitle = `${picked.name} (${picked.rarity})`;
+                    if (!nextState.unlockedCardIds.includes(picked.id)) {
+                      nextState = {
+                        ...nextState,
+                        unlockedCardIds: [...nextState.unlockedCardIds, picked.id],
+                      };
+                    } else {
+                      nextState = { ...nextState, coins: nextState.coins + 45 };
+                    }
+                  }
+                  setProgress(nextState);
+                  playChime('complete', progress.settings.soundFx);
+                  showToast(`Mở ${milestone.tierNameVi}! +${milestone.xp} XP · +${milestone.coins} Xu`);
+                  return {
+                    level,
+                    milestone,
+                    earnedXp: milestone.xp,
+                    earnedCoins: milestone.coins,
+                    pieceCount: milestone.pieces,
+                    cardTitle,
+                  };
                 }}
               />
             )}
