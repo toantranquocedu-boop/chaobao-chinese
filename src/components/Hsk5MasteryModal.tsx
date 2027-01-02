@@ -26,6 +26,7 @@ import {
 } from '../data/hsk5MasteryData';
 import {
   ALL_HSK5_MOCK_EXAMS,
+  HSK5_FULL_LENGTH_EXAMS,
   HSK5_OFFICIAL_SOURCES,
   HSK5_REAL_MOCK_EXAMS,
   computeHsk5OfficialScore,
@@ -108,7 +109,7 @@ export function Hsk5MasteryModal({
   const [topicFilter, setTopicFilter] = useState<'all' | 'expansion' | 'collocation'>('all');
 
   // Exam runner state
-  const [examFilter, setExamFilter] = useState<'all' | 'real' | 'textbook'>('all');
+  const [examFilter, setExamFilter] = useState<'all' | 'full' | 'real' | 'textbook'>('all');
   const [activeExam, setActiveExam] = useState<Hsk5MockExam | null>(null);
   const [qIdx, setQIdx] = useState(0);
   const [examMcqAnswers, setExamMcqAnswers] = useState<Record<string, number>>({});
@@ -172,8 +173,9 @@ export function Hsk5MasteryModal({
   };
 
   const filteredExams = useMemo(() => {
+    if (examFilter === 'full') return HSK5_FULL_LENGTH_EXAMS;
     if (examFilter === 'real') return HSK5_REAL_MOCK_EXAMS;
-    if (examFilter === 'textbook') return ALL_HSK5_MOCK_EXAMS.filter((e) => !e.id.startsWith('h5-real-'));
+    if (examFilter === 'textbook') return ALL_HSK5_MOCK_EXAMS.filter((e) => !e.id.startsWith('h5-real-') && !e.id.startsWith('h5-full-'));
     return ALL_HSK5_MOCK_EXAMS;
   }, [examFilter]);
 
@@ -633,7 +635,8 @@ export function Hsk5MasteryModal({
                     {(
                       [
                         ['all', `Tất cả (${ALL_HSK5_MOCK_EXAMS.length} đề)`],
-                        ['real', `Thực chiến H51001–H51006 (${HSK5_REAL_MOCK_EXAMS.length})`],
+                        ['full', `Đề Full 60–100p (${HSK5_FULL_LENGTH_EXAMS.length})`],
+                        ['real', `Rút gọn H51001–H51006 (${HSK5_REAL_MOCK_EXAMS.length})`],
                         ['textbook', 'Giáo trình 5上 & 5下 (6)'],
                       ] as const
                     ).map(([val, label]) => (
@@ -653,12 +656,13 @@ export function Hsk5MasteryModal({
                       const lCnt = exam.questions.filter((q) => q.section === 'listening').length;
                       const rCnt = exam.questions.filter((q) => q.section === 'reading').length;
                       const wCnt = exam.questions.filter((q) => q.section === 'writing').length;
+                      const isFull = exam.id.startsWith('h5-full-');
                       const isReal = exam.id.startsWith('h5-real-');
                       return (
-                        <article key={exam.id} className="hsk5-exam-card">
+                        <article key={exam.id} className={`hsk5-exam-card ${isFull ? 'is-full-exam' : ''}`}>
                           <div className="hsk5-exam-meta">
                             <span className="hsk5-lesson-tag">
-                              {isReal ? 'CHUẨN THI THẬT' : 'GIÁO TRÌNH'} · {exam.questions.length} CÂU
+                              {isFull ? 'ĐỀ FULL CHUẨN GIỜ' : isReal ? 'THỰC CHIẾN' : 'GIÁO TRÌNH'} · {exam.questions.length} CÂU
                             </span>
                             <span className="hsk5-exam-xp">+{exam.xpReward} XP</span>
                           </div>

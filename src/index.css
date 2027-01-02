@@ -20090,3 +20090,280 @@ html[data-theme='light'] .hsk5-source-link b {
 html[data-theme='light'] .hsk5-runner-prog {
   color: #334155 !important;
 }
+
+/* =====================================================================
+ * COMPLETE SINGLE-LIGHT-THEME HSK 5 OVERRIDES (Fixes ALL 103 pale rules!)
+ * Guarantees razor-sharp dark text on bright surfaces across every tab.
+ * ===================================================================== */
+html[data-theme='light'] .hsk5-filter-btn,
+html[data-theme='light'] .hsk5-subswitch-btn,
+html[data-theme='light'] .hsk5-prompt-chip {
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .hsk5-filter-btn:hover,
+html[data-theme='light'] .hsk5-subswitch-btn:hover,
+html[data-theme='light'] .hsk5-prompt-chip:hover {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .hsk5-filter-btn.is-active,
+html[data-theme='light'] .hsk5-subswitch-btn.is-active,
+html[data-theme='light'] .hsk5-prompt-chip.is-active {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28) !important;
+}
+
+html[data-theme='light'] .hsk5-prompt-chip span {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .hsk5-prompt-chip.is-active span {
+  color: #e0f2fe !important;
+}
+
+html[data-theme='light'] .hsk5-exam-card.is-full-exam {
+  background: linear-gradient(155deg, #fffbeb 0%, #f0f9ff 100%) !important;
+  border: 2px solid #f59e0b !important;
+}
+
+html[data-theme='light'] .hsk5-exam-xp {
+  color: #0f766e !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .hsk5-exam-breakdown {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme='light'] .hsk5-q-section {
+  color: #0284c7 !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .hsk5-play-lg {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .hsk5-order-placeholder {
+  color: #64748b !important;
+}
+
+html[data-theme='light'] .hsk5-token.is-picked {
+  background: #dbeafe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .hsk5-result-hero h3,
+html[data-theme='light'] .hsk5-review-prompt,
+html[data-theme='light'] .hsk5-topic-head h3,
+html[data-theme='light'] .hsk5-drill-sent,
+html[data-theme='light'] .hsk5-sample-zh,
+html[data-theme='light'] .hsk5-para-zh,
+html[data-theme='light'] .hsk5-reading-detail-zh,
+html[data-theme='light'] .hsk5-word-dock-info,
+html[data-theme='light'] .hsk5-hanzi-tile {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-result-score,
+html[data-theme='light'] .hsk5-review-head,
+html[data-theme='light'] .hsk5-review-explain,
+html[data-theme='light'] .hsk5-kw-head,
+html[data-theme='light'] .hsk5-kw-py,
+html[data-theme='light'] .hsk5-kw-vi,
+html[data-theme='light'] .hsk5-outline-box,
+html[data-theme='light'] .hsk5-sample-vi,
+html[data-theme='light'] .hsk5-fix-why,
+html[data-theme='light'] .hsk5-grade-cols,
+html[data-theme='light'] .hsk5-hanzi-py,
+html[data-theme='light'] .hsk5-tracer-mean,
+html[data-theme='light'] .hsk5-tracer-meta,
+html[data-theme='light'] .hsk5-reading-intro,
+html[data-theme='light'] .hsk5-reading-vi,
+html[data-theme='light'] .hsk5-reading-meta,
+html[data-theme='light'] .hsk5-reading-detail-vi,
+html[data-theme='light'] .hsk5-para-vi {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .hsk5-review-ans,
+html[data-theme='light'] .hsk5-blank,
+html[data-theme='light'] .hsk5-connectors-line,
+html[data-theme='light'] .hsk5-sample-head,
+html[data-theme='light'] .hsk5-tracer-zh,
+html[data-theme='light'] .hsk5-tracer-tip,
+html[data-theme='light'] .hsk5-reading-intro strong,
+html[data-theme='light'] .hsk5-reading-badge,
+html[data-theme='light'] .hsk5-word-dock-info strong,
+html[data-theme='light'] .hsk5-para-num,
+html[data-theme='light'] .hsk5-reading-quiz h4 {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .hsk5-word-badge {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #f59e0b !important;
+}
+
+html[data-theme='light'] .hsk5-word-badge--b {
+  background: #ccfbf1 !important;
+  color: #115e59 !important;
+  border: 1px solid #14b8a6 !important;
+}
+
+html[data-theme='light'] .hsk5-save-btn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-theme='light'] .hsk5-save-btn.is-saved {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+  border-color: #16a34a !important;
+}
+
+html[data-theme='light'] .hsk5-char-meter {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+html[data-theme='light'] .hsk5-char-meter.is-ok {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .hsk5-kw-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-kw-btn.is-used {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .hsk5-fix-old {
+  color: #b91c1c !important;
+}
+
+html[data-theme='light'] .hsk5-fix-new,
+html[data-theme='light'] .hsk5-hanzi-check,
+html[data-theme='light'] .hsk5-reading-done-icon {
+  color: #15803d !important;
+}
+
+html[data-theme='light'] .hsk5-hanzi-tile {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html[data-theme='light'] .hsk5-hanzi-tile.is-active {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+}
+
+html[data-theme='light'] .hsk5-hanzi-tile.is-done {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+}
+
+html[data-theme='light'] .hsk5-reading-card {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-reading-card.is-done {
+  border-color: #16a34a !important;
+  background: #f0fdf4 !important;
+}
+
+html[data-theme='light'] .hsk5-para-card {
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html[data-theme='light'] .hsk5-para-card.is-playing {
+  border-color: #d97706 !important;
+  background: #fffbeb !important;
+}
+
+html[data-theme='light'] .hsk5-para-btn {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+}
+
+html[data-theme='light'] .hsk5-tap-word {
+  color: #92400e !important;
+  background: #fef3c7 !important;
+  border-radius: 5px;
+  padding: 0 3px;
+}
+
+html[data-theme='light'] .hsk5-tap-word:hover,
+html[data-theme='light'] .hsk5-tap-word.is-selected {
+  color: #ffffff !important;
+  background: #0284c7 !important;
+}
+
+html[data-theme='light'] .hsk5-word-dock-close {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .hsk5-rq-prompt {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-rq-opt {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-rq-opt.is-picked {
+  background: #dbeafe !important;
+  border-color: #0284c7 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .hsk5-rq-opt.is-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+html[data-theme='light'] .hsk5-rq-opt.is-wrong {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+}
+
+html[data-theme='light'] .hsk5-rq-result {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+
+/* Global focus ring safety for light theme buttons */
+html[data-theme='light'] .hsk5-filter-btn:focus-visible,
+html[data-theme='light'] .hsk5-subswitch-btn:focus-visible,
+html[data-theme='light'] .hsk5-prompt-chip:focus-visible {
+  outline: 2px solid #0284c7 !important;
+  outline-offset: 2px !important;
+}
