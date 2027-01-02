@@ -239,6 +239,7 @@ export function DuHoaKyTab({
     rawTarget >= 5 ? 5 : rawTarget === 4 ? 4 : rawTarget === 3 ? 3 : 2;
 
   const [hskLevel, setHskLevel] = useState<TravelHskLevel>(defaultHskLevel);
+  const [mapLevel, setMapLevel] = useState<'world' | 'stage'>('world');
   const [regionIdx, setRegionIdx] = useState<number>(0);
   const route = TRAVEL_ROUTES[hskLevel];
   const tier: DuHoaKyTier = hskLevelToTier(hskLevel);
@@ -276,16 +277,19 @@ export function DuHoaKyTab({
   const rafRef = useRef<number | null>(null);
 
   const handleSelectHskLevel = (lv: TravelHskLevel) => {
-    if (lv === hskLevel) return;
     setIsCruising(false);
     setCruiseStationLabel(null);
     setActiveStation(null);
     setCategoryFilter('all');
     setShowAll64Cards(false);
-    setHskLevel(lv);
-    setRegionIdx(0);
-    setTrainStationId(TRAVEL_ROUTES[lv].regions[0].mainStations[0].id);
-    currentLenRef.current = 0;
+    setMapDisplayMode('region');
+    setMapLevel('stage');
+    if (lv !== hskLevel) {
+      setHskLevel(lv);
+      setRegionIdx(0);
+      setTrainStationId(TRAVEL_ROUTES[lv].regions[0].mainStations[0].id);
+      currentLenRef.current = 0;
+    }
   };
 
   const handleSelectRegion = (idx: number) => {
@@ -395,8 +399,6 @@ export function DuHoaKyTab({
         (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) < 60
     ) ?? levelAllStations[0];
   const levelPct = Math.round((levelStampedCount / STATIONS_PER_LEVEL) * 100);
-  const nextHskLevel: TravelHskLevel | null =
-    hskLevel === 2 ? 3 : hskLevel === 3 ? 4 : hskLevel === 4 ? 5 : null;
   const nextChest = getNextTravelChest(hskLevel, levelStampedCount, claimedChests);
   const sortedLevelStations = useMemo(
     () => levelAllStations.slice().sort((a, b) => a.order - b.order),
@@ -585,7 +587,7 @@ export function DuHoaKyTab({
 
   return (
     <div className="dhk-shell">
-      {/* PANORAMIC ULTRA-SHARP HERO BANNER */}
+      {/* PANORAMIC ULTRA-SHARP HERO BANNER (Clean — navigation lives right on the map!) */}
       <section className="dhk-hero" aria-label="Hành trình tàu hỏa Du lịch">
         <img
           src={heroUltraImg}
@@ -600,43 +602,34 @@ export function DuHoaKyTab({
             <TrainFront size={15} />
             <span>Du lịch 游历中国</span>
             <span aria-hidden="true">·</span>
-            <span>HSK 2–5</span>
+            <span>4 chặng lớn (HSK 2–5)</span>
             <span aria-hidden="true">·</span>
-            <span>Mỗi cấp {STATIONS_PER_LEVEL} ga xuyên Trung Hoa</span>
+            <span>64 ga mỗi chặng</span>
           </div>
-          <h1 className="dhk-hero-title">{route.titleVi}</h1>
+          <h1 className="dhk-hero-title">
+            {mapLevel === 'world' && viewMode === 'map'
+              ? 'Bản Đồ Hành Trình Xuyên Trung Hoa'
+              : `HSK ${hskLevel} · ${activeRegion.titleVi}`}
+          </h1>
           <p className="dhk-hero-sub">
-            {route.subtitleVi}. Chia thành 5 chặng nhẹ mượt — dấu mộc từng cấp HSK lưu hoàn toàn độc lập!
+            {mapLevel === 'world' && viewMode === 'map'
+              ? 'Bấm trực tiếp vào chặng HSK 2, HSK 3, HSK 4 hoặc HSK 5 trên bản đồ bên dưới để mở bản đồ phụ và săn 32 rương quà!'
+              : `${route.subtitleVi}.`}
           </p>
 
           <div className="dhk-hero-controls">
-            <div className="dhk-tier-seg" role="tablist" aria-label="Chọn trình độ HSK (64 ga mỗi cấp)">
-              {TRAVEL_HSK_LEVELS.map((lv) => {
-                const lvRoute = TRAVEL_ROUTES[lv];
-                const lvDone = lvRoute.allStations.filter(
-                  (s) => (getTravelStamp(stamps, lv, s.id)?.bestPct ?? 0) >= 60
-                ).length;
-                return (
-                  <button
-                    key={lv}
-                    type="button"
-                    role="tab"
-                    aria-selected={hskLevel === lv}
-                    className={`dhk-tier-btn ${hskLevel === lv ? 'is-active' : ''}`}
-                    onClick={() => handleSelectHskLevel(lv)}
-                  >
-                    HSK {lv} · {lvDone}/{STATIONS_PER_LEVEL}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="dhk-hero-metrics" aria-label="Tiến độ tuyến hiện tại">
-              <span><strong>{levelStampedCount}/{STATIONS_PER_LEVEL}</strong> dấu HSK {hskLevel}</span>
+            <div className="dhk-hero-metrics" aria-label="Tổng tiến độ hành trình">
+              {mapLevel === 'stage' && viewMode === 'map' && (
+                <>
+                  <span><strong>{levelStampedCount}/{STATIONS_PER_LEVEL}</strong> dấu HSK {hskLevel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span><strong>{levelUnlockedSecretCount}/{levelSecretStations.length}</strong> ga bí mật</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              <span><strong>{totalAcrossAllLevels}/{STATIONS_PER_LEVEL * TRAVEL_HSK_LEVELS.length}</strong> tổng ga hoàn thành</span>
               <span aria-hidden="true">·</span>
-              <span><strong>{levelUnlockedSecretCount}/{levelSecretStations.length}</strong> ga bí mật</span>
-              <span aria-hidden="true">·</span>
-              <span><strong>{totalAcrossAllLevels}/{STATIONS_PER_LEVEL * TRAVEL_HSK_LEVELS.length}</strong> tổng lượt</span>
+              <span><strong>{claimedChests.length}/32</strong> rương quà đã mở</span>
             </div>
           </div>
         </div>
@@ -783,13 +776,255 @@ export function DuHoaKyTab({
             </div>
           </div>
 
-          {/* 64-STATION FULL JOURNEY OVERVIEW (1 -> 64 + HSK 2 -> 3 -> 4 -> 5 roadmap) */}
-          {viewMode === 'map' && (
+          {/* LEVEL 1: EPIC WORLD MAP WITH 4 BIG HSK STAGES (click any stage to enter its sub-map!) */}
+          {viewMode === 'map' && mapLevel === 'world' && (
+            <section className="dhk-map-card dhk-world-map-card" aria-label="Bản đồ tổng quan 4 chặng HSK 2 đến HSK 5">
+              <div className="dhk-map-header">
+                <div>
+                  <h2>Chọn chặng trên bản đồ để khởi hành</h2>
+                  <span>Chạm vào vòng tròn lớn <strong>HSK 2 · HSK 3 · HSK 4 · HSK 5</strong> để mở bản đồ phụ chi tiết và đoàn tàu 3D</span>
+                </div>
+              </div>
+
+              <div className="dhk-svg-wrap">
+                <svg
+                  viewBox="0 0 1000 430"
+                  className="dhk-route-svg"
+                  role="img"
+                  aria-label="Bản đồ 4 chặng lớn HSK 2, HSK 3, HSK 4, HSK 5 trên nền địa hình Trung Hoa"
+                >
+                  <defs>
+                    <clipPath id="dhkWorldClip">
+                      <rect x="0" y="0" width="1000" height="430" rx="18" />
+                    </clipPath>
+                    <radialGradient id="dhkWorldVignette" cx="50%" cy="50%" r="74%">
+                      <stop offset="0%" stopColor="rgba(6, 22, 30, 0.16)" />
+                      <stop offset="72%" stopColor="rgba(6, 20, 28, 0.42)" />
+                      <stop offset="100%" stopColor="rgba(4, 14, 20, 0.78)" />
+                    </radialGradient>
+                    <linearGradient id="dhkWorldRail" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#38bdf8" />
+                      <stop offset="35%" stopColor="#60a5fa" />
+                      <stop offset="70%" stopColor="#c084fc" />
+                      <stop offset="100%" stopColor="#fbbf24" />
+                    </linearGradient>
+                  </defs>
+                  <g clipPath="url(#dhkWorldClip)">
+                    <image
+                      href={mapBackdropImg}
+                      x="0"
+                      y="0"
+                      width="1000"
+                      height="430"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                    <rect x="0" y="0" width="1000" height="430" fill="url(#dhkWorldVignette)" />
+                    <rect
+                      x="12"
+                      y="12"
+                      width="976"
+                      height="406"
+                      rx="14"
+                      fill="none"
+                      stroke="rgba(245, 212, 122, 0.45)"
+                      strokeWidth="1.6"
+                    />
+
+                    {/* Grand sweeping railway connecting HSK 2 -> HSK 3 -> HSK 4 -> HSK 5 */}
+                    <path
+                      d="M 165,280 C 265,260 315,205 405,210 C 500,215 545,270 635,255 C 725,240 765,165 835,140"
+                      fill="none"
+                      stroke="rgba(4, 12, 18, 0.65)"
+                      strokeWidth="16"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 165,280 C 265,260 315,205 405,210 C 500,215 545,270 635,255 C 725,240 765,165 835,140"
+                      fill="none"
+                      stroke="url(#dhkWorldRail)"
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 165,280 C 265,260 315,205 405,210 C 500,215 545,270 635,255 C 725,240 765,165 835,140"
+                      fill="none"
+                      stroke="#fef9c3"
+                      strokeWidth="2.2"
+                      strokeDasharray="10 10"
+                      strokeLinecap="round"
+                      className="dhk-track-dash"
+                    />
+
+                    {/* Mini 3D Express Train riding right along the grand world route */}
+                    <g transform="translate(285, 232) rotate(-14)" aria-hidden="true">
+                      <ellipse cx="-8" cy="4" rx="34" ry="4" fill="rgba(2,10,16,0.5)" />
+                      <rect x="-36" y="-14" width="24" height="12" rx="2.5" fill="#0f766e" stroke="#f5d47a" strokeWidth="1" />
+                      <rect x="-32" y="-11" width="5" height="4" rx="1" fill="#fef08a" />
+                      <rect x="-24" y="-11" width="5" height="4" rx="1" fill="#fef08a" />
+                      <rect x="-11" y="-16" width="28" height="14" rx="3" fill="#059669" stroke="#fef3c7" strokeWidth="1.2" />
+                      <rect x="-8" y="-22" width="11" height="7" rx="1.5" fill="#065f46" stroke="#f5d47a" strokeWidth="1" />
+                      <rect x="10" y="-23" width="5" height="8" rx="1" fill="#1e293b" stroke="#f5d47a" strokeWidth="0.9" />
+                      <circle cx="19" cy="-12" r="2.6" fill="#fef08a" />
+                      <circle cx="-29" cy="0" r="3" fill="#1e293b" stroke="#f5d47a" strokeWidth="1" />
+                      <circle cx="-17" cy="0" r="3" fill="#1e293b" stroke="#f5d47a" strokeWidth="1" />
+                      <circle cx="-3" cy="0" r="3.6" fill="#1e293b" stroke="#f5d47a" strokeWidth="1.2" />
+                      <circle cx="9" cy="0" r="3.6" fill="#1e293b" stroke="#f5d47a" strokeWidth="1.2" />
+                      <circle cx="14" cy="-29" r="4" fill="rgba(255,255,255,0.8)" />
+                      <circle cx="8" cy="-34" r="3" fill="rgba(255,255,255,0.55)" />
+                    </g>
+
+                    {/* 4 Big Ornate Stage Medallions */}
+                    {(
+                      [
+                        { lv: 2 as TravelHskLevel, x: 165, y: 280, name: 'Di Sản Đông–Tây', sub: 'Khởi đầu · Ẩm thực', color: '#0284c7', ring: '#7dd3fc' },
+                        { lv: 3 as TravelHskLevel, x: 405, y: 210, name: 'Giang Nam & Phố Cổ', sub: 'Tô Châu · Trùng Khánh', color: '#2563eb', ring: '#93c5fd' },
+                        { lv: 4 as TravelHskLevel, x: 635, y: 255, name: 'Tây Nam & Trung Nguyên', sub: 'Đại Lý · Lạp Tát · Băng đăng', color: '#7c3aed', ring: '#d8b4fe' },
+                        { lv: 5 as TravelHskLevel, x: 835, y: 140, name: 'Đại Lục & Tơ Lụa', sub: 'Đôn Hoàng · Thiên Sơn', color: '#b45309', ring: '#fde047' },
+                      ] as const
+                    ).map((node) => {
+                      const lvDone = TRAVEL_ROUTES[node.lv].allStations.filter(
+                        (s) => (getTravelStamp(stamps, node.lv, s.id)?.bestPct ?? 0) >= 60
+                      ).length;
+                      const pct = Math.round((lvDone / STATIONS_PER_LEVEL) * 100);
+                      const circ = 2 * Math.PI * 46;
+                      const dashOffset = circ * (1 - pct / 100);
+                      const lvChestsClaimed = TRAVEL_CHEST_MILESTONES.filter(
+                        (m) => getTravelChestState(m, node.lv, lvDone, claimedChests) === 'claimed'
+                      ).length;
+                      const hasReadyChest = TRAVEL_CHEST_MILESTONES.some(
+                        (m) => getTravelChestState(m, node.lv, lvDone, claimedChests) === 'ready'
+                      );
+                      return (
+                        <g
+                          key={`world-${node.lv}`}
+                          className="dhk-world-node"
+                          transform={`translate(${node.x}, ${node.y})`}
+                          onClick={() => handleSelectHskLevel(node.lv)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Mở bản đồ phụ HSK ${node.lv}: ${node.name} (${lvDone}/64 ga)`}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleSelectHskLevel(node.lv);
+                            }
+                          }}
+                        >
+                          {/* Subtle outer glow aura */}
+                          <circle r="56" fill={node.color} opacity="0.22" />
+                          {/* Outer progress track */}
+                          <circle
+                            r="46"
+                            fill="rgba(7, 19, 28, 0.9)"
+                            stroke="rgba(255, 255, 255, 0.25)"
+                            strokeWidth="6"
+                          />
+                          {/* Progress arc */}
+                          <circle
+                            r="46"
+                            fill="none"
+                            stroke={pct >= 100 ? '#22c55e' : node.ring}
+                            strokeWidth="6"
+                            strokeLinecap="round"
+                            strokeDasharray={circ}
+                            strokeDashoffset={dashOffset}
+                            transform="rotate(-90)"
+                          />
+                          {/* Inner crisp medallion */}
+                          <circle r="37" fill={node.color} stroke="#fef9c3" strokeWidth="2.5" />
+                          <text
+                            y="-7"
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fill="#ffffff"
+                            fontSize="18"
+                            fontWeight="900"
+                          >
+                            HSK {node.lv}
+                          </text>
+                          <text
+                            y="15"
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fill="#fef3c7"
+                            fontSize="11.5"
+                            fontWeight="800"
+                          >
+                            {lvDone}/64 ga
+                          </text>
+
+                          {/* Floating treasure indicator on ready chest */}
+                          <g transform="translate(36, -36)">
+                            <circle
+                              r="14"
+                              fill={hasReadyChest ? '#f59e0b' : 'rgba(15, 23, 42, 0.92)'}
+                              stroke="#fde047"
+                              strokeWidth="1.8"
+                            />
+                            <text textAnchor="middle" dominantBaseline="central" fontSize="13">
+                              {lvChestsClaimed === 8 ? '🏆' : '🎁'}
+                            </text>
+                          </g>
+
+                          {/* Crisp banner directly below medallion */}
+                          <g transform="translate(0, 68)">
+                            <rect
+                              x="-92"
+                              y="-18"
+                              width="184"
+                              height="40"
+                              rx="10"
+                              fill="rgba(7, 19, 28, 0.92)"
+                              stroke="rgba(245, 212, 122, 0.55)"
+                              strokeWidth="1.2"
+                            />
+                            <text
+                              y="-4"
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill="#fffbeb"
+                              fontSize="12.5"
+                              fontWeight="800"
+                            >
+                              {node.name}
+                            </text>
+                            <text
+                              y="12"
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill="#bae6fd"
+                              fontSize="9.8"
+                              fontWeight="700"
+                            >
+                              {node.sub} · 🎁 {lvChestsClaimed}/8 rương
+                            </text>
+                          </g>
+                        </g>
+                      );
+                    })}
+
+                    {/* Ornate compass */}
+                    <g transform="translate(925, 360)" opacity="0.82" aria-hidden="true">
+                      <circle r="30" fill="rgba(8, 24, 30, 0.56)" stroke="#f5d47a" strokeWidth="1.4" />
+                      <polygon points="0,-20 4.5,-4 0,0 -4.5,-4" fill="#f5d47a" />
+                      <polygon points="0,20 4.5,4 0,0 -4.5,4" fill="rgba(255,255,255,0.65)" />
+                      <polygon points="20,0 4,4 0,0 4,-4" fill="rgba(255,255,255,0.65)" />
+                      <polygon points="-20,0 -4,4 0,0 -4,-4" fill="rgba(255,255,255,0.65)" />
+                      <text y="-23" textAnchor="middle" fill="#fef3c7" fontSize="8.5" fontWeight="800">B</text>
+                    </g>
+                  </g>
+                </svg>
+              </div>
+            </section>
+          )}
+
+          {/* LEVEL 2: SUB-MAP TRACKER FOR THE SELECTED HSK STAGE */}
+          {viewMode === 'map' && mapLevel === 'stage' && (
             <section className="dhk-64-panel" aria-label={`Toàn bộ ${STATIONS_PER_LEVEL} ga HSK ${hskLevel}`}>
               <div className="dhk-64-head">
                 <div>
                   <div className="dhk-64-kicker">
-                    Hành trình HSK {hskLevel} · Đã chinh phục {levelStampedCount}/{STATIONS_PER_LEVEL} ga ({levelPct}%)
+                    Bản đồ phụ HSK {hskLevel} · Đã chinh phục {levelStampedCount}/{STATIONS_PER_LEVEL} ga ({levelPct}%)
                   </div>
                   <h2 className="dhk-64-title">
                     {levelStampedCount >= STATIONS_PER_LEVEL
@@ -798,6 +1033,16 @@ export function DuHoaKyTab({
                   </h2>
                 </div>
                 <div className="dhk-64-actions">
+                  <button
+                    type="button"
+                    className="dhk-secondary-btn dhk-btn-compact"
+                    onClick={() => {
+                      setIsCruising(false);
+                      setMapLevel('world');
+                    }}
+                  >
+                    <ArrowLeft size={14} /> Bản đồ 4 chặng
+                  </button>
                   {levelStampedCount < STATIONS_PER_LEVEL && (
                     <button
                       type="button"
@@ -807,44 +1052,11 @@ export function DuHoaKyTab({
                       <Play size={13} fill="currentColor" /> Đi tới Ga {nextUnstampedStation.order}
                     </button>
                   )}
-                  {nextHskLevel && (
-                    <button
-                      type="button"
-                      className="dhk-secondary-btn dhk-btn-compact"
-                      onClick={() => handleSelectHskLevel(nextHskLevel)}
-                    >
-                      Tiếp hành trình HSK {nextHskLevel} →
-                    </button>
-                  )}
                 </div>
               </div>
 
               <div className="dhk-64-bar" role="progressbar" aria-valuenow={levelStampedCount} aria-valuemin={0} aria-valuemax={STATIONS_PER_LEVEL}>
                 <div className="dhk-64-bar-fill" style={{ width: `${levelPct}%` }} />
-              </div>
-
-              <div className="dhk-64-roadmap" aria-label="Lộ trình tổng thể HSK 2 đến HSK 5">
-                {TRAVEL_HSK_LEVELS.map((lv, i) => {
-                  const lvDone = TRAVEL_ROUTES[lv].allStations.filter(
-                    (s) => (getTravelStamp(stamps, lv, s.id)?.bestPct ?? 0) >= 60
-                  ).length;
-                  const active = lv === hskLevel;
-                  return (
-                    <div key={lv} className="dhk-rm-item">
-                      <button
-                        type="button"
-                        className={`dhk-rm-pill ${active ? 'is-active' : ''} ${lvDone >= STATIONS_PER_LEVEL ? 'is-done' : ''}`}
-                        onClick={() => handleSelectHskLevel(lv)}
-                      >
-                        <strong>HSK {lv}</strong>
-                        <span>{lvDone}/{STATIONS_PER_LEVEL} ga</span>
-                      </button>
-                      {i < TRAVEL_HSK_LEVELS.length - 1 && (
-                        <span className="dhk-rm-arrow" aria-hidden="true">→</span>
-                      )}
-                    </div>
-                  );
-                })}
               </div>
 
               <div className="dhk-chapters-grid" role="tablist" aria-label={`Chọn 5 chặng hành trình HSK ${hskLevel}`}>
@@ -993,7 +1205,7 @@ export function DuHoaKyTab({
             </div>
           )}
 
-          {viewMode === 'map' && (
+          {viewMode === 'map' && mapLevel === 'stage' && (
             <>
               {/* 1. ILLUSTRATED SCENIC ROUTE MAP (Grand 64-station view OR Classic Regional Zoom!) */}
               <section className="dhk-map-card" aria-label={`Bản đồ HSK ${hskLevel}`}>

@@ -21956,3 +21956,24 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
   border-radius: 999px;
   background: linear-gradient(90deg, #0284c7, #10b981);
 }
+
+/* Interactive 4-stage World Map medallions */
+.dhk-world-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.dhk-world-node circle {
+  transition: transform 0.18s ease, opacity 0.18s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dhk-world-node:hover circle,
+.dhk-world-node:focus-visible circle {
+  filter: brightness(1.12);
+}
+
+.dhk-world-node:hover > circle:nth-of-type(1) {
+  opacity: 0.42;
+}
