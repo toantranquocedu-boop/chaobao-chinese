@@ -39,6 +39,7 @@ import {
   type DailyBattleState,
   type SkillId,
 } from '../utils/monsterBattle';
+import { pickRandomRaidSquad } from '../utils/raidSquad';
 
 const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'jade-slime': '/battle/cutouts/jade-dragon.webp',
@@ -56,31 +57,6 @@ function getHeroAvatarCutout(portraitSrc: string): string {
   if (portraitSrc.includes('tet')) return '/battle/cutouts/hero-tet.webp';
   if (portraitSrc.includes('hanfu')) return '/battle/cutouts/hero-hanfu.webp';
   return '/battle/cutouts/hero-default.webp';
-}
-
-interface RaidHeroMember {
-  id: string;
-  name: string;
-  src: string;
-  color: string;
-  isLeader?: boolean;
-  delayMs: number;
-}
-
-function buildRaidSquad(childName: string, heroSrc: string): RaidHeroMember[] {
-  const boyPool = [
-    '/battle/cutouts/hero-tet.webp',
-    '/battle/cutouts/hero-hanfu.webp',
-    '/battle/cutouts/hero-imperial.webp',
-    '/battle/cutouts/hero-default.webp',
-  ].filter((p) => p !== heroSrc);
-  return [
-    { id: 'minh-anh', name: 'Minh Anh', src: '/battle/cutouts/ally-minh-anh.webp', color: '#f472b6', delayMs: 80 },
-    { id: 'bao-nam', name: 'Bảo Nam', src: boyPool[0], color: '#f97316', delayMs: 40 },
-    { id: 'leader', name: childName, src: heroSrc, color: '#38bdf8', isLeader: true, delayMs: 0 },
-    { id: 'gia-han', name: 'Gia Hân', src: '/battle/cutouts/ally-gia-han.webp', color: '#fbbf24', delayMs: 50 },
-    { id: 'tuan-kiet', name: 'Tuấn Kiệt', src: boyPool[1] ?? boyPool[0], color: '#a78bfa', delayMs: 100 },
-  ];
 }
 
 export interface MonsterBattleModalProps {
@@ -159,7 +135,11 @@ export function MonsterBattleModal({
 }: MonsterBattleModalProps) {
   const heroPortrait = useMemo(() => getCharacter3DPortrait(equippedCostume), [equippedCostume]);
   const heroCutoutUrl = useMemo(() => getHeroAvatarCutout(heroPortrait.src), [heroPortrait.src]);
-  const raidSquad = useMemo(() => buildRaidSquad(childName, heroCutoutUrl), [childName, heroCutoutUrl]);
+  const [squadSeed, setSquadSeed] = useState<number>(() => Date.now());
+  const raidSquad = useMemo(
+    () => pickRandomRaidSquad(childName, heroCutoutUrl, squadSeed),
+    [childName, heroCutoutUrl, squadSeed]
+  );
   const monsterCutoutUrl = MONSTER_CUTOUT_MAP[MONSTER_STAGES[0].id];
 
   const [hskFilter, setHskFilter] = useState<BattleHskFilter>(2);
@@ -255,6 +235,7 @@ export function MonsterBattleModal({
       const targetStage = MONSTER_STAGES[idx];
       recentIdsRef.current.clear();
       rewardGrantedRef.current = false;
+      setSquadSeed((Date.now() ^ Math.floor(Math.random() * 1_000_000_000)) >>> 0);
       setStageIndex(idx);
       setHskFilter(filter);
       setHeroHp(HERO_MAX_HP);
@@ -444,12 +425,12 @@ export function MonsterBattleModal({
     playBattleSfx(skill.id, soundFx);
     setBannerText(
       combo >= 3
-        ? `Cả đội 5 bạn cùng ${childName} tung ${skill.name} (-1 đòn)!`
+        ? `Cả đội ${raidSquad.length} bạn cùng ${childName} tung ${skill.name} (-1 đòn)!`
         : `${childName} cùng đồng đội tung ${skill.name} (-1 đòn)!`
     );
     setLastHitSummary(`-1/10 HP · ${isCrit ? 'Chí mạng!' : 'Chuẩn xác!'}`);
     setLastActionTag({
-      actor: combo >= 3 ? `Đội 5 bạn & ${childName}` : `${childName} & đồng đội`,
+      actor: combo >= 3 ? `Đội ${raidSquad.length} bạn & ${childName}` : `${childName} & đồng đội`,
       skill: skill.name,
       dmg: '-1 đòn',
     });
@@ -773,16 +754,16 @@ export function MonsterBattleModal({
             <div className="ml-boss-shadow" aria-hidden="true" />
           </div>
 
-          {/* 5-Hero Co-Op Raid Squad Orbiting & Strafing Around Giant Boss */}
+          {/* 7–8 Hero Co-Op Raid Squad (from 20-Hero Pool & 250 Names) Orbiting Around Boss */}
           <div className={`ml-squad-orbit is-${heroAnim}`} aria-hidden="true">
-            {raidSquad.map((member, idx) => {
+            {raidSquad.map((member) => {
               const firing =
                 Boolean(activeSkillFx && activeSkillFx !== 'monster') &&
-                (combo >= 3 || idx === 1 || idx === 2 || idx === 3);
+                (combo >= 3 || member.isLeader || member.orbitSlot === 2 || member.orbitSlot === 4 || member.orbitSlot === 5);
               return (
                 <div
                   key={member.id}
-                  className={`ml-orbiter orbiter-${idx} ${member.isLeader ? 'is-leader' : ''}`}
+                  className={`ml-orbiter orbiter-${member.orbitSlot} ${member.isLeader ? 'is-leader' : ''}`}
                   style={
                     {
                       '--member-color': member.color,

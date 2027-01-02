@@ -11,6 +11,13 @@ import {
   calculateMonsterAttackDamage,
   computeBattleRewards,
 } from './monsterBattle';
+import {
+  BOY_NAMES,
+  GIRL_NAMES,
+  RAID_ALLIES_CATALOG,
+  TOTAL_SQUAD_NAMES,
+  pickRandomRaidSquad,
+} from './raidSquad';
 
 test('Monster battle has 8 escalating mythical beasts (10 hits each), daily limit 2, and 6 skills', () => {
   assert.equal(MONSTER_STAGES.length, 8);
@@ -94,4 +101,32 @@ test('computeBattleRewards awards bonus on victory and consolation XP on defeat'
   assert.ok(win.coins > stage.coinReward);
   assert.ok(lose.xp > 0 && lose.xp < win.xp);
   assert.ok(lose.coins > 0 && lose.coins < win.coins);
+});
+
+test('Raid squad has 20 unique sprites, 250 unique Vietnamese names, and picks 7-8 rotating heroes', () => {
+  assert.equal(RAID_ALLIES_CATALOG.length, 20);
+  assert.equal(new Set(RAID_ALLIES_CATALOG.map((a) => a.src)).size, 20);
+  assert.equal(RAID_ALLIES_CATALOG.filter((a) => a.gender === 'boy').length, 10);
+  assert.equal(RAID_ALLIES_CATALOG.filter((a) => a.gender === 'girl').length, 10);
+
+  const uniqueBoys = new Set(BOY_NAMES.map((n) => n.toLowerCase()));
+  const uniqueGirls = new Set(GIRL_NAMES.map((n) => n.toLowerCase()));
+  assert.equal(uniqueBoys.size, BOY_NAMES.length, 'Boy names must be unique');
+  assert.equal(uniqueGirls.size, GIRL_NAMES.length, 'Girl names must be unique');
+  assert.ok(TOTAL_SQUAD_NAMES >= 200, `Expected >=200 names, got ${TOTAL_SQUAD_NAMES}`);
+
+  const sizes = new Set<number>();
+  const nameSets: string[] = [];
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const squad = pickRandomRaidSquad('Khôi Nguyên', '/battle/cutouts/hero-default.webp', seed);
+    assert.ok(squad.length === 7 || squad.length === 8, `Unexpected squad size ${squad.length}`);
+    sizes.add(squad.length);
+    assert.equal(new Set(squad.map((m) => m.src)).size, squad.length, 'No duplicate sprites per battle');
+    assert.equal(new Set(squad.map((m) => m.name.toLowerCase())).size, squad.length, 'No duplicate names per battle');
+    const leader = squad.find((m) => m.isLeader);
+    assert.ok(leader && leader.name === 'Khôi Nguyên' && leader.orbitSlot === 3);
+    nameSets.push(squad.map((m) => m.name).sort().join('|'));
+  }
+  assert.equal(sizes.size, 2, 'Should vary between 7 and 8 heroes');
+  assert.ok(new Set(nameSets).size >= 15, 'Squad names should rotate widely across battles');
 });

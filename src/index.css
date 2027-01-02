@@ -24791,7 +24791,7 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
 }
 
 /* ============================================================
- * LIVELY 5-HERO ORBITING RAID + CINEMATIC SVG SPELL VFX
+ * LIVELY 7–8 HERO ORBITING RAID (20-HERO POOL) + SVG SPELL VFX
  * ============================================================ */
 .ml-squad-orbit {
   position: absolute;
@@ -24810,11 +24810,31 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   will-change: transform;
 }
 
-.ml-orbiter.orbiter-0 { animation: mlOrbit0 7.6s ease-in-out infinite; }
-.ml-orbiter.orbiter-1 { animation: mlOrbit1 6.4s ease-in-out infinite; }
-.ml-orbiter.orbiter-2 { animation: mlOrbit2 5.8s ease-in-out infinite; z-index: 7; }
-.ml-orbiter.orbiter-3 { animation: mlOrbit3 6.8s ease-in-out infinite; }
-.ml-orbiter.orbiter-4 { animation: mlOrbit4 8.0s ease-in-out infinite; }
+.ml-orbiter.is-leader .ml-squad-img {
+  height: 76px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 14px #38bdf8);
+}
+
+.ml-orbiter.is-leader .ml-squad-ring {
+  width: 56px;
+  height: 13px;
+}
+
+.ml-orbiter.is-leader .ml-squad-name {
+  background: #0284c7;
+  border-color: #bae6fd;
+  color: #ffffff;
+  font-size: 0.62rem;
+}
+
+.ml-orbiter.orbiter-0 { animation: mlOrbit0 8.2s ease-in-out infinite; }
+.ml-orbiter.orbiter-1 { animation: mlOrbit1 7.1s ease-in-out infinite; }
+.ml-orbiter.orbiter-2 { animation: mlOrbit2 6.3s ease-in-out infinite; }
+.ml-orbiter.orbiter-3 { animation: mlOrbit3 5.8s ease-in-out infinite; z-index: 8; }
+.ml-orbiter.orbiter-4 { animation: mlOrbit4 6.6s ease-in-out infinite; }
+.ml-orbiter.orbiter-5 { animation: mlOrbit5 7.4s ease-in-out infinite; }
+.ml-orbiter.orbiter-6 { animation: mlOrbit6 8.4s ease-in-out infinite; }
+.ml-orbiter.orbiter-7 { animation: mlOrbit7 7.8s ease-in-out infinite; }
 
 .ml-squad-orbit.is-attack .ml-orbiter .ml-squad-img {
   animation: mlMiniLaunch 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -24825,67 +24845,118 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   animation: mlBossHit 0.35s ease-out both;
 }
 
+.ml-orbiter.orbiter-0 .ml-ally-beam { transform: translateX(-50%) rotate(34deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-1 .ml-ally-beam { transform: translateX(-50%) rotate(24deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-2 .ml-ally-beam { transform: translateX(-50%) rotate(12deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-4 .ml-ally-beam { transform: translateX(-50%) rotate(-12deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-5 .ml-ally-beam { transform: translateX(-50%) rotate(-24deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-6 .ml-ally-beam { transform: translateX(-50%) rotate(-32deg); transform-origin: bottom center; }
+.ml-orbiter.orbiter-7 .ml-ally-beam { transform: translateX(-50%) rotate(-38deg); transform-origin: bottom center; }
+
 @keyframes mlOrbit0 {
-  0%   { transform: translate(-235px, -22px) scale(0.92); z-index: 5; }
-  25%  { transform: translate(-182px, -48px) scale(0.84); z-index: 3; }
-  50%  { transform: translate(-146px, -10px) scale(0.98); z-index: 6; }
-  75%  { transform: translate(-204px, 4px) scale(1.0); z-index: 6; }
-  100% { transform: translate(-235px, -22px) scale(0.92); z-index: 5; }
+  0%   { transform: translate(-292px, -36px) scale(0.84); z-index: 4; }
+  25%  { transform: translate(-236px, -68px) scale(0.76); z-index: 2; }
+  50%  { transform: translate(-196px, -20px) scale(0.9); z-index: 5; }
+  75%  { transform: translate(-254px, -6px) scale(0.94); z-index: 6; }
+  100% { transform: translate(-292px, -36px) scale(0.84); z-index: 4; }
 }
 
 @keyframes mlOrbit1 {
-  0%   { transform: translate(-122px, -4px) scale(1.0); z-index: 6; }
-  25%  { transform: translate(-158px, -28px) scale(0.9); z-index: 5; }
-  50%  { transform: translate(-96px, -50px) scale(0.85); z-index: 3; }
-  75%  { transform: translate(-74px, -2px) scale(1.02); z-index: 6; }
-  100% { transform: translate(-122px, -4px) scale(1.0); z-index: 6; }
+  0%   { transform: translate(-212px, -10px) scale(0.92); z-index: 5; }
+  25%  { transform: translate(-242px, -44px) scale(0.82); z-index: 3; }
+  50%  { transform: translate(-168px, -58px) scale(0.78); z-index: 2; }
+  75%  { transform: translate(-154px, -4px) scale(0.96); z-index: 6; }
+  100% { transform: translate(-212px, -10px) scale(0.92); z-index: 5; }
 }
 
 @keyframes mlOrbit2 {
-  0%   { transform: translate(-36px, 0px) scale(1.06); }
-  25%  { transform: translate(6px, -12px) scale(1.02); }
-  50%  { transform: translate(-62px, -10px) scale(1.03); }
-  75%  { transform: translate(-14px, 2px) scale(1.08); }
-  100% { transform: translate(-36px, 0px) scale(1.06); }
+  0%   { transform: translate(-122px, -2px) scale(0.96); z-index: 6; }
+  25%  { transform: translate(-150px, -26px) scale(0.88); z-index: 5; }
+  50%  { transform: translate(-92px, -46px) scale(0.82); z-index: 3; }
+  75%  { transform: translate(-84px, 0px) scale(0.98); z-index: 6; }
+  100% { transform: translate(-122px, -2px) scale(0.96); z-index: 6; }
 }
 
 @keyframes mlOrbit3 {
-  0%   { transform: translate(64px, -4px) scale(1.0); z-index: 6; }
-  25%  { transform: translate(102px, -38px) scale(0.86); z-index: 3; }
-  50%  { transform: translate(126px, -10px) scale(0.96); z-index: 6; }
-  75%  { transform: translate(42px, -22px) scale(0.94); z-index: 5; }
-  100% { transform: translate(64px, -4px) scale(1.0); z-index: 6; }
+  0%   { transform: translate(-36px, 2px) scale(1.04); }
+  25%  { transform: translate(4px, -10px) scale(1.0); }
+  50%  { transform: translate(-60px, -8px) scale(1.02); }
+  75%  { transform: translate(-16px, 4px) scale(1.06); }
+  100% { transform: translate(-36px, 2px) scale(1.04); }
 }
 
 @keyframes mlOrbit4 {
-  0%   { transform: translate(168px, -18px) scale(0.92); z-index: 5; }
-  25%  { transform: translate(136px, -4px) scale(1.0); z-index: 6; }
-  50%  { transform: translate(188px, -46px) scale(0.84); z-index: 3; }
-  75%  { transform: translate(148px, -30px) scale(0.92); z-index: 5; }
-  100% { transform: translate(168px, -18px) scale(0.92); z-index: 5; }
+  0%   { transform: translate(58px, -2px) scale(0.96); z-index: 6; }
+  25%  { transform: translate(92px, -36px) scale(0.84); z-index: 3; }
+  50%  { transform: translate(118px, -10px) scale(0.94); z-index: 6; }
+  75%  { transform: translate(38px, -20px) scale(0.92); z-index: 5; }
+  100% { transform: translate(58px, -2px) scale(0.96); z-index: 6; }
+}
+
+@keyframes mlOrbit5 {
+  0%   { transform: translate(140px, -12px) scale(0.9); z-index: 5; }
+  25%  { transform: translate(112px, 0px) scale(0.96); z-index: 6; }
+  50%  { transform: translate(168px, -48px) scale(0.8); z-index: 2; }
+  75%  { transform: translate(128px, -32px) scale(0.88); z-index: 5; }
+  100% { transform: translate(140px, -12px) scale(0.9); z-index: 5; }
+}
+
+@keyframes mlOrbit6 {
+  0%   { transform: translate(216px, -28px) scale(0.84); z-index: 4; }
+  25%  { transform: translate(186px, -58px) scale(0.76); z-index: 2; }
+  50%  { transform: translate(244px, -14px) scale(0.9); z-index: 5; }
+  75%  { transform: translate(198px, -6px) scale(0.92); z-index: 6; }
+  100% { transform: translate(216px, -28px) scale(0.84); z-index: 4; }
+}
+
+@keyframes mlOrbit7 {
+  0%   { transform: translate(-252px, -64px) scale(0.76); z-index: 2; }
+  25%  { transform: translate(-182px, -74px) scale(0.74); z-index: 2; }
+  50%  { transform: translate(148px, -68px) scale(0.75); z-index: 2; }
+  75%  { transform: translate(234px, -60px) scale(0.78); z-index: 2; }
+  100% { transform: translate(-252px, -64px) scale(0.76); z-index: 2; }
 }
 
 @media (max-width: 640px) {
   .ml-orbiter { bottom: 48px; }
+  .ml-orbiter .ml-squad-img { height: 40px; }
+  .ml-orbiter.is-leader .ml-squad-img { height: 54px; }
+  .ml-orbiter .ml-squad-ring { width: 30px; height: 8px; }
+  .ml-orbiter.is-leader .ml-squad-ring { width: 42px; height: 10px; }
+  .ml-orbiter .ml-squad-name { font-size: 0.46rem; padding: 1px 4px; }
+  .ml-orbiter.is-leader .ml-squad-name { font-size: 0.54rem; }
+
   @keyframes mlOrbit0 {
-    0%, 100% { transform: translate(-148px, -18px) scale(0.84); }
-    50%      { transform: translate(-114px, -34px) scale(0.76); }
+    0%, 100% { transform: translate(-162px, -32px) scale(0.74); z-index: 3; }
+    50%      { transform: translate(-134px, -48px) scale(0.68); z-index: 2; }
   }
   @keyframes mlOrbit1 {
-    0%, 100% { transform: translate(-84px, -4px) scale(0.88); }
-    50%      { transform: translate(-106px, -26px) scale(0.8); }
+    0%, 100% { transform: translate(-122px, -12px) scale(0.82); z-index: 5; }
+    50%      { transform: translate(-142px, -30px) scale(0.74); z-index: 4; }
   }
   @keyframes mlOrbit2 {
-    0%, 100% { transform: translate(-28px, 0px) scale(0.96); }
-    50%      { transform: translate(-4px, -10px) scale(0.92); }
+    0%, 100% { transform: translate(-80px, -2px) scale(0.86); z-index: 6; }
+    50%      { transform: translate(-96px, -20px) scale(0.78); z-index: 4; }
   }
   @keyframes mlOrbit3 {
-    0%, 100% { transform: translate(40px, -4px) scale(0.88); }
-    50%      { transform: translate(68px, -26px) scale(0.8); }
+    0%, 100% { transform: translate(-28px, 2px) scale(0.95); z-index: 8; }
+    50%      { transform: translate(-8px, -8px) scale(0.9); z-index: 8; }
   }
   @keyframes mlOrbit4 {
-    0%, 100% { transform: translate(96px, -18px) scale(0.84); }
-    50%      { transform: translate(78px, -34px) scale(0.76); }
+    0%, 100% { transform: translate(32px, -2px) scale(0.86); z-index: 6; }
+    50%      { transform: translate(54px, -22px) scale(0.78); z-index: 4; }
+  }
+  @keyframes mlOrbit5 {
+    0%, 100% { transform: translate(78px, -14px) scale(0.82); z-index: 5; }
+    50%      { transform: translate(98px, -32px) scale(0.74); z-index: 4; }
+  }
+  @keyframes mlOrbit6 {
+    0%, 100% { transform: translate(118px, -32px) scale(0.74); z-index: 3; }
+    50%      { transform: translate(96px, -48px) scale(0.68); z-index: 2; }
+  }
+  @keyframes mlOrbit7 {
+    0%, 100% { transform: translate(-60px, -54px) scale(0.7); z-index: 2; }
+    50%      { transform: translate(34px, -52px) scale(0.7); z-index: 2; }
   }
 }
 
