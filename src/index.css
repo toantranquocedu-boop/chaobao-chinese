@@ -24978,12 +24978,10 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   z-index: 9;
 }
 
-/* Scrollable compact 18-monster lobby grid */
+/* Clean 8-monster lobby grid (never collapses in mobile flex column) */
 .mb-monster-grid {
-  max-height: 248px;
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
+  flex-shrink: 0;
+  padding-right: 0;
 }
 
 /* Elemental Boss Hit-Flash + Knockback */
