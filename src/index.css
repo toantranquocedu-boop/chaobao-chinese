@@ -24794,7 +24794,7 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
 .ml-squad-row {
   position: absolute;
   left: 50%;
-  bottom: 32px;
+  bottom: 48px;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
@@ -24913,7 +24913,7 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
 @media (max-width: 640px) {
   .ml-squad-row {
     gap: 6px;
-    bottom: 34px;
+    bottom: 44px;
   }
   .ml-squad-img {
     height: 44px;
@@ -25509,12 +25509,12 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   }
   .ml-player-pill {
     left: 8px;
-    top: auto;
-    bottom: 38px;
+    top: 62px;
+    bottom: auto;
     transform: none;
-    padding: 4px 10px 4px 4px;
-    gap: 6px;
-    max-width: 154px;
+    padding: 3px 8px 3px 3px;
+    gap: 5px;
+    max-width: 142px;
   }
   .ml-player-avatar-dot {
     width: 28px;
