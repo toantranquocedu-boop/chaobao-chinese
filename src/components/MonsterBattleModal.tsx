@@ -50,7 +50,19 @@ const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'fire-phoenix': '/battle/cutouts/fire-phoenix.webp',
   'black-tortoise': '/battle/cutouts/black-tortoise.webp',
   'shadow-dragon': '/battle/cutouts/shadow-dragon.webp',
+  'witch-cat': '/battle/cutouts/witch-cat.webp',
+  'cute-bee': '/battle/cutouts/cute-bee.webp',
+  'lantern-pumpkin': '/battle/cutouts/lantern-pumpkin.webp',
+  'tea-ghost': '/battle/cutouts/tea-ghost.webp',
+  'bone-archer': '/battle/cutouts/bone-archer.webp',
+  'horn-imp': '/battle/cutouts/horn-imp.webp',
+  'purple-reaper': '/battle/cutouts/purple-reaper.webp',
+  'mushroom-knight': '/battle/cutouts/mushroom-knight.webp',
+  'moss-mech': '/battle/cutouts/moss-mech.webp',
+  'dark-hatchling': '/battle/cutouts/dark-hatchling.webp',
 };
+
+const SPARK_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
 function getHeroAvatarCutout(portraitSrc: string): string {
   if (portraitSrc.includes('imperial')) return '/battle/cutouts/hero-imperial.webp';
@@ -468,8 +480,8 @@ export function MonsterBattleModal({
           setMonsterAnim('idle');
           advanceQuestion(turn + 1);
         }
-      }, 460);
-    }, 320);
+      }, 860);
+    }, 260);
   };
 
   const handleSaveWord = () => {
@@ -564,9 +576,9 @@ export function MonsterBattleModal({
               </div>
             )}
 
-            {/* Step 1: Pick 1 of 8 Mythical Beasts */}
+            {/* Step 1: Pick 1 of 18 Diverse Mythical & 3D Fantasy Bosses */}
             <div className="mb-monster-picker-head">
-              <strong>1. Chọn 1 Thần Thú (8 quái):</strong>
+              <strong>1. Chọn 1 Thần Thú / Yêu Quái ({MONSTER_STAGES.length} quái):</strong>
               <span>Đang chọn: <b>{MONSTER_STAGES[selectedMonsterIdx].name}</b></span>
             </div>
             <div className="mb-monster-grid">
@@ -613,7 +625,7 @@ export function MonsterBattleModal({
                   >
                     <div className="mb-lobby-card-top">
                       <span className="mb-lobby-tag">{card.tag}</span>
-                      <span className="mb-lobby-progress">{clearedCount}/8 quái</span>
+                      <span className="mb-lobby-progress">{clearedCount}/{MONSTER_STAGES.length} quái</span>
                     </div>
                     <h4>{card.title}</h4>
                     <p>{card.desc}</p>
@@ -744,8 +756,8 @@ export function MonsterBattleModal({
             <span /><span /><span /><span /><span /><span />
           </div>
 
-          {/* Giant Center-Stage Boss Monster (NO Hero Standing on Stage) */}
-          <div className={`ml-boss-wrap is-${monsterAnim} ${monsterFrozen ? 'is-frozen' : ''} ${stage.isBoss ? 'is-boss-size' : ''}`}>
+          {/* Giant Center-Stage Boss Monster (with elemental hit-flash & knockback) */}
+          <div className={`ml-boss-wrap is-${monsterAnim} ${activeSkillFx && activeSkillFx !== 'monster' ? `is-hit-${activeSkillFx}` : ''} ${monsterFrozen ? 'is-frozen' : ''} ${stage.isBoss ? 'is-boss-size' : ''}`}>
             <img
               src={stageMonsterCutout}
               alt={`${stage.name} (${stage.hanziName})`}
@@ -780,89 +792,146 @@ export function MonsterBattleModal({
             })}
           </div>
 
-          {/* Cinematic Multi-Part Elemental Spell VFX */}
+          {/* Fluid Multi-Layer Elemental Spell VFX (60 FPS GPU, zero stiff scales) */}
           {activeSkillFx && (
             <div className={`ml-fx is-${activeSkillFx}`} aria-hidden="true">
+              {/* Universal 12-direction impact sparks matching skill element */}
+              {activeSkillFx !== 'monster' && (
+                <div className={`ml-burst-sparks is-${activeSkillFx}`}>
+                  {SPARK_ANGLES.map((deg, idx) => (
+                    <span
+                      key={deg}
+                      style={{ '--ang': `${deg}deg`, '--sd': `${(idx % 3) * 0.04}s` } as React.CSSProperties}
+                    />
+                  ))}
+                </div>
+              )}
+
               {activeSkillFx === 'thunder' && (
                 <div className="ml-vfx-thunder">
+                  <div className="ml-storm-clouds" />
                   <div className="ml-sky-flash" />
-                  <svg viewBox="0 0 360 320" className="ml-bolt-svg">
-                    <path d="M180 0 L152 92 L198 104 L142 208 L184 214 L126 318" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinejoin="round" />
-                    <path d="M180 0 L152 92 L198 104 L142 208 L184 214 L126 318" fill="none" stroke="#c084fc" strokeWidth="18" strokeLinejoin="round" opacity="0.55" />
-                    <path d="M98 12 L126 84 L96 102 L148 188" fill="none" stroke="#fde047" strokeWidth="5" strokeLinejoin="round" />
-                    <path d="M262 18 L228 96 L256 112 L206 204" fill="none" stroke="#7dd3fc" strokeWidth="5" strokeLinejoin="round" />
-                    <path d="M198 104 L244 156 L226 174 L268 232" fill="none" stroke="#e9d5ff" strokeWidth="3.5" strokeLinejoin="round" />
+                  <svg viewBox="0 0 420 340" className="ml-bolt-svg">
+                    <path pathLength="1" className="ml-bolt-draw d0" d="M210 0 L182 86 L228 98 L168 202 L212 212 L152 332" fill="none" stroke="#c084fc" strokeWidth="22" strokeLinejoin="round" opacity="0.5" />
+                    <path pathLength="1" className="ml-bolt-draw d0" d="M210 0 L182 86 L228 98 L168 202 L212 212 L152 332" fill="none" stroke="#ffffff" strokeWidth="8" strokeLinejoin="round" />
+                    <path pathLength="1" className="ml-bolt-draw d1" d="M104 6 L136 88 L100 108 L164 206 L142 260" fill="none" stroke="#fde047" strokeWidth="5.5" strokeLinejoin="round" />
+                    <path pathLength="1" className="ml-bolt-draw d2" d="M316 10 L278 96 L312 118 L250 218 L268 272" fill="none" stroke="#7dd3fc" strokeWidth="5.5" strokeLinejoin="round" />
+                    <path pathLength="1" className="ml-bolt-draw d1" d="M228 98 L274 152 L254 176 L306 238" fill="none" stroke="#f5d0fe" strokeWidth="4" strokeLinejoin="round" />
+                    <path pathLength="1" className="ml-bolt-draw d2" d="M182 86 L130 144 L148 168 L96 226" fill="none" stroke="#fef08a" strokeWidth="3.5" strokeLinejoin="round" />
                   </svg>
+                  <div className="ml-thunder-pillar" />
                   <div className="ml-thunder-ring" />
+                  <div className="ml-thunder-ring is-second" />
                 </div>
               )}
 
               {activeSkillFx === 'slash' && (
                 <div className="ml-vfx-slash">
-                  <svg viewBox="0 0 360 280" className="ml-slash-svg">
-                    <path d="M40 240 Q180 120 320 36" fill="none" stroke="#e0f2fe" strokeWidth="14" strokeLinecap="round" className="ml-slash-arc-a" />
-                    <path d="M40 240 Q180 120 320 36" fill="none" stroke="#38bdf8" strokeWidth="26" strokeLinecap="round" opacity="0.45" />
-                    <path d="M44 42 Q180 148 318 242" fill="none" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" className="ml-slash-arc-b" />
-                    <path d="M44 42 Q180 148 318 242" fill="none" stroke="#7dd3fc" strokeWidth="22" strokeLinecap="round" opacity="0.42" />
+                  <div className="ml-slash-core-flash" />
+                  <svg viewBox="0 0 400 300" className="ml-slash-svg">
+                    <path pathLength="1" d="M28 248 Q195 112 372 32" fill="none" stroke="#38bdf8" strokeWidth="26" strokeLinecap="round" opacity="0.46" className="ml-draw-arc a0" />
+                    <path pathLength="1" d="M28 248 Q195 112 372 32" fill="none" stroke="#f0f9ff" strokeWidth="10" strokeLinecap="round" className="ml-draw-arc a0" />
+                    <path pathLength="1" d="M40 42 Q202 150 364 256" fill="none" stroke="#7dd3fc" strokeWidth="22" strokeLinecap="round" opacity="0.44" className="ml-draw-arc a1" />
+                    <path pathLength="1" d="M40 42 Q202 150 364 256" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" className="ml-draw-arc a1" />
+                    <path pathLength="1" d="M18 158 Q200 104 384 150" fill="none" stroke="#e0f2fe" strokeWidth="8" strokeLinecap="round" className="ml-draw-arc a2" />
                   </svg>
+                  <div className="ml-shock-ripple is-sky" />
                 </div>
               )}
 
               {activeSkillFx === 'ice' && (
                 <div className="ml-vfx-ice">
-                  <svg viewBox="0 0 320 320" className="ml-ice-svg">
-                    <g stroke="#cffafe" strokeWidth="6" strokeLinecap="round">
-                      <line x1="160" y1="32" x2="160" y2="288" />
-                      <line x1="48" y1="96" x2="272" y2="224" />
-                      <line x1="272" y1="96" x2="48" y2="224" />
-                    </g>
-                    <polygon points="160,54 252,107 252,213 160,266 68,213 68,107" fill="rgba(6,182,212,0.24)" stroke="#67e8f9" strokeWidth="5" />
-                    <polygon points="28,160 98,136 98,184" fill="#a5f3fc" />
-                    <polygon points="292,160 222,136 222,184" fill="#a5f3fc" />
+                  <div className="ml-ice-mist" />
+                  <svg viewBox="0 0 360 320" className="ml-ice-lances">
+                    <polygon className="ml-lance l0" points="16,94 134,142 122,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
+                    <polygon className="ml-lance l1" points="344,94 226,142 238,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
+                    <polygon className="ml-lance l2" points="30,226 140,174 130,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
+                    <polygon className="ml-lance l3" points="330,226 220,174 230,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
+                    <defs>
+                      <linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#0891b2" stopOpacity="0.2" />
+                        <stop offset="70%" stopColor="#67e8f9" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+                      </linearGradient>
+                    </defs>
                   </svg>
-                  <div className="ml-ice-burst" />
+                  <svg viewBox="0 0 320 320" className="ml-ice-svg">
+                    <g stroke="#cffafe" strokeWidth="5.5" strokeLinecap="round">
+                      <line x1="160" y1="22" x2="160" y2="298" />
+                      <line x1="40" y1="92" x2="280" y2="228" />
+                      <line x1="280" y1="92" x2="40" y2="228" />
+                    </g>
+                    <polygon points="160,48 258,104 258,216 160,272 62,216 62,104" fill="rgba(34,211,238,0.22)" stroke="#67e8f9" strokeWidth="4.5" />
+                    <polygon points="160,86 224,123 224,197 160,234 96,197 96,123" fill="rgba(255,255,255,0.2)" stroke="#ecfeff" strokeWidth="3" />
+                  </svg>
+                  <div className="ml-shock-ripple is-ice" />
                 </div>
               )}
 
               {activeSkillFx === 'dragon' && (
                 <div className="ml-vfx-dragon">
+                  <div className="ml-fire-core-orb" />
                   <div className="ml-fire-pillar" />
+                  <div className="ml-fire-pillar is-inner" />
                   <div className="ml-fire-ring" />
                   <div className="ml-fire-ring is-outer" />
+                  <div className="ml-fire-ring is-top" />
+                  <div className="ml-embers">
+                    <span /><span /><span /><span /><span /><span /><span /><span />
+                  </div>
                 </div>
               )}
 
               {activeSkillFx === 'phoenix' && (
                 <div className="ml-vfx-phoenix">
-                  <svg viewBox="0 0 420 260" className="ml-phoenix-svg">
-                    <path d="M210 176 Q142 96 18 46 Q68 118 112 138 Q64 146 34 178 Q128 178 210 198 Q292 178 386 178 Q356 146 308 138 Q352 118 402 46 Q278 96 210 176 Z" fill="url(#phxGrad)" stroke="#fef08a" strokeWidth="4" />
+                  <div className="ml-phoenix-sun" />
+                  <svg viewBox="0 0 460 280" className="ml-phoenix-svg">
+                    <path className="ml-wing-left" d="M230 182 Q154 90 12 34 Q72 114 118 138 Q62 146 28 188 Q128 184 230 206 Z" fill="url(#phxGradL)" stroke="#fef08a" strokeWidth="3.5" />
+                    <path className="ml-wing-right" d="M230 182 Q306 90 448 34 Q388 114 342 138 Q398 146 432 188 Q332 184 230 206 Z" fill="url(#phxGradR)" stroke="#fef08a" strokeWidth="3.5" />
+                    <circle cx="230" cy="176" r="24" fill="#fffbeb" opacity="0.92" />
                     <defs>
-                      <linearGradient id="phxGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.92" />
-                        <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.95" />
+                      <linearGradient id="phxGradL" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.95" />
+                        <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.96" />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.92" />
+                      </linearGradient>
+                      <linearGradient id="phxGradR" x1="1" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.95" />
+                        <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.96" />
                         <stop offset="100%" stopColor="#f97316" stopOpacity="0.92" />
                       </linearGradient>
                     </defs>
                   </svg>
                   <div className="ml-fire-ring is-pink" />
+                  <div className="ml-shock-ripple is-gold" />
+                  <div className="ml-feathers">
+                    <span /><span /><span /><span /><span /><span />
+                  </div>
                 </div>
               )}
 
               {activeSkillFx === 'shield' && (
                 <div className="ml-vfx-shield">
-                  <svg viewBox="0 0 300 300" className="ml-shield-svg">
-                    <polygon points="150,24 258,86 258,214 150,276 42,214 42,86" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" strokeWidth="6" />
-                    <circle cx="150" cy="150" r="96" fill="none" stroke="#a7f3d0" strokeWidth="4" strokeDasharray="16 10" />
+                  <div className="ml-shield-scan" />
+                  <svg viewBox="0 0 320 320" className="ml-shield-svg">
+                    <polygon points="160,18 282,89 282,231 160,302 38,231 38,89" fill="rgba(16,185,129,0.20)" stroke="#6ee7b7" strokeWidth="6" />
+                    <polygon points="160,52 254,106 254,214 160,268 66,214 66,106" fill="none" stroke="#fef08a" strokeWidth="3.5" strokeDasharray="14 8" />
+                    <circle cx="160" cy="160" r="102" fill="none" stroke="#a7f3d0" strokeWidth="4" strokeDasharray="18 10" />
                   </svg>
+                  <div className="ml-shock-ripple is-jade" />
                 </div>
               )}
 
               {activeSkillFx === 'monster' && (
                 <div className="ml-vfx-claw">
-                  <svg viewBox="0 0 360 280" className="ml-claw-svg">
-                    <path d="M84 36 Q156 138 222 250" fill="none" stroke="#ef4444" strokeWidth="14" strokeLinecap="round" />
-                    <path d="M138 26 Q202 128 264 238" fill="none" stroke="#fecaca" strokeWidth="12" strokeLinecap="round" />
-                    <path d="M196 32 Q250 124 302 224" fill="none" stroke="#dc2626" strokeWidth="11" strokeLinecap="round" />
+                  <div className="ml-danger-vignette" />
+                  <svg viewBox="0 0 400 300" className="ml-claw-svg">
+                    <path pathLength="1" className="ml-claw-draw c0" d="M74 28 Q154 138 232 264" fill="none" stroke="#ef4444" strokeWidth="18" strokeLinecap="round" />
+                    <path pathLength="1" className="ml-claw-draw c0" d="M74 28 Q154 138 232 264" fill="none" stroke="#fef2f2" strokeWidth="6" strokeLinecap="round" />
+                    <path pathLength="1" className="ml-claw-draw c1" d="M138 18 Q210 130 282 254" fill="none" stroke="#dc2626" strokeWidth="16" strokeLinecap="round" />
+                    <path pathLength="1" className="ml-claw-draw c1" d="M138 18 Q210 130 282 254" fill="none" stroke="#fee2e2" strokeWidth="5.5" strokeLinecap="round" />
+                    <path pathLength="1" className="ml-claw-draw c2" d="M204 26 Q268 128 326 240" fill="none" stroke="#991b1b" strokeWidth="14" strokeLinecap="round" />
+                    <path pathLength="1" className="ml-claw-draw c2" d="M204 26 Q268 128 326 240" fill="none" stroke="#fecaca" strokeWidth="4.5" strokeLinecap="round" />
                   </svg>
                   <div className="ml-fx-monster" />
                 </div>
