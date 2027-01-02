@@ -153,6 +153,71 @@ export function MonsterBattle3DCanvas({
     innerCircle.position.y = 0.02;
     arenaGroup.add(innerCircle);
 
+    // Glowing Chinese golden magic rune formation painted on 3D arena floor
+    const runeCanvas = document.createElement('canvas');
+    runeCanvas.width = 512;
+    runeCanvas.height = 512;
+    const rctx = runeCanvas.getContext('2d');
+    if (rctx) {
+      const cx = 256;
+      const cy = 256;
+      const grad = rctx.createRadialGradient(cx, cy, 12, cx, cy, 248);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0.35)');
+      grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      rctx.fillStyle = grad;
+      rctx.fillRect(0, 0, 512, 512);
+
+      rctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      rctx.lineWidth = 5;
+      rctx.beginPath();
+      rctx.arc(cx, cy, 224, 0, Math.PI * 2);
+      rctx.stroke();
+
+      rctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+      rctx.lineWidth = 3;
+      rctx.beginPath();
+      rctx.arc(cx, cy, 186, 0, Math.PI * 2);
+      rctx.stroke();
+
+      // 8-point sacred star geometry
+      rctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+      rctx.lineWidth = 2.5;
+      for (let k = 0; k < 2; k += 1) {
+        rctx.beginPath();
+        for (let i = 0; i <= 4; i += 1) {
+          const a = (i / 4) * Math.PI * 2 + k * (Math.PI / 4);
+          const x = cx + Math.cos(a) * 186;
+          const y = cy + Math.sin(a) * 186;
+          if (i === 0) rctx.moveTo(x, y);
+          else rctx.lineTo(x, y);
+        }
+        rctx.stroke();
+      }
+      // Subtle ring dots
+      rctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+      for (let i = 0; i < 16; i += 1) {
+        const a = (i / 16) * Math.PI * 2;
+        rctx.beginPath();
+        rctx.arc(cx + Math.cos(a) * 205, cy + Math.sin(a) * 205, 5, 0, Math.PI * 2);
+        rctx.fill();
+      }
+    }
+    const runeTex = new THREE.CanvasTexture(runeCanvas);
+    runeTex.colorSpace = THREE.SRGBColorSpace;
+    const runeDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.8, 8.8),
+      new THREE.MeshBasicMaterial({
+        map: runeTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    runeDisc.rotation.x = -Math.PI / 2;
+    runeDisc.position.y = 0.03;
+    arenaGroup.add(runeDisc);
+
     // 4 floating lantern pillars around arena rim
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 });
     const lanternMat = new THREE.MeshStandardMaterial({
@@ -339,6 +404,7 @@ export function MonsterBattle3DCanvas({
         l.rotation.y = t * 0.9 + i;
       });
       emberPoints.rotation.y = t * 0.08;
+      runeDisc.rotation.z = t * 0.22;
 
       // Hero idle & combat choreography
       heroRig.auraRing.rotation.z = t * 1.1;

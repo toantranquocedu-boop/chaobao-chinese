@@ -369,6 +369,12 @@ export function MonsterBattleModal({
   const monsterPct = Math.round((monsterHp / stage.maxHp) * 100);
   const energyPct = Math.round((energy / MAX_ENERGY) * 100);
   const hasNextStage = stageIndex < MONSTER_STAGES.length - 1;
+  const bestSkillPreview = [...BATTLE_SKILLS]
+    .reverse()
+    .find((s) => energy + ENERGY_PER_CORRECT >= s.energyCost) ?? BATTLE_SKILLS[0];
+  const bestSkillDmg = calculateSkillDamage(bestSkillPreview, combo + 1).damage;
+  const trackTotal = 10;
+  const activeStep = (turn % trackTotal) + 1;
 
   return (
     <div className="mb-backdrop" role="dialog" aria-modal="true" aria-label="Đấu trường đánh quái 3D">
@@ -430,14 +436,14 @@ export function MonsterBattleModal({
           </div>
         </div>
 
-        {/* REAL 3D WebGL Battle Arena (Three.js) */}
+        {/* REAL 3D WebGL Battle Arena (Three.js + Mộng Liên-inspired Boss Bar) */}
         <div
           className={`mb-arena mb-arena--webgl ${arenaShake ? 'is-shaking' : ''}`}
           style={
             {
               '--mb-accent': stage.accent,
               '--mb-glow': stage.glow,
-              backgroundImage: `linear-gradient(180deg, rgba(6, 12, 24, 0.58) 0%, rgba(8, 16, 30, 0.86) 100%), url("${stage.backdropPath}")`,
+              backgroundImage: `linear-gradient(180deg, rgba(6, 12, 24, 0.28) 0%, rgba(8, 16, 30, 0.6) 100%), url("${stage.backdropPath}")`,
             } as React.CSSProperties
           }
         >
@@ -453,47 +459,42 @@ export function MonsterBattleModal({
             isBoss={stage.isBoss}
           />
 
-          {/* Top Status HUD Bars */}
-          <div className="mb-hud">
-            <div className="mb-fighter-hud is-hero">
-              <div className="mb-fighter-name">
-                <strong>{childName}</strong>
-                <span className="mb-hp-num">
-                  <Heart size={11} fill="#ef4444" color="#ef4444" /> {heroHp}/{HERO_MAX_HP}
-                </span>
-              </div>
-              <div className="mb-bar">
-                <div className="mb-bar-fill is-hero" style={{ width: `${heroPct}%` }} />
-              </div>
-              <div className="mb-bar mb-bar--energy">
-                <div className="mb-bar-fill is-energy" style={{ width: `${energyPct}%` }} />
-              </div>
-              <div className="mb-sub-hud">
-                <span><Zap size={10} /> {energy} NL</span>
-                {shieldActive && <span className="mb-buff-chip">🛡 Khiên</span>}
-                {combo >= 2 && <span className="mb-combo-chip"><Flame size={10} /> x{combo}</span>}
-              </div>
-            </div>
-
-            <div className="mb-vs-pill" aria-hidden="true">VS</div>
-
-            <div className="mb-fighter-hud is-monster">
-              <div className="mb-fighter-name">
+          {/* Mộng Liên-inspired Full-Width Cinematic Boss HP Bar */}
+          <div className="mb-boss-bar">
+            <div className="mb-boss-bar-top">
+              <div className="mb-boss-id">
+                <img src={stage.imagePath} alt="" className="mb-boss-avatar" />
                 <strong>{stage.name}</strong>
-                <span className="mb-hp-num">
-                  {monsterHp}/{stage.maxHp}
-                </span>
-              </div>
-              <div className="mb-bar">
-                <div
-                  className="mb-bar-fill is-monster"
-                  style={{ width: `${monsterPct}%`, backgroundColor: stage.accent }}
-                />
-              </div>
-              <div className="mb-sub-hud is-right">
-                {monsterFrozen && <span className="mb-frozen-chip">❄ Băng</span>}
                 <span className="mb-monster-tag">{stage.hanziName} · HSK {stage.defaultHsk}</span>
+                {monsterFrozen && <span className="mb-frozen-chip">❄ Băng</span>}
               </div>
+              <span className="mb-boss-hp-text">
+                HP {monsterHp} / {stage.maxHp}
+              </span>
+            </div>
+            <div className="mb-boss-track">
+              <div className="mb-boss-fill" style={{ width: `${monsterPct}%` }} />
+            </div>
+          </div>
+
+          {/* Floating Hero Compact Status Pill (left edge) */}
+          <div className="mb-hero-chip">
+            <div className="mb-hero-chip-top">
+              <strong>{childName}</strong>
+              <span className="mb-hp-num">
+                <Heart size={10} fill="#ef4444" color="#ef4444" /> {heroHp}/{HERO_MAX_HP}
+              </span>
+            </div>
+            <div className="mb-bar mb-bar--compact">
+              <div className="mb-bar-fill is-hero" style={{ width: `${heroPct}%` }} />
+            </div>
+            <div className="mb-bar mb-bar--energy">
+              <div className="mb-bar-fill is-energy" style={{ width: `${energyPct}%` }} />
+            </div>
+            <div className="mb-sub-hud">
+              <span><Zap size={10} /> {energy} NL</span>
+              {shieldActive && <span className="mb-buff-chip">🛡 Khiên</span>}
+              {combo >= 2 && <span className="mb-combo-chip"><Flame size={10} /> x{combo}</span>}
             </div>
           </div>
 
@@ -521,8 +522,25 @@ export function MonsterBattleModal({
 
           <div className="mb-arena-footer">
             <div className="mb-banner-line">{bannerText}</div>
-            <span className="mb-drag-hint">↻ Kéo để xoay 3D</span>
+            <span className="mb-drag-hint">↻ Kéo xoay 3D</span>
           </div>
+        </div>
+
+        {/* Mộng Liên-inspired 10-Step Battle Progress Track */}
+        <div className="mb-progress-track" aria-label="Tiến độ lượt đánh">
+          {Array.from({ length: trackTotal }, (_, idx) => {
+            const num = idx + 1;
+            const isCurrent = num === activeStep;
+            const isDone = num < activeStep || (turn >= trackTotal && idx < correctCount % trackTotal);
+            return (
+              <span
+                key={num}
+                className={`mb-track-step ${isCurrent ? 'is-current' : ''} ${isDone && !isCurrent ? 'is-done' : ''}`}
+              >
+                {isDone && !isCurrent ? <Zap size={12} fill="currentColor" /> : num}
+              </span>
+            );
+          })}
         </div>
 
         {/* Bottom Interactive Console */}
@@ -530,8 +548,13 @@ export function MonsterBattleModal({
           {phase === 'question' && (
             <>
               <div className="mb-q-head">
-                <div>
-                  <span className="mb-q-label">{question.promptLabel}</span>
+                <div className="mb-q-head-left">
+                  <div className="mb-q-meta-row">
+                    <span className="mb-q-label">Lượt {turn + 1} · {question.promptLabel}</span>
+                    <span className="mb-reward-preview">
+                      ⚡ Chiêu mở: {bestSkillPreview.name} (~{bestSkillDmg} HP)
+                    </span>
+                  </div>
                   <div className="mb-q-main">{question.promptMain}</div>
                   {showPinyin && question.promptSub && (
                     <div className="mb-q-sub">{question.promptSub}</div>

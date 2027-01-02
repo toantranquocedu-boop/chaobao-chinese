@@ -24580,10 +24580,200 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
+/* Mộng Liên-inspired Full-Width Boss HP Bar & 10-Step Progress Track */
+.mb-boss-bar {
+  position: relative;
+  z-index: 4;
+  background: rgba(9, 15, 28, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 14px;
+  padding: 7px 12px 8px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.mb-boss-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.mb-boss-id {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.mb-boss-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1.5px solid #fbbf24;
+  flex-shrink: 0;
+}
+
+.mb-boss-id strong {
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mb-boss-hp-text {
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mb-boss-track {
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mb-boss-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626 0%, #f97316 55%, #fbbf24 100%);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.65);
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mb-hero-chip {
+  position: absolute;
+  left: 14px;
+  bottom: 48px;
+  z-index: 4;
+  width: 158px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.mb-hero-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: #fef3c7;
+  margin-bottom: 3px;
+}
+
+.mb-bar--compact {
+  height: 6px;
+}
+
+.mb-progress-track {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 16px;
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
+}
+
+.mb-track-step {
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #1e293b;
+  color: #64748b;
+  border: 1px solid #334155;
+  transition: all 0.2s ease;
+}
+
+.mb-track-step.is-done {
+  background: #10b981;
+  border-color: #34d399;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+.mb-track-step.is-current {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  border-color: #fef08a;
+  color: #0f172a;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.6);
+  transform: scale(1.04);
+}
+
+.mb-q-head-left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mb-q-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 4px;
+}
+
+.mb-reward-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
 @media (max-width: 640px) {
   .mb-arena--webgl {
     height: 248px;
     padding: 8px 10px !important;
+  }
+  .mb-boss-bar {
+    padding: 5px 9px 6px;
+  }
+  .mb-boss-id strong {
+    font-size: 0.76rem;
+  }
+  .mb-boss-id .mb-monster-tag {
+    display: none;
+  }
+  .mb-boss-hp-text {
+    font-size: 0.68rem;
+  }
+  .mb-hero-chip {
+    left: 8px;
+    bottom: 36px;
+    width: 122px;
+    padding: 4px 7px;
+  }
+  .mb-hero-chip-top {
+    font-size: 0.64rem;
+  }
+  .mb-progress-track {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .mb-track-step {
+    height: 20px;
+    font-size: 0.62rem;
   }
   .mb-drag-hint {
     font-size: 0.64rem;
