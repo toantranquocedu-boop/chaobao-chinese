@@ -24500,6 +24500,100 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   100% { transform: translateY(-150px) scale(0.2); opacity: 0; }
 }
 
+/* ============================================================
+ * REAL 3D WEBGL BATTLE ARENA (.mb-arena--webgl)
+ * ============================================================ */
+.mb-arena--webgl {
+  position: relative;
+  height: 308px;
+  padding: 10px 16px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-size: cover;
+  background-position: center;
+}
+
+.mb-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.mb-webgl-canvas:active {
+  cursor: grabbing;
+}
+
+.mb-webgl-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.mb-arena--webgl .mb-hud {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.mb-floater-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-top: 20px;
+}
+
+.mb-floater-side {
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 44px;
+}
+
+.mb-arena-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.mb-drag-hint {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 640px) {
+  .mb-arena--webgl {
+    height: 248px;
+    padding: 8px 10px !important;
+  }
+  .mb-drag-hint {
+    font-size: 0.64rem;
+    padding: 2px 7px;
+  }
+  .mb-monster-tag {
+    max-width: 112px;
+  }
+}
+
 /* Mobile Responsive Battle Arena */
 @media (max-width: 640px) {
   .mb-backdrop {

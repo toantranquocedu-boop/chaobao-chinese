@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { EquippedCostume, VocabItem } from '../types/learning';
 import { getCharacter3DPortrait } from './CustomizableCharacter';
+import { MonsterBattle3DCanvas } from './MonsterBattle3DCanvas';
 import { speakChinese, stopSpeaking } from '../utils/audio';
 import { playBattleSfx } from '../utils/monsterBattleSfx';
 import {
@@ -102,7 +103,6 @@ export function MonsterBattleModal({
   const [arenaShake, setArenaShake] = useState(false);
   const [floaters, setFloaters] = useState<FloatingText[]>([]);
   const [lastReward, setLastReward] = useState<{ xp: number; coins: number } | null>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const recentIdsRef = useRef<Set<string>>(new Set());
   const rewardGrantedRef = useRef(false);
@@ -363,13 +363,6 @@ export function MonsterBattleModal({
     setSavedWordIds((prev) => new Set(prev).add(question.target.id));
   };
 
-  const handleArenaPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: py * -6, y: px * 9 });
-  };
-
   if (!open) return null;
 
   const heroPct = Math.round((heroHp / HERO_MAX_HP) * 100);
@@ -437,23 +430,28 @@ export function MonsterBattleModal({
           </div>
         </div>
 
-        {/* 3D Battle Arena */}
+        {/* REAL 3D WebGL Battle Arena (Three.js) */}
         <div
-          className={`mb-arena ${arenaShake ? 'is-shaking' : ''}`}
+          className={`mb-arena mb-arena--webgl ${arenaShake ? 'is-shaking' : ''}`}
           style={
             {
               '--mb-accent': stage.accent,
               '--mb-glow': stage.glow,
-              backgroundImage: `linear-gradient(180deg, rgba(6, 12, 22, 0.56) 0%, rgba(7, 14, 26, 0.84) 100%), url("${stage.backdropPath}")`,
+              backgroundImage: `linear-gradient(180deg, rgba(6, 12, 24, 0.58) 0%, rgba(8, 16, 30, 0.86) 100%), url("${stage.backdropPath}")`,
             } as React.CSSProperties
           }
-          onPointerMove={handleArenaPointerMove}
-          onPointerLeave={() => setTilt({ x: 0, y: 0 })}
         >
-          {/* Floating particles & ambient stars */}
-          <div className="mb-arena-particles" aria-hidden="true">
-            <span /><span /><span /><span /><span /><span />
-          </div>
+          <MonsterBattle3DCanvas
+            stageId={stage.id}
+            accentHex={stage.accent}
+            heroPortraitUrl={heroPortrait.src}
+            heroAnim={heroAnim}
+            monsterAnim={monsterAnim}
+            activeSkillFx={activeSkillFx}
+            shieldActive={shieldActive}
+            monsterFrozen={monsterFrozen}
+            isBoss={stage.isBoss}
+          />
 
           {/* Top Status HUD Bars */}
           <div className="mb-hud">
@@ -461,7 +459,7 @@ export function MonsterBattleModal({
               <div className="mb-fighter-name">
                 <strong>{childName}</strong>
                 <span className="mb-hp-num">
-                  <Heart size={12} fill="#ef4444" color="#ef4444" /> {heroHp}/{HERO_MAX_HP}
+                  <Heart size={11} fill="#ef4444" color="#ef4444" /> {heroHp}/{HERO_MAX_HP}
                 </span>
               </div>
               <div className="mb-bar">
@@ -471,9 +469,9 @@ export function MonsterBattleModal({
                 <div className="mb-bar-fill is-energy" style={{ width: `${energyPct}%` }} />
               </div>
               <div className="mb-sub-hud">
-                <span><Zap size={11} /> {energy} NL</span>
+                <span><Zap size={10} /> {energy} NL</span>
                 {shieldActive && <span className="mb-buff-chip">🛡 Khiên</span>}
-                {combo >= 2 && <span className="mb-combo-chip"><Flame size={11} /> x{combo}</span>}
+                {combo >= 2 && <span className="mb-combo-chip"><Flame size={10} /> x{combo}</span>}
               </div>
             </div>
 
@@ -483,7 +481,7 @@ export function MonsterBattleModal({
               <div className="mb-fighter-name">
                 <strong>{stage.name}</strong>
                 <span className="mb-hp-num">
-                  {monsterHp}/{stage.maxHp} HP
+                  {monsterHp}/{stage.maxHp}
                 </span>
               </div>
               <div className="mb-bar">
@@ -493,69 +491,38 @@ export function MonsterBattleModal({
                 />
               </div>
               <div className="mb-sub-hud is-right">
-                {monsterFrozen && <span className="mb-frozen-chip">❄ Đóng băng</span>}
-                <span className="mb-monster-tag">{stage.hanziName} · {stage.title}</span>
+                {monsterFrozen && <span className="mb-frozen-chip">❄ Băng</span>}
+                <span className="mb-monster-tag">{stage.hanziName} · HSK {stage.defaultHsk}</span>
               </div>
             </div>
           </div>
 
-          {/* 3D Character Stage */}
-          <div
-            className="mb-stage-3d"
-            style={{
-              transform: `perspective(1050px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-            }}
-          >
-            {/* Hero 3D Pedestal + Khôi Nguyên */}
-            <div className={`mb-actor mb-actor--hero is-${heroAnim}`}>
-              <div className="mb-pedestal mb-pedestal--hero" aria-hidden="true" />
-              {shieldActive && <div className="mb-shield-dome" aria-hidden="true" />}
-              <div className="mb-actor-model mb-actor-model--hero">
-                <img src={heroPortrait.src} alt={heroPortrait.label} />
-              </div>
-              <div className="mb-floater-anchor">
-                {floaters
-                  .filter((f) => f.side === 'hero')
-                  .map((f) => (
-                    <span key={f.id} className={`mb-floater is-${f.tone}`}>
-                      {f.text}
-                    </span>
-                  ))}
-              </div>
+          {/* Floating Damage / Buff Numbers Overlay */}
+          <div className="mb-floater-overlay" aria-hidden="true">
+            <div className="mb-floater-side is-hero">
+              {floaters
+                .filter((f) => f.side === 'hero')
+                .map((f) => (
+                  <span key={f.id} className={`mb-floater is-${f.tone}`}>
+                    {f.text}
+                  </span>
+                ))}
             </div>
-
-            {/* Active VFX Projectile / Slash Beam */}
-            {activeSkillFx && (
-              <div className={`mb-fx-layer is-${activeSkillFx}`} aria-hidden="true">
-                {activeSkillFx === 'slash' && <div className="mb-fx-slash" />}
-                {activeSkillFx === 'ice' && <div className="mb-fx-ice" />}
-                {activeSkillFx === 'shield' && <div className="mb-fx-shield" />}
-                {activeSkillFx === 'thunder' && <div className="mb-fx-thunder" />}
-                {activeSkillFx === 'dragon' && <div className="mb-fx-dragon" />}
-                {activeSkillFx === 'phoenix' && <div className="mb-fx-phoenix" />}
-                {activeSkillFx === 'monster' && <div className="mb-fx-monster" />}
-              </div>
-            )}
-
-            {/* Monster 3D Pedestal + Studio Monster */}
-            <div className={`mb-actor mb-actor--monster is-${monsterAnim} ${stage.isBoss ? 'is-boss' : ''}`}>
-              <div className="mb-pedestal mb-pedestal--monster" aria-hidden="true" />
-              <div className="mb-actor-model mb-actor-model--monster">
-                <img src={stage.imagePath} alt={`${stage.name} (${stage.hanziName})`} />
-              </div>
-              <div className="mb-floater-anchor">
-                {floaters
-                  .filter((f) => f.side === 'monster')
-                  .map((f) => (
-                    <span key={f.id} className={`mb-floater is-${f.tone}`}>
-                      {f.text}
-                    </span>
-                  ))}
-              </div>
+            <div className="mb-floater-side is-monster">
+              {floaters
+                .filter((f) => f.side === 'monster')
+                .map((f) => (
+                  <span key={f.id} className={`mb-floater is-${f.tone}`}>
+                    {f.text}
+                  </span>
+                ))}
             </div>
           </div>
 
-          <div className="mb-banner-line">{bannerText}</div>
+          <div className="mb-arena-footer">
+            <div className="mb-banner-line">{bannerText}</div>
+            <span className="mb-drag-hint">↻ Kéo để xoay 3D</span>
+          </div>
         </div>
 
         {/* Bottom Interactive Console */}
