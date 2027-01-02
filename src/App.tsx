@@ -12,6 +12,7 @@ import {
   Store,
   TrainFront,
 } from 'lucide-react';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { CustomizableCharacter } from './components/CustomizableCharacter';
 import { LearningPath } from './components/LearningPath';
 import { PasscodeGate } from './components/PasscodeGate';
@@ -981,6 +982,7 @@ export function App() {
 
       {/* Main View */}
       <main className={`main-content ${isPathView ? 'main-content--winter' : 'main-content--panel'}`}>
+        <ChunkErrorBoundary>
         <Suspense
           fallback={
             <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700 }}>
@@ -1191,6 +1193,7 @@ export function App() {
           </>
         )}
         </Suspense>
+        </ChunkErrorBoundary>
       </main>
 
       {/* Unified Duolingo Dark Bottom Icon Navigation Dock */}
