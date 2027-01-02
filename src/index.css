@@ -21441,3 +21441,37 @@ html[data-theme='light'] .hsk5-sample-box {
   color: #475569;
   font-size: 0.9rem;
 }
+
+/* Crisp Light-mode contrast for Du lich Analytics & Badges (Huy hieu tab) */
+html[data-theme='light'] .dhk-m-head h2 {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-hb-label {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-hb-label span {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-hb-label .is-hsk5 {
+  color: #b45309 !important;
+}
+
+html[data-theme='light'] .dhk-hb-track,
+html[data-theme='light'] .dhk-bp-track {
+  background: #e2e8f0 !important;
+}
+
+html[data-theme='light'] .dhk-badge-body strong {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-badge-body p {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .dhk-badge-card.is-locked {
+  opacity: 0.78 !important;
+}

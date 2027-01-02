@@ -482,6 +482,7 @@ export function DuHoaKyTab({
           src={heroUltraImg}
           alt="Đoàn tàu xanh viền đồng chạy qua cầu vòm đá giữa núi non sông nước bình minh"
           className="dhk-hero-img"
+          decoding="async"
           referrerPolicy="no-referrer"
         />
         <div className="dhk-hero-scrim" />
@@ -1006,7 +1007,6 @@ export function DuHoaKyTab({
                             key={st.id}
                             className={`dhk-map-node ${!unlocked ? 'is-locked' : ''} ${st.isSecret ? 'is-secret' : ''}`}
                             transform={`translate(${st.mapX}, ${st.mapY})`}
-                            filter="url(#dhkNodeGlow)"
                             onMouseEnter={() => {
                               if (unlocked) setTrainStationId(st.id);
                             }}
@@ -1071,7 +1071,7 @@ export function DuHoaKyTab({
                         aria-hidden="true"
                       >
                         <g ref={trainInnerRef} transform={`scale(${trainPose.flipX}, 1) rotate(${trainPose.angle})`}>
-                          <g className="dhk-train-bob" filter="url(#dhkTrainShadow)">
+                          <g className="dhk-train-bob">
                             {/* Grounded ambient contact shadow */}
                             <ellipse cx="-14" cy="3.6" rx="46" ry="4.6" fill="rgba(2, 10, 16, 0.56)" />
 
@@ -1351,6 +1351,7 @@ export function DuHoaKyTab({
                           src={art.src}
                           alt={art.alt}
                           className={`dhk-st-img ${art.crop ? 'is-crop' : ''}`}
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           loading="lazy"
                         />
