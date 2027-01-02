@@ -1,6 +1,7 @@
 import type { VocabItem } from '../types/learning';
 import { HSK2_BOOST_VOCAB } from './hsk2Boost';
 import { HSK2_EXTRA_VOCAB, HSK3_EXTRA_VOCAB } from './hsk23ExtraVocab';
+import { HSK23_PLUS_VOCAB } from './hsk23PlusVocab';
 import { HSK23_NEW_VOCAB } from './hsk23Expansion';
 import { HSK23_MASTER_VOCAB } from './hsk23MasterPack';
 import { HSK23_STANDARD_VOCAB } from './hsk23StandardPack';
@@ -125,6 +126,7 @@ const RAW_VOCAB_LIST: VocabItem[] = [
   ...BASE_VOCAB,
   ...HSK2_BOOST_VOCAB,
   ...HSK2_EXTRA_VOCAB,
+  ...HSK23_PLUS_VOCAB,
   ...HSK3_BOOST_VOCAB,
   ...HSK3_EXTRA_VOCAB,
   ...HSK23_NEW_VOCAB,
@@ -152,11 +154,13 @@ export const VOCAB_MAP: Record<string, VocabItem> = Object.fromEntries(
 const HSK2_ID_SET = new Set([
   ...HSK2_BOOST_VOCAB.map((v) => v.id),
   ...HSK2_EXTRA_VOCAB.map((v) => v.id),
+  ...HSK23_PLUS_VOCAB.filter((v) => v.id.startsWith('h2p-')).map((v) => v.id),
 ]);
 
 const HSK3_ID_SET = new Set([
   ...HSK3_BOOST_VOCAB.map((v) => v.id),
   ...HSK3_EXTRA_VOCAB.map((v) => v.id),
+  ...HSK23_PLUS_VOCAB.filter((v) => v.id.startsWith('h3p-')).map((v) => v.id),
 ]);
 
 const HSK4_ID_SET = new Set(HSK4_EXTRA_VOCAB.map((v) => v.id));
