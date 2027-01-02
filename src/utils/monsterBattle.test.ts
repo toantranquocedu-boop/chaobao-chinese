@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {
   MONSTER_STAGES,
   BATTLE_SKILLS,
+  BOSS_RAGE_MAX,
   DAILY_BATTLE_LIMIT,
   MONSTER_MAX_HITS,
   getBattleVocabPool,
+  getBossRageGain,
+  getBossSkill,
   generateBattleQuestion,
   calculateSkillDamage,
   calculateMonsterAttackDamage,
@@ -19,15 +22,22 @@ import {
   pickRandomRaidSquad,
 } from './raidSquad';
 
-test('Monster battle has 8 escalating mythical beasts (10 hits each), daily limit 2, and 6 skills', () => {
+test('Monster battle has 8 escalating mythical beasts (10 hits each), daily limit 2, and 8 player skills', () => {
   assert.equal(MONSTER_STAGES.length, 8);
   assert.equal(new Set(MONSTER_STAGES.map((m) => m.id)).size, 8);
   assert.equal(DAILY_BATTLE_LIMIT, 2);
   assert.equal(MONSTER_MAX_HITS, 10);
-  assert.equal(BATTLE_SKILLS.length, 6);
+  assert.equal(BATTLE_SKILLS.length, 8);
+  assert.equal(BOSS_RAGE_MAX, 100);
   for (const st of MONSTER_STAGES) {
     assert.equal(st.maxHp, 10, `${st.name} must require exactly 10 hits to defeat`);
     assert.ok(st.imagePath.startsWith('/battle/monster-') && st.imagePath.endsWith('.webp'));
+    assert.ok(getBossRageGain(st) > 0);
+    const norm = getBossSkill(st, false);
+    const ult = getBossSkill(st, true);
+    assert.equal(norm.isUltimate, false);
+    assert.equal(ult.isUltimate, true);
+    assert.ok(ult.damageMult > norm.damageMult);
   }
   for (let i = 1; i < MONSTER_STAGES.length; i += 1) {
     assert.ok(MONSTER_STAGES[i].attack >= MONSTER_STAGES[i - 1].attack);
@@ -88,11 +98,16 @@ test('Skill damage scales with combo, ice freezes, and shield mitigates monster 
   const unshielded = calculateMonsterAttackDamage(stage, false, false);
   const frozen = calculateMonsterAttackDamage(stage, false, true);
   const shielded = calculateMonsterAttackDamage(stage, true, false);
+  const ultimate = calculateMonsterAttackDamage(stage, false, false, true);
+  const shieldedUlt = calculateMonsterAttackDamage(stage, true, false, true);
   assert.equal(unshielded.blocked, false);
   assert.equal(frozen.slowed, true);
   assert.ok(frozen.damage < unshielded.damage);
   assert.equal(shielded.blocked, true);
   assert.ok(shielded.damage < unshielded.damage);
+  assert.equal(ultimate.isUltimate, true);
+  assert.ok(ultimate.damage > unshielded.damage);
+  assert.ok(shieldedUlt.damage < ultimate.damage);
 });
 
 test('computeBattleRewards awards bonus on victory and consolation XP on defeat', () => {

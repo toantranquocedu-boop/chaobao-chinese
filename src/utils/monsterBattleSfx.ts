@@ -44,12 +44,15 @@ export function playBattleSfx(
   kind:
     | 'charge'
     | 'slash'
+    | 'sakura'
     | 'ice'
     | 'shield'
     | 'thunder'
     | 'dragon'
+    | 'starfall'
     | 'phoenix'
     | 'monsterHit'
+    | 'bossUlt'
     | 'blocked'
     | 'victory'
     | 'defeat',
@@ -67,6 +70,25 @@ export function playBattleSfx(
   if (kind === 'slash') {
     playOsc(ctx, 1180, 240, 0, 0.16, 0.09, 'sawtooth');
     playOsc(ctx, 620, 140, 0.06, 0.14, 0.07, 'triangle');
+    return;
+  }
+  if (kind === 'sakura') {
+    playOsc(ctx, 880, 1320, 0, 0.16, 0.06, 'sine');
+    playOsc(ctx, 1174, 1568, 0.08, 0.18, 0.055, 'triangle');
+    playOsc(ctx, 1396, 2093, 0.16, 0.22, 0.05, 'sine');
+    return;
+  }
+  if (kind === 'starfall') {
+    playOsc(ctx, 1760, 440, 0, 0.22, 0.085, 'triangle');
+    playOsc(ctx, 1320, 320, 0.09, 0.22, 0.08, 'sawtooth');
+    playOsc(ctx, 988, 196, 0.18, 0.26, 0.09, 'sawtooth');
+    playOsc(ctx, 2093, 1046, 0.24, 0.3, 0.06, 'sine');
+    return;
+  }
+  if (kind === 'bossUlt') {
+    playOsc(ctx, 160, 48, 0, 0.42, 0.14, 'sawtooth');
+    playOsc(ctx, 310, 62, 0.06, 0.36, 0.12, 'square');
+    playOsc(ctx, 640, 96, 0.18, 0.32, 0.11, 'sawtooth');
     return;
   }
   if (kind === 'ice') {

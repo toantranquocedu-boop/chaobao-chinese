@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   BookmarkPlus,
   Flame,
+  Flower2,
   Heart,
   RotateCcw,
   Shield,
   Snowflake,
   Sparkles,
+  Star,
   Sword,
   Swords,
   Trophy,
@@ -21,6 +23,7 @@ import { speakChinese, stopSpeaking } from '../utils/audio';
 import { playBattleSfx } from '../utils/monsterBattleSfx';
 import {
   BATTLE_SKILLS,
+  BOSS_RAGE_MAX,
   DAILY_BATTLE_LIMIT,
   ENERGY_PER_CORRECT,
   HERO_MAX_HP,
@@ -31,15 +34,18 @@ import {
   computeBattleRewards,
   generateBattleQuestion,
   getBattleVocabPool,
+  getBossRageGain,
+  getBossSkill,
   loadDailyBattleState,
   saveDailyBattleCompletion,
   type BattleHskFilter,
   type BattleQuestion,
   type BattleSkill,
   type DailyBattleState,
-  type SkillId,
 } from '../utils/monsterBattle';
 import { pickRandomRaidSquad } from '../utils/raidSquad';
+import { BattleVfxLayer, type ActiveBattleVfx } from './BattleVfxLayer';
+import './battleVfx.css';
 
 const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'jade-slime': '/battle/cutouts/jade-dragon.webp',
@@ -51,8 +57,6 @@ const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'black-tortoise': '/battle/cutouts/black-tortoise.webp',
   'shadow-dragon': '/battle/cutouts/shadow-dragon.webp',
 };
-
-const SPARK_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
 function getHeroAvatarCutout(portraitSrc: string): string {
   if (portraitSrc.includes('imperial')) return '/battle/cutouts/hero-imperial.webp';
@@ -168,6 +172,7 @@ export function MonsterBattleModal({
 
   const [heroHp, setHeroHp] = useState(HERO_MAX_HP);
   const [monsterHp, setMonsterHp] = useState(stage.maxHp);
+  const [bossRage, setBossRage] = useState(0);
   const [energy, setEnergy] = useState(35);
   const [shieldActive, setShieldActive] = useState(false);
   const [monsterFrozen, setMonsterFrozen] = useState(false);
@@ -181,7 +186,7 @@ export function MonsterBattleModal({
   const [pickedOptId, setPickedOptId] = useState<string | null>(null);
   const [savedWordIds, setSavedWordIds] = useState<Set<string>>(() => new Set());
   const [bannerText, setBannerText] = useState<string>(stage.taunt);
-  const [activeSkillFx, setActiveSkillFx] = useState<SkillId | 'monster' | null>(null);
+  const [activeSkillFx, setActiveSkillFx] = useState<ActiveBattleVfx>(null);
   const [heroAnim, setHeroAnim] = useState<'idle' | 'attack' | 'hit' | 'heal' | 'victory'>('idle');
   const [monsterAnim, setMonsterAnim] = useState<'idle' | 'attack' | 'hit' | 'defeat'>('idle');
   const [arenaShake, setArenaShake] = useState(false);
@@ -242,6 +247,7 @@ export function MonsterBattleModal({
       setHskFilter(filter);
       setHeroHp(HERO_MAX_HP);
       setMonsterHp(MONSTER_MAX_HITS);
+      setBossRage(0);
       setEnergy(35);
       setShieldActive(false);
       setMonsterFrozen(false);
@@ -371,19 +377,36 @@ export function MonsterBattleModal({
       return;
     }
 
-    // Wrong answer -> Monster attacks immediately!
+    // Wrong answer -> Boss charges rage & attacks back with elemental skill or ULTIMATE!
     setCombo(0);
     setTurnResults((prev) => [...prev.slice(-9), 'bad']);
     setPhase('animating');
-    const atk = calculateMonsterAttackDamage(stage, shieldActive, monsterFrozen);
+    const nextRage = Math.min(BOSS_RAGE_MAX, bossRage + getBossRageGain(stage));
+    const isUltimate = bossRage >= BOSS_RAGE_MAX || nextRage >= BOSS_RAGE_MAX;
+    const bossSkill = getBossSkill(stage, isUltimate);
+    setBossRage(isUltimate ? 0 : nextRage);
+
+    const atk = calculateMonsterAttackDamage(stage, shieldActive, monsterFrozen, isUltimate);
     setMonsterAnim('attack');
-    setActiveSkillFx('monster');
+    setActiveSkillFx(bossSkill.vfxKind);
+    setLastActionTag({
+      actor: stage.name,
+      skill: isUltimate ? `ĐẠI CHIÊU · ${bossSkill.name}` : bossSkill.name,
+      dmg: atk.blocked ? `CHẶN -${atk.damage} HP` : `-${atk.damage} HP`,
+    });
+    setLastHitSummary(
+      atk.blocked
+        ? `Khiên chặn! -${atk.damage} HP`
+        : isUltimate
+          ? `ĐẠI CHIÊU! -${atk.damage} HP`
+          : `Trúng đòn -${atk.damage} HP`
+    );
     setBannerText(
       atk.blocked
-        ? `Khiên Ngọc Bích chặn đòn từ ${stage.name}!`
-        : atk.slowed
-          ? `${stage.name} bị đóng băng nên phản công yếu hơn!`
-          : `${stage.name} phản công!`
+        ? `Khiên Ngọc Bích chặn ${isUltimate ? 'ĐẠI CHIÊU ' : ''}${bossSkill.name} từ ${stage.name}!`
+        : isUltimate
+          ? `⚠️ ${stage.name} NỔI NỘ tung ĐẠI CHIÊU ${bossSkill.name} (-${atk.damage} HP)!`
+          : `${stage.name} tung ${bossSkill.name} phản công (-${atk.damage} HP)!`
     );
 
     schedule(() => {
@@ -393,10 +416,14 @@ export function MonsterBattleModal({
       if (atk.blocked) {
         setShieldActive(false);
         playBattleSfx('blocked', soundFx);
-        pushFloater('hero', `CHẶN! -${atk.damage}`, 'shield');
+        pushFloater('hero', `🛡 CHẶN! -${atk.damage} HP`, 'shield');
       } else {
-        playBattleSfx('monsterHit', soundFx);
-        pushFloater('hero', atk.slowed ? `BĂNG -${atk.damage} HP` : `-${atk.damage} HP`, 'damage');
+        playBattleSfx(isUltimate ? 'bossUlt' : 'monsterHit', soundFx);
+        pushFloater(
+          'hero',
+          isUltimate ? `💥 ĐẠI CHIÊU -${atk.damage} HP` : atk.slowed ? `BĂNG -${atk.damage} HP` : `-${atk.damage} HP`,
+          isUltimate ? 'crit' : 'damage'
+        );
       }
       const nextHeroHp = Math.max(0, heroHp - atk.damage);
       setHeroHp(nextHeroHp);
@@ -411,8 +438,8 @@ export function MonsterBattleModal({
           setHeroAnim('idle');
           setPhase('wrong');
         }
-      }, 420);
-    }, 300);
+      }, isUltimate ? 860 : 620);
+    }, 280);
   };
 
   const handleCastSkill = (skill: BattleSkill) => {
@@ -509,6 +536,11 @@ export function MonsterBattleModal({
 
   if (!open) return null;
 
+  const isBossFx = Boolean(activeSkillFx && activeSkillFx.startsWith('boss-'));
+  const heroHpPct = Math.round((heroHp / HERO_MAX_HP) * 100);
+  const heroHpTone = heroHpPct <= 30 ? 'is-low' : heroHpPct <= 60 ? 'is-mid' : 'is-high';
+  const energyPct = Math.round((energy / MAX_ENERGY) * 100);
+  const bossRageReady = bossRage >= BOSS_RAGE_MAX - getBossRageGain(stage);
   const monsterPct = Math.round((monsterHp / MONSTER_MAX_HITS) * 100);
   const stageMonsterCutout = MONSTER_CUTOUT_MAP[stage.id] ?? monsterCutoutUrl;
   const bestSkillPreview = [...BATTLE_SKILLS]
@@ -673,7 +705,7 @@ export function MonsterBattleModal({
 
         {/* Mộng Liên-Style SOLO GIANT BOSS ARENA (NO Hero Character on Stage) */}
         <div
-          className={`ml-arena ${arenaShake ? 'is-shaking' : ''}`}
+          className={`ml-arena ${arenaShake ? 'is-shaking' : ''} ${heroHpPct <= 30 ? 'is-low-hp' : ''}`}
           style={
             {
               '--mb-accent': stage.accent,
@@ -704,6 +736,14 @@ export function MonsterBattleModal({
             </div>
             <div className="mb-boss-track">
               <div className="mb-boss-fill" style={{ width: `${monsterPct}%` }} />
+            </div>
+            <div className="mb-boss-rage-row">
+              <span className={`mb-rage-label ${bossRageReady ? 'is-danger' : ''}`}>
+                {bossRageReady ? `⚠️ Sắp tung ĐẠI CHIÊU: ${getBossSkill(stage, true).name}!` : `🔥 Nộ khí boss: ${bossRage}%`}
+              </span>
+              <div className="mb-rage-track">
+                <div className={`mb-rage-fill ${bossRageReady ? 'is-danger' : ''}`} style={{ width: `${bossRage}%` }} />
+              </div>
             </div>
           </div>
 
@@ -747,7 +787,7 @@ export function MonsterBattleModal({
           </div>
 
           {/* Giant Center-Stage Boss Monster (with elemental hit-flash & knockback) */}
-          <div className={`ml-boss-wrap is-${monsterAnim} ${activeSkillFx && activeSkillFx !== 'monster' ? `is-hit-${activeSkillFx}` : ''} ${monsterFrozen ? 'is-frozen' : ''} ${stage.isBoss ? 'is-boss-size' : ''}`}>
+          <div className={`ml-boss-wrap is-${monsterAnim} ${activeSkillFx && !isBossFx ? `is-hit-${activeSkillFx}` : ''} ${monsterFrozen ? 'is-frozen' : ''} ${stage.isBoss ? 'is-boss-size' : ''}`}>
             <img
               src={stageMonsterCutout}
               alt={`${stage.name} (${stage.hanziName})`}
@@ -760,7 +800,7 @@ export function MonsterBattleModal({
           <div className={`ml-squad-orbit is-${heroAnim}`} aria-hidden="true">
             {raidSquad.map((member) => {
               const firing =
-                Boolean(activeSkillFx && activeSkillFx !== 'monster') &&
+                Boolean(activeSkillFx && !isBossFx) &&
                 (combo >= 3 || member.isLeader || member.orbitSlot === 2 || member.orbitSlot === 4 || member.orbitSlot === 5);
               return (
                 <div
@@ -782,167 +822,35 @@ export function MonsterBattleModal({
             })}
           </div>
 
-          {/* Fluid Multi-Layer Elemental Spell VFX (60 FPS GPU, zero stiff scales) */}
-          {activeSkillFx && (
-            <div className={`ml-fx is-${activeSkillFx}`} aria-hidden="true">
-              {/* Universal 12-direction impact sparks matching skill element */}
-              {activeSkillFx !== 'monster' && (
-                <div className={`ml-burst-sparks is-${activeSkillFx}`}>
-                  {SPARK_ANGLES.map((deg, idx) => (
-                    <span
-                      key={deg}
-                      style={{ '--ang': `${deg}deg`, '--sd': `${(idx % 3) * 0.04}s` } as React.CSSProperties}
-                    />
-                  ))}
-                </div>
-              )}
+          {/* Gorgeous Multi-Layer Elemental Spell VFX (Player 8 skills + Boss 8 normal/ult skills) */}
+          <BattleVfxLayer activeFx={activeSkillFx} />
 
-              {activeSkillFx === 'thunder' && (
-                <div className="ml-vfx-thunder">
-                  <div className="ml-storm-clouds" />
-                  <div className="ml-sky-flash" />
-                  <svg viewBox="0 0 420 340" className="ml-bolt-svg">
-                    <path pathLength="1" className="ml-bolt-draw d0" d="M210 0 L182 86 L228 98 L168 202 L212 212 L152 332" fill="none" stroke="#c084fc" strokeWidth="22" strokeLinejoin="round" opacity="0.5" />
-                    <path pathLength="1" className="ml-bolt-draw d0" d="M210 0 L182 86 L228 98 L168 202 L212 212 L152 332" fill="none" stroke="#ffffff" strokeWidth="8" strokeLinejoin="round" />
-                    <path pathLength="1" className="ml-bolt-draw d1" d="M104 6 L136 88 L100 108 L164 206 L142 260" fill="none" stroke="#fde047" strokeWidth="5.5" strokeLinejoin="round" />
-                    <path pathLength="1" className="ml-bolt-draw d2" d="M316 10 L278 96 L312 118 L250 218 L268 272" fill="none" stroke="#7dd3fc" strokeWidth="5.5" strokeLinejoin="round" />
-                    <path pathLength="1" className="ml-bolt-draw d1" d="M228 98 L274 152 L254 176 L306 238" fill="none" stroke="#f5d0fe" strokeWidth="4" strokeLinejoin="round" />
-                    <path pathLength="1" className="ml-bolt-draw d2" d="M182 86 L130 144 L148 168 L96 226" fill="none" stroke="#fef08a" strokeWidth="3.5" strokeLinejoin="round" />
-                  </svg>
-                  <div className="ml-thunder-pillar" />
-                  <div className="ml-thunder-ring" />
-                  <div className="ml-thunder-ring is-second" />
-                </div>
-              )}
-
-              {activeSkillFx === 'slash' && (
-                <div className="ml-vfx-slash">
-                  <div className="ml-slash-core-flash" />
-                  <svg viewBox="0 0 400 300" className="ml-slash-svg">
-                    <path pathLength="1" d="M28 248 Q195 112 372 32" fill="none" stroke="#38bdf8" strokeWidth="26" strokeLinecap="round" opacity="0.46" className="ml-draw-arc a0" />
-                    <path pathLength="1" d="M28 248 Q195 112 372 32" fill="none" stroke="#f0f9ff" strokeWidth="10" strokeLinecap="round" className="ml-draw-arc a0" />
-                    <path pathLength="1" d="M40 42 Q202 150 364 256" fill="none" stroke="#7dd3fc" strokeWidth="22" strokeLinecap="round" opacity="0.44" className="ml-draw-arc a1" />
-                    <path pathLength="1" d="M40 42 Q202 150 364 256" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" className="ml-draw-arc a1" />
-                    <path pathLength="1" d="M18 158 Q200 104 384 150" fill="none" stroke="#e0f2fe" strokeWidth="8" strokeLinecap="round" className="ml-draw-arc a2" />
-                  </svg>
-                  <div className="ml-shock-ripple is-sky" />
-                </div>
-              )}
-
-              {activeSkillFx === 'ice' && (
-                <div className="ml-vfx-ice">
-                  <div className="ml-ice-mist" />
-                  <svg viewBox="0 0 360 320" className="ml-ice-lances">
-                    <polygon className="ml-lance l0" points="16,94 134,142 122,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
-                    <polygon className="ml-lance l1" points="344,94 226,142 238,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
-                    <polygon className="ml-lance l2" points="30,226 140,174 130,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
-                    <polygon className="ml-lance l3" points="330,226 220,174 230,158" fill="url(#iceGrad)" stroke="#ecfeff" strokeWidth="2" />
-                    <defs>
-                      <linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#0891b2" stopOpacity="0.2" />
-                        <stop offset="70%" stopColor="#67e8f9" stopOpacity="0.95" />
-                        <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <svg viewBox="0 0 320 320" className="ml-ice-svg">
-                    <g stroke="#cffafe" strokeWidth="5.5" strokeLinecap="round">
-                      <line x1="160" y1="22" x2="160" y2="298" />
-                      <line x1="40" y1="92" x2="280" y2="228" />
-                      <line x1="280" y1="92" x2="40" y2="228" />
-                    </g>
-                    <polygon points="160,48 258,104 258,216 160,272 62,216 62,104" fill="rgba(34,211,238,0.22)" stroke="#67e8f9" strokeWidth="4.5" />
-                    <polygon points="160,86 224,123 224,197 160,234 96,197 96,123" fill="rgba(255,255,255,0.2)" stroke="#ecfeff" strokeWidth="3" />
-                  </svg>
-                  <div className="ml-shock-ripple is-ice" />
-                </div>
-              )}
-
-              {activeSkillFx === 'dragon' && (
-                <div className="ml-vfx-dragon">
-                  <div className="ml-fire-core-orb" />
-                  <div className="ml-fire-pillar" />
-                  <div className="ml-fire-pillar is-inner" />
-                  <div className="ml-fire-ring" />
-                  <div className="ml-fire-ring is-outer" />
-                  <div className="ml-fire-ring is-top" />
-                  <div className="ml-embers">
-                    <span /><span /><span /><span /><span /><span /><span /><span />
-                  </div>
-                </div>
-              )}
-
-              {activeSkillFx === 'phoenix' && (
-                <div className="ml-vfx-phoenix">
-                  <div className="ml-phoenix-sun" />
-                  <svg viewBox="0 0 460 280" className="ml-phoenix-svg">
-                    <path className="ml-wing-left" d="M230 182 Q154 90 12 34 Q72 114 118 138 Q62 146 28 188 Q128 184 230 206 Z" fill="url(#phxGradL)" stroke="#fef08a" strokeWidth="3.5" />
-                    <path className="ml-wing-right" d="M230 182 Q306 90 448 34 Q388 114 342 138 Q398 146 432 188 Q332 184 230 206 Z" fill="url(#phxGradR)" stroke="#fef08a" strokeWidth="3.5" />
-                    <circle cx="230" cy="176" r="24" fill="#fffbeb" opacity="0.92" />
-                    <defs>
-                      <linearGradient id="phxGradL" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.95" />
-                        <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.96" />
-                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.92" />
-                      </linearGradient>
-                      <linearGradient id="phxGradR" x1="1" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ec4899" stopOpacity="0.95" />
-                        <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.96" />
-                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.92" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="ml-fire-ring is-pink" />
-                  <div className="ml-shock-ripple is-gold" />
-                  <div className="ml-feathers">
-                    <span /><span /><span /><span /><span /><span />
-                  </div>
-                </div>
-              )}
-
-              {activeSkillFx === 'shield' && (
-                <div className="ml-vfx-shield">
-                  <div className="ml-shield-scan" />
-                  <svg viewBox="0 0 320 320" className="ml-shield-svg">
-                    <polygon points="160,18 282,89 282,231 160,302 38,231 38,89" fill="rgba(16,185,129,0.20)" stroke="#6ee7b7" strokeWidth="6" />
-                    <polygon points="160,52 254,106 254,214 160,268 66,214 66,106" fill="none" stroke="#fef08a" strokeWidth="3.5" strokeDasharray="14 8" />
-                    <circle cx="160" cy="160" r="102" fill="none" stroke="#a7f3d0" strokeWidth="4" strokeDasharray="18 10" />
-                  </svg>
-                  <div className="ml-shock-ripple is-jade" />
-                </div>
-              )}
-
-              {activeSkillFx === 'monster' && (
-                <div className="ml-vfx-claw">
-                  <div className="ml-danger-vignette" />
-                  <svg viewBox="0 0 400 300" className="ml-claw-svg">
-                    <path pathLength="1" className="ml-claw-draw c0" d="M74 28 Q154 138 232 264" fill="none" stroke="#ef4444" strokeWidth="18" strokeLinecap="round" />
-                    <path pathLength="1" className="ml-claw-draw c0" d="M74 28 Q154 138 232 264" fill="none" stroke="#fef2f2" strokeWidth="6" strokeLinecap="round" />
-                    <path pathLength="1" className="ml-claw-draw c1" d="M138 18 Q210 130 282 254" fill="none" stroke="#dc2626" strokeWidth="16" strokeLinecap="round" />
-                    <path pathLength="1" className="ml-claw-draw c1" d="M138 18 Q210 130 282 254" fill="none" stroke="#fee2e2" strokeWidth="5.5" strokeLinecap="round" />
-                    <path pathLength="1" className="ml-claw-draw c2" d="M204 26 Q268 128 326 240" fill="none" stroke="#991b1b" strokeWidth="14" strokeLinecap="round" />
-                    <path pathLength="1" className="ml-claw-draw c2" d="M204 26 Q268 128 326 240" fill="none" stroke="#fecaca" strokeWidth="4.5" strokeLinecap="round" />
-                  </svg>
-                  <div className="ml-fx-monster" />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Mộng Liên-Style Floating Warm-Gold Player Action Pill on LEFT */}
-          <div className={`ml-player-pill ${heroAnim === 'hit' ? 'is-hurt' : ''}`}>
+          {/* Prominent RPG Hero HP + Energy Status Card on LEFT */}
+          <div className={`ml-player-pill is-rpg ${heroHpTone} ${heroAnim === 'hit' ? 'is-hurt' : ''}`}>
             <div className="ml-player-avatar-dot">
               <img src={heroCutoutUrl} alt="" />
             </div>
             <div className="ml-player-copy">
-              <strong>{childName}</strong>
-              <span>{lastHitSummary}</span>
-              <div className="ml-player-mini-stats">
-                <em><Heart size={10} fill="#ef4444" color="#ef4444" /> {heroHp}</em>
-                <em><Zap size={10} fill="#f59e0b" color="#f59e0b" /> {energy} NL</em>
-                {shieldActive && <em>🛡</em>}
-                {combo >= 2 && <em>🔥x{combo}</em>}
+              <div className="ml-player-name-row">
+                <strong>{childName}</strong>
+                {shieldActive && <em className="ml-status-chip is-shield">🛡 Khiên</em>}
+                {combo >= 2 && <em className="ml-status-chip is-combo">🔥x{combo}</em>}
               </div>
+              <div className="ml-bar-row">
+                <Heart size={11} fill="#ef4444" color="#ef4444" />
+                <div className="ml-stat-bar is-hp">
+                  <div className={`ml-stat-fill ${heroHpTone}`} style={{ width: `${heroHpPct}%` }} />
+                </div>
+                <b className="ml-bar-num">{heroHp}/{HERO_MAX_HP}</b>
+              </div>
+              <div className="ml-bar-row">
+                <Zap size={11} fill="#f59e0b" color="#f59e0b" />
+                <div className="ml-stat-bar is-nl">
+                  <div className="ml-stat-fill is-nl" style={{ width: `${energyPct}%` }} />
+                </div>
+                <b className="ml-bar-num">{energy} NL</b>
+              </div>
+              <span className="ml-hit-sub">{lastHitSummary}</span>
             </div>
           </div>
 
@@ -1066,9 +974,13 @@ export function MonsterBattleModal({
                           ? Snowflake
                           : skill.id === 'thunder'
                             ? Zap
-                            : skill.id === 'phoenix'
-                              ? Sparkles
-                              : Sword;
+                            : skill.id === 'sakura'
+                              ? Flower2
+                              : skill.id === 'starfall'
+                                ? Star
+                                : skill.id === 'phoenix'
+                                  ? Sparkles
+                                  : Sword;
                   return (
                     <button
                       key={skill.id}
@@ -1167,7 +1079,7 @@ export function MonsterBattleModal({
                 <h3>
                   {phase === 'victory'
                     ? `Chiến thắng ${stage.name}!`
-                    : `${stage.name} quá mạnh — thử lại nhé!`}
+                    : `Hết máu rồi! ${stage.name} đã thắng hiệp này`}
                 </h3>
                 <p>
                   Trả lời đúng <strong>{correctCount}</strong> câu · Combo cao nhất{' '}

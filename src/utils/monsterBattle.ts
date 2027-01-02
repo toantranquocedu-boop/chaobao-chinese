@@ -10,7 +10,37 @@ export type BattleQuestionKind =
   | 'listen-to-zh'
   | 'pinyin-to-vi'
   | 'hanzi-to-pinyin';
-export type SkillId = 'slash' | 'ice' | 'shield' | 'thunder' | 'dragon' | 'phoenix';
+export type SkillId =
+  | 'slash'
+  | 'sakura'
+  | 'ice'
+  | 'shield'
+  | 'thunder'
+  | 'dragon'
+  | 'starfall'
+  | 'phoenix';
+
+export type BossVfxKind =
+  | 'boss-water'
+  | 'boss-water-ult'
+  | 'boss-fire'
+  | 'boss-fire-ult'
+  | 'boss-thunder'
+  | 'boss-thunder-ult'
+  | 'boss-shadow'
+  | 'boss-shadow-ult';
+
+export interface BossSkillDef {
+  id: string;
+  name: string;
+  hanzi: string;
+  isUltimate: boolean;
+  damageMult: number;
+  vfxKind: BossVfxKind;
+  color: string;
+}
+
+export const BOSS_RAGE_MAX = 100;
 
 export interface MonsterStage {
   id: string;
@@ -289,13 +319,26 @@ export const BATTLE_SKILLS: BattleSkill[] = [
     id: 'slash',
     name: 'Kiếm Ánh Sáng',
     hanzi: '光剑斩',
-    description: 'Đòn nhanh ổn định · Không tốn NL',
+    description: 'Song kiếm nhanh ổn định · Miễn phí',
     energyCost: 0,
     baseDamage: 42,
     healAmount: 0,
     shieldBlock: false,
     color: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.65)',
+    glow: 'rgba(56, 189, 248, 0.72)',
+  },
+  {
+    id: 'sakura',
+    name: 'Kiếm Vũ Anh Đào',
+    hanzi: '樱花剑舞',
+    description: 'Cơn lốc hoa đào hồng · Hồi 8 HP',
+    energyCost: 20,
+    baseDamage: 50,
+    healAmount: 8,
+    shieldBlock: false,
+    critBonus: true,
+    color: '#f472b6',
+    glow: 'rgba(244, 114, 182, 0.75)',
   },
   {
     id: 'ice',
@@ -308,60 +351,98 @@ export const BATTLE_SKILLS: BattleSkill[] = [
     shieldBlock: false,
     freezeSlow: true,
     color: '#06b6d4',
-    glow: 'rgba(6, 182, 212, 0.65)',
+    glow: 'rgba(6, 182, 212, 0.72)',
   },
   {
     id: 'shield',
     name: 'Khiên Ngọc Bích',
     hanzi: '玉盾术',
-    description: 'Hồi 26 HP + chặn 75% đòn quái kế',
+    description: 'Hồi 28 HP + chặn 75% đòn/đại chiêu',
     energyCost: 30,
     baseDamage: 24,
-    healAmount: 26,
+    healAmount: 28,
     shieldBlock: true,
     color: '#10b981',
-    glow: 'rgba(16, 185, 129, 0.62)',
+    glow: 'rgba(16, 185, 129, 0.72)',
   },
   {
     id: 'thunder',
     name: 'Lôi Đình Thiên Phạt',
     hanzi: '天罚雷霆',
-    description: 'Sét giáng cực mạnh · Chí mạng cao',
+    description: 'Sét giáng liên hoàn · Chí mạng cao',
     energyCost: 40,
     baseDamage: 76,
     healAmount: 0,
     shieldBlock: false,
     critBonus: true,
-    color: '#8b5cf6',
-    glow: 'rgba(139, 92, 246, 0.68)',
+    color: '#a855f7',
+    glow: 'rgba(168, 85, 247, 0.78)',
   },
   {
     id: 'dragon',
     name: 'Hỏa Long Trảm',
     hanzi: '火龙破',
-    description: 'Tuyệt chiêu lửa rồng · Chí mạng!',
+    description: 'Cột lửa rồng thiêng · Chí mạng!',
     energyCost: 50,
     baseDamage: 94,
     healAmount: 0,
     shieldBlock: false,
     critBonus: true,
     color: '#f59e0b',
-    glow: 'rgba(245, 158, 11, 0.72)',
+    glow: 'rgba(245, 158, 11, 0.8)',
+  },
+  {
+    id: 'starfall',
+    name: 'Sao Băng Cửu Thiên',
+    hanzi: '九天流星',
+    description: 'Mưa sao băng bảy sắc · Hồi 14 HP',
+    energyCost: 60,
+    baseDamage: 106,
+    healAmount: 14,
+    shieldBlock: false,
+    critBonus: true,
+    color: '#6366f1',
+    glow: 'rgba(99, 102, 241, 0.82)',
   },
   {
     id: 'phoenix',
     name: 'Phượng Hoàng Tái Sinh',
     hanzi: '凤凰涅槃',
-    description: 'Siêu chiêu: Hồi 40 HP + hủy diệt!',
-    energyCost: 65,
-    baseDamage: 112,
-    healAmount: 40,
+    description: 'Siêu chiêu: Hồi 42 HP + hủy diệt!',
+    energyCost: 70,
+    baseDamage: 118,
+    healAmount: 42,
     shieldBlock: false,
     critBonus: true,
     color: '#ec4899',
-    glow: 'rgba(236, 72, 153, 0.72)',
+    glow: 'rgba(236, 72, 153, 0.85)',
   },
 ];
+
+export function getBossRageGain(stage: MonsterStage): number {
+  return stage.isBoss ? 50 : 35;
+}
+
+export function getBossSkill(stage: MonsterStage, isUltimate: boolean): BossSkillDef {
+  if (stage.element === 'water') {
+    return isUltimate
+      ? { id: 'water-ult', name: 'Thủy Triều Băng Phong', hanzi: '冰封海啸', isUltimate: true, damageMult: 1.75, vfxKind: 'boss-water-ult', color: '#38bdf8' }
+      : { id: 'water-norm', name: 'Sóng Hàn Lưu', hanzi: '寒流波', isUltimate: false, damageMult: 1.0, vfxKind: 'boss-water', color: '#22d3ee' };
+  }
+  if (stage.element === 'fire') {
+    return isUltimate
+      ? { id: 'fire-ult', name: 'Địa Ngục Hỏa Vũ', hanzi: '地狱火雨', isUltimate: true, damageMult: 1.75, vfxKind: 'boss-fire-ult', color: '#f97316' }
+      : { id: 'fire-norm', name: 'Hỏa Cầu Phệ Hồn', hanzi: '噬魂火球', isUltimate: false, damageMult: 1.0, vfxKind: 'boss-fire', color: '#fb923c' };
+  }
+  if (stage.element === 'earth') {
+    return isUltimate
+      ? { id: 'thunder-ult', name: 'Thiên Lôi Phán Quyết', hanzi: '天雷审判', isUltimate: true, damageMult: 1.8, vfxKind: 'boss-thunder-ult', color: '#c084fc' }
+      : { id: 'thunder-norm', name: 'Cương Phong Lôi Kích', hanzi: '狂风雷击', isUltimate: false, damageMult: 1.0, vfxKind: 'boss-thunder', color: '#a855f7' };
+  }
+  return isUltimate
+    ? { id: 'shadow-ult', name: 'Hủy Diệt Hắc Long', hanzi: '黑龙灭世', isUltimate: true, damageMult: 1.85, vfxKind: 'boss-shadow-ult', color: '#ef4444' }
+    : { id: 'shadow-norm', name: 'Hắc Trảo Phá Không', hanzi: '暗影裂爪', isUltimate: false, damageMult: 1.0, vfxKind: 'boss-shadow', color: '#dc2626' };
+}
 
 export function getBattleVocabPool(level: BattleHskFilter): VocabItem[] {
   const clean = VOCAB_LIST.filter(
@@ -667,17 +748,21 @@ export function calculateSkillDamage(
 export function calculateMonsterAttackDamage(
   stage: MonsterStage,
   hasShield: boolean,
-  isFrozen = false
-): { damage: number; blocked: boolean; slowed: boolean } {
-  const base = isFrozen ? Math.round(stage.attack * 0.7) : stage.attack;
+  isFrozen = false,
+  isUltimate = false
+): { damage: number; blocked: boolean; slowed: boolean; isUltimate: boolean } {
+  const ultMult = isUltimate ? getBossSkill(stage, true).damageMult : 1;
+  const raw = stage.attack * ultMult;
+  const base = isFrozen ? Math.round(raw * 0.7) : Math.round(raw);
   if (hasShield) {
     return {
-      damage: Math.max(3, Math.round(base * 0.25)),
+      damage: Math.max(4, Math.round(base * 0.25)),
       blocked: true,
       slowed: isFrozen,
+      isUltimate,
     };
   }
-  return { damage: base, blocked: false, slowed: isFrozen };
+  return { damage: base, blocked: false, slowed: isFrozen, isUltimate };
 }
 
 export function computeBattleRewards(
