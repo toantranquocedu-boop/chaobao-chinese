@@ -22522,8 +22522,10 @@ html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pin
   }
 }
 
-/* ==================== HSK 5 Full-Bleed Scenic Unit Banners & Visual Polish ==================== */
+/* ==================== Full-Bleed Scenic Unit Banners (HSK 2–5) & Visual Polish ==================== */
+html[data-theme='light'] .duo-unit-banner.duo-unit-banner--scenic,
 html[data-theme='light'] .duo-unit-banner.duo-unit-banner--hsk5,
+.duo-unit-banner.duo-unit-banner--scenic,
 .duo-unit-banner.duo-unit-banner--hsk5 {
   position: relative;
   overflow: hidden;
@@ -22539,16 +22541,19 @@ html[data-theme='light'] .duo-unit-banner.duo-unit-banner--hsk5,
   box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
+.duo-unit-banner--scenic .duo-unit-banner-text,
 .duo-unit-banner--hsk5 .duo-unit-banner-text {
   position: relative;
   z-index: 2;
   max-width: 78%;
 }
 
+.duo-unit-banner--scenic .duo-unit-title,
 .duo-unit-banner--hsk5 .duo-unit-title {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
 }
 
+.duo-unit-banner--scenic .duo-unit-kicker,
 .duo-unit-banner--hsk5 .duo-unit-kicker {
   display: flex;
   align-items: center;
@@ -22557,6 +22562,7 @@ html[data-theme='light'] .duo-unit-banner.duo-unit-banner--hsk5,
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 
+.duo-unit-banner--scenic .duo-guidebook-btn,
 .duo-unit-banner--hsk5 .duo-guidebook-btn {
   position: relative;
   z-index: 2;
@@ -22604,6 +22610,30 @@ html[data-theme='light'] .duo-unit-banner.duo-unit-banner--hsk5,
   background: rgba(243, 232, 255, 0.92);
   color: #6b21a8;
   border-color: rgba(192, 132, 252, 0.6);
+}
+
+.hsk5-series-pill.is-h2 {
+  background: rgba(254, 249, 195, 0.94);
+  color: #854d0e;
+  border-color: rgba(250, 204, 21, 0.65);
+}
+
+.hsk5-series-pill.is-h3 {
+  background: rgba(224, 242, 254, 0.94);
+  color: #075985;
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+.hsk5-series-pill.is-h4 {
+  background: rgba(220, 252, 231, 0.94);
+  color: #166534;
+  border-color: rgba(74, 222, 128, 0.6);
+}
+
+.hsk5-series-pill.is-gram {
+  background: rgba(255, 237, 213, 0.95);
+  color: #9a3412;
+  border-color: rgba(251, 146, 60, 0.65);
 }
 
 /* Frosted-glass overview chips in HSK 5 Mastery Hero */
@@ -22726,9 +22756,11 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
 }
 
 @media (max-width: 560px) {
+  .duo-unit-banner--scenic .duo-unit-banner-text,
   .duo-unit-banner--hsk5 .duo-unit-banner-text {
     max-width: 82%;
   }
+  .duo-unit-banner--scenic,
   .duo-unit-banner--hsk5 {
     min-height: 82px;
   }

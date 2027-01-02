@@ -757,7 +757,6 @@ export function DiscoverTab({
             />
             {([
               ['all', 'Tất cả'],
-              [1, 'HSK 1'],
               [2, 'HSK 2'],
               [3, 'HSK 3'],
               [4, 'HSK 4'],
@@ -891,7 +890,6 @@ export function DiscoverTab({
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
             {([
               ['all', `Mọi cấp (${VOCAB_LIST.length})`],
-              [1, `HSK 1 (${wordLevelCounts[1]})`],
               [2, `HSK 2 (${wordLevelCounts[2]})`],
               [3, `HSK 3 (${wordLevelCounts[3]})`],
               [4, `HSK 4 (${wordLevelCounts[4]})`],

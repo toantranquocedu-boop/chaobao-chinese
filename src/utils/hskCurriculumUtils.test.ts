@@ -12,6 +12,7 @@ import {
 } from './hskCurriculumUtils';
 
 test('all HSK 2 and HSK 3 lessons have at least MIN_HSK23_EXERCISES exercises', () => {
+  assert.ok(UNITS.every((u) => u.level >= 2), 'HSK 1 should be excluded from active roadmap');
   const hsk23Units = UNITS.filter((u) => u.level === 2 || u.level === 3);
   assert.ok(hsk23Units.length >= 10, `Expected at least 10 HSK 2-3 units, got ${hsk23Units.length}`);
 

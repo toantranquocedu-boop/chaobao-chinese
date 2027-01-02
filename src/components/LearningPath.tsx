@@ -20,7 +20,7 @@ import { REWARD_CARDS } from '../data/rewardCards';
 import { SEASON_EVENT_MAP } from '../data/seasonalOutfits';
 import type { LessonData, UnitData, UserProgress } from '../types/learning';
 import { getPathNodePlacement, getUnitMasteryStars } from '../utils/hskCurriculumUtils';
-import { getHsk5SeriesTag, getHsk5UnitImage } from '../data/hsk5Visuals';
+import { getUnitBannerImage, getUnitSeriesTag } from '../data/unitVisuals';
 import { getSeasonProgress } from '../utils/rewardSystem';
 import { CustomizableCharacter } from './CustomizableCharacter';
 import { DailyQuestsCard } from './DailyQuestsCard';
@@ -45,7 +45,7 @@ interface LearningPathProps {
   onClaimDailyCardChest: () => void;
 }
 
-type LevelFilter = 'hsk23' | 1 | 2 | 3 | 4 | 5 | 'all';
+type LevelFilter = 'hsk23' | 2 | 3 | 4 | 5 | 'all';
 
 const DUO_UNIT_PALETTE = [
   { bg: 'linear-gradient(135deg, #C85086 0%, #9E3368 100%)', border: '#75224B', soft: 'rgba(200, 80, 134, 0.18)' }, // Royal Rose
@@ -244,7 +244,6 @@ export function LearningPath({
 
   const filterTabs: { id: LevelFilter; label: string }[] = [
     { id: 'hsk23', label: 'HSK 2–3' },
-    { id: 1, label: 'HSK 1' },
     { id: 2, label: 'HSK 2' },
     { id: 3, label: 'HSK 3' },
     { id: 4, label: 'HSK 4' },
@@ -335,7 +334,7 @@ export function LearningPath({
                 {levelFilter === 'hsk23'
                   ? 'CHƯƠNG TRÌNH TRỌNG TÂM · HSK 2–3'
                   : levelFilter === 'all'
-                    ? 'TOÀN BỘ LỘ TRÌNH · HSK 1–5'
+                    ? 'TOÀN BỘ LỘ TRÌNH · HSK 2–5'
                     : `LỘ TRÌNH CHUYÊN SÂU · HSK ${levelFilter}`}
               </div>
               <h1 className="lux-path-heading">
@@ -447,16 +446,16 @@ export function LearningPath({
               className="duo-unit-section"
               aria-labelledby={`duo-unit-title-${unit.id}`}
             >
-              {/* Snow-Capped Colored Unit Banner (upgraded full-bleed scenic edition for HSK 5!) */}
+              {/* Snow-Capped Full-Bleed Scenic Unit Banner (unified across HSK 2–5!) */}
               <div
-                className={`duo-unit-banner ${unit.level === 5 ? 'duo-unit-banner--hsk5' : ''}`}
+                className={`duo-unit-banner duo-unit-banner--scenic ${unit.level === 5 ? 'duo-unit-banner--hsk5' : ''}`}
                 style={{
                   background: palette.bg,
                   borderBottomColor: palette.border,
-                  ...(unit.level === 5 && getHsk5UnitImage(unit.id)
+                  ...(getUnitBannerImage(unit)
                     ? {
                         ['--h5-banner-color' as string]: unit.color,
-                        ['--h5-banner-img' as string]: `url(${getHsk5UnitImage(unit.id)!})`,
+                        ['--h5-banner-img' as string]: `url(${getUnitBannerImage(unit)!})`,
                       }
                     : {}),
                 }}
@@ -464,8 +463,8 @@ export function LearningPath({
                 <BannerSnowCaps />
                 <div className="duo-unit-banner-text">
                   <div className="duo-unit-kicker">
-                    {unit.level === 5 && (() => {
-                      const tag = getHsk5SeriesTag(unit.id);
+                    {(() => {
+                      const tag = getUnitSeriesTag(unit);
                       return (
                         <span className={`hsk5-series-pill is-${tag.tone}`}>
                           {tag.label}

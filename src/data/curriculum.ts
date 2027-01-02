@@ -896,7 +896,7 @@ const BASE_UNITS: UnitData[] = [
 ];
 
 const MERGED_UNITS: UnitData[] = [
-  ...BASE_UNITS.map((u) => {
+  ...BASE_UNITS.filter((u) => u.level >= 2).map((u) => {
     if (u.id === 'u7') return { ...u, lessons: [...u.lessons, ...U7_EXTRA_LESSONS] };
     if (u.id === 'u8') return { ...u, lessons: [...u.lessons, ...U8_EXTRA_LESSONS] };
     return u;
@@ -919,9 +919,9 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK45_UNITS,
 ];
 
-// Sort cleanly by HSK level, upgrade EVERY unit across HSK 1-5 to >= 6 progressive locked stages
-// (Core -> Listening -> Reading -> Syntax/Speaking -> Deep Drill -> Boss), and assign sequential order
+// HSK 1 removed from active roadmap to keep app lightweight; HSK 2–5 get full progressive mastery stages
 export const UNITS: UnitData[] = [...MERGED_UNITS]
+  .filter((u) => u.level >= 2)
   .sort((a, b) => a.level - b.level || a.order - b.order)
   .map((u, idx) => enrichHsk23Unit({ ...u, order: idx + 1 }, VOCAB_MAP, VOCAB_LIST, getVocabHskLevel));
 
