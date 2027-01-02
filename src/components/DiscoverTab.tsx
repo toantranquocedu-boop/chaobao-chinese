@@ -34,6 +34,7 @@ interface DiscoverTabProps {
   onStoryRead: (storyId: string) => void;
   onSaveWordToReview?: (vocabId: string, hanzi: string) => void;
   onStoryQuizReward?: (storyId: string, score: number, total: number) => void;
+  onTrifectaReadingComplete?: (readingId: string, titleVi: string) => void;
 }
 
 type DiscoverSubTab =
@@ -115,6 +116,7 @@ export function DiscoverTab({
   onStoryRead,
   onSaveWordToReview,
   onStoryQuizReward,
+  onTrifectaReadingComplete,
 }: DiscoverTabProps) {
   const [subTab, setSubTab] = useState<DiscoverSubTab>('trifecta');
   const [storyLevelFilter, setStoryLevelFilter] = useState<'all' | 2 | 3>('all');
@@ -130,10 +132,11 @@ export function DiscoverTab({
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [grammarLevel, setGrammarLevel] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
   const [grammarQuery, setGrammarQuery] = useState('');
+  const [grammarLimit, setGrammarLimit] = useState(12);
   const [wordQuery, setWordQuery] = useState('');
   const [wordLevel, setWordLevel] = useState<'all' | 1 | 2 | 3 | 4 | 5>('all');
   const [wordStatus, setWordStatus] = useState<'all' | 'learned' | 'new'>('all');
-  const [wordLimit, setWordLimit] = useState(80);
+  const [wordLimit, setWordLimit] = useState(36);
   const recRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
@@ -723,7 +726,7 @@ export function DiscoverTab({
         </button>
       </div>
 
-      {/* 0. TRIFECTA 3-IN-1 HUB (Mandarin Bean + LingoHut + Hanzii) */}
+      {/* 0. TRIFECTA 3-IN-1 HUB */}
       {subTab === 'trifecta' && (
         <div role="tabpanel">
           <TrifectaHub
@@ -731,6 +734,7 @@ export function DiscoverTab({
             soundFx={progress.settings.soundFx}
             defaultShowPinyin={progress.settings.showPinyinDefault}
             onSaveWordToReview={onSaveWordToReview}
+            onReadingComplete={onTrifectaReadingComplete}
           />
         </div>
       )}
@@ -743,7 +747,10 @@ export function DiscoverTab({
               type="search"
               className="ai-text-input"
               value={grammarQuery}
-              onChange={(e) => setGrammarQuery(e.target.value)}
+              onChange={(e) => {
+                setGrammarQuery(e.target.value);
+                setGrammarLimit(12);
+              }}
               placeholder="Tìm cấu trúc (vd: 因为, 比, 的, 吗...)"
               style={{ flex: 1, minWidth: 200 }}
               aria-label="Tìm mẫu ngữ pháp"
@@ -761,7 +768,10 @@ export function DiscoverTab({
                 type="button"
                 className="toggle-chip"
                 aria-pressed={grammarLevel === val}
-                onClick={() => setGrammarLevel(val)}
+                onClick={() => {
+                  setGrammarLevel(val);
+                  setGrammarLimit(12);
+                }}
               >
                 {label}
               </button>
@@ -769,7 +779,7 @@ export function DiscoverTab({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {filteredGrammar.map((g) => (
+            {filteredGrammar.slice(0, grammarLimit).map((g) => (
               <div key={g.id} className="card" style={{ padding: 18 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                   <span className="lesson-step-badge" style={{ margin: 0 }}>
@@ -822,6 +832,17 @@ export function DiscoverTab({
                 </div>
               </div>
             ))}
+            {filteredGrammar.length > grammarLimit && (
+              <div style={{ textAlign: 'center', marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => setGrammarLimit((n) => n + 12)}
+                >
+                  Xem thêm mẫu ngữ pháp ({Math.min(grammarLimit, filteredGrammar.length)}/{filteredGrammar.length})
+                </button>
+              </div>
+            )}
             {filteredGrammar.length === 0 && (
               <div className="card" style={{ textAlign: 'center', padding: 24, color: 'var(--ink-muted)' }}>
                 Không tìm thấy mẫu ngữ pháp nào khớp &ldquo;{grammarQuery}&rdquo;.

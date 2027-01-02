@@ -283,6 +283,9 @@ export interface HanVietCharInfo {
 }
 
 import { HAN_VIET_EXTRA } from './hanVietExtra';
+import { HAN_VIET_COMPLETE_A } from './hanVietCompleteA';
+import { HAN_VIET_COMPLETE_B } from './hanVietCompleteB';
+import { HAN_VIET_COMPLETE_C } from './hanVietCompleteC';
 
 /**
  * Curated Sino-Vietnamese (Hán–Việt), radical & stroke metadata (Hanzii style)
@@ -362,8 +365,11 @@ const HAN_VIET_BASE: Record<string, HanVietCharInfo> = {
 };
 
 export const HAN_VIET_DICT: Record<string, HanVietCharInfo> = {
-  ...HAN_VIET_BASE,
+  ...HAN_VIET_COMPLETE_A,
+  ...HAN_VIET_COMPLETE_B,
+  ...HAN_VIET_COMPLETE_C,
   ...HAN_VIET_EXTRA,
+  ...HAN_VIET_BASE,
 };
 
 export function lookupHanVietPhrase(hanzi: string): {

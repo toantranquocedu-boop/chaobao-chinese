@@ -813,6 +813,19 @@ export function App() {
     showToast(`Đã lưu "${hanzi}" vào danh sách Ôn tập!`);
   };
 
+  const handleTrifectaReadingComplete = (_readingId: string, titleVi: string) => {
+    setProgress((prev) => {
+      const next = touchStreak(prev, 2);
+      return {
+        ...next,
+        xp: next.xp + 15,
+        spendableXp: next.spendableXp + 15,
+        coins: next.coins + 15,
+      };
+    });
+    showToast(`Hoàn thành bài đọc "${titleVi}" (+15 XP, +15 Xu)!`);
+  };
+
   const handleStoryQuizReward = (storyId: string, score: number, total: number) => {
     const already = progress.readStoryIds.includes(storyId);
     if (already) {
@@ -1276,6 +1289,7 @@ export function App() {
                 onStoryRead={handleStoryRead}
                 onSaveWordToReview={handleSaveWordToReview}
                 onStoryQuizReward={handleStoryQuizReward}
+                onTrifectaReadingComplete={handleTrifectaReadingComplete}
               />
             )}
           </>

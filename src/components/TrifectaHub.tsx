@@ -28,9 +28,41 @@ import {
   GRADED_READINGS_HSK5_EXTRA,
   LINGOHUT_PACKS_HSK5_EXTRA,
 } from '../data/trifectaHsk5Extra';
+import {
+  GRADED_READINGS_PACK,
+  LINGOHUT_PACKS_EXTRA,
+} from '../data/trifectaReadingPack';
 
-const ALL_GRADED_READINGS = [...GRADED_READINGS_MB, ...GRADED_READINGS_HSK5_EXTRA];
-const ALL_REFLEX_PACKS = [...LINGOHUT_PACKS, ...LINGOHUT_PACKS_HSK5_EXTRA];
+const ALL_GRADED_READINGS = [
+  ...GRADED_READINGS_MB,
+  ...GRADED_READINGS_PACK,
+  ...GRADED_READINGS_HSK5_EXTRA,
+].sort((a, b) => a.level - b.level);
+const ALL_REFLEX_PACKS = [
+  ...LINGOHUT_PACKS,
+  ...LINGOHUT_PACKS_EXTRA,
+  ...LINGOHUT_PACKS_HSK5_EXTRA,
+];
+const TRIFECTA_READ_STORAGE_KEY = 'chaobao-trifecta-read-v1';
+
+function loadReadMbIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(TRIFECTA_READ_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveReadMbIds(ids: string[]) {
+  try {
+    window.localStorage.setItem(TRIFECTA_READ_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 import { VOCAB_LIST, getVocabHskLevel } from '../data/vocab';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { HanziTracer } from './HanziTracer';
@@ -41,6 +73,7 @@ interface TrifectaHubProps {
   soundFx: boolean;
   defaultShowPinyin: boolean;
   onSaveWordToReview?: (vocabId: string, hanzi: string) => void;
+  onReadingComplete?: (readingId: string, titleVi: string) => void;
 }
 
 type HubMode = 'mandarinbean' | 'lingohut' | 'hanzii';
@@ -71,10 +104,13 @@ export function TrifectaHub({
   soundFx,
   defaultShowPinyin,
   onSaveWordToReview,
+  onReadingComplete,
 }: TrifectaHubProps) {
   const [mode, setMode] = useState<HubMode>('mandarinbean');
 
   // --- Graded Reading state ---
+  const [mbLevel, setMbLevel] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+  const [readMbIds, setReadMbIds] = useState<string[]>(() => loadReadMbIds());
   const [selectedReading, setSelectedReading] = useState<GradedReadingItem>(ALL_GRADED_READINGS[0]);
   const [mbPinyin, setMbPinyin] = useState(defaultShowPinyin);
   const [mbSlow, setMbSlow] = useState(false);
@@ -86,6 +122,7 @@ export function TrifectaHub({
     hanViet: string;
     meaning: string;
   } | null>(null);
+  const [savedReadingWords, setSavedReadingWords] = useState<Record<string, boolean>>({});
 
   // --- Reflex Packs state ---
   const [pack, setPack] = useState<LingoPack>(ALL_REFLEX_PACKS[0]);
@@ -108,10 +145,21 @@ export function TrifectaHub({
   // --- Hanzii Dictionary state ---
   const [dictQuery, setDictQuery] = useState('');
   const [dictLevel, setDictLevel] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+  const [dictLimit, setDictLimit] = useState(24);
   const [savedDictIds, setSavedDictIds] = useState<Record<string, boolean>>({});
   const [tracerChar, setTracerChar] = useState<string | null>(null);
 
   const zhRate = mbSlow ? 0.76 : speechRate;
+
+  const filteredReadings = useMemo(
+    () => (mbLevel === 0 ? ALL_GRADED_READINGS : ALL_GRADED_READINGS.filter((r) => r.level === mbLevel)),
+    [mbLevel]
+  );
+
+  const completedReadingCount = useMemo(
+    () => ALL_GRADED_READINGS.filter((r) => readMbIds.includes(r.id)).length,
+    [readMbIds]
+  );
 
   const shuffledRight = useMemo(
     () => detShuffle(pack.phrases, pack.id.charCodeAt(3) * 97 + 13),
@@ -136,7 +184,7 @@ export function TrifectaHub({
     return detShuffle([current, ...others], listenIdx * 17 + 7);
   }, [pack, listenIdx]);
 
-  const dictResults = useMemo(() => {
+  const filteredDict = useMemo(() => {
     const q = stripAccents(dictQuery.trim());
     return VOCAB_LIST.filter((v) => {
       if (dictLevel !== 0 && getVocabHskLevel(v) !== dictLevel) return false;
@@ -148,8 +196,21 @@ export function TrifectaHub({
         stripAccents(v.meaning).includes(q) ||
         stripAccents(hv).includes(q)
       );
-    }).slice(0, 30);
+    });
   }, [dictQuery, dictLevel]);
+
+  const dictResults = useMemo(() => filteredDict.slice(0, dictLimit), [filteredDict, dictLimit]);
+
+  const handleSaveReadingWord = (word: { hanzi: string }) => {
+    if (!onSaveWordToReview) return;
+    const exact = VOCAB_LIST.find((v) => v.hanzi === word.hanzi);
+    const fallback = exact ?? VOCAB_LIST.find((v) => v.hanzi.includes(word.hanzi) || word.hanzi.includes(v.hanzi));
+    if (fallback) {
+      onSaveWordToReview(fallback.id, exact ? word.hanzi : fallback.hanzi);
+    }
+    setSavedReadingWords((prev) => ({ ...prev, [word.hanzi]: true }));
+    playChime('correct', soundFx);
+  };
 
   const resetPackGames = (nextPack: LingoPack) => {
     stopSpeaking();
@@ -263,21 +324,67 @@ export function TrifectaHub({
       {/* ==================== 1. GRADED READING (HSK 1–5) ==================== */}
       {mode === 'mandarinbean' && (
         <section className="tri-panel">
+          <div className="tri-read-progress">
+            <div className="tri-read-progress-top">
+              <strong>Tiến độ đọc hiểu: {completedReadingCount}/{ALL_GRADED_READINGS.length} bài đã đọc</strong>
+              <span>{Math.round((completedReadingCount / ALL_GRADED_READINGS.length) * 100)}%</span>
+            </div>
+            <div className="tri-read-progress-track">
+              <div
+                className="tri-read-progress-fill"
+                style={{ width: `${Math.round((completedReadingCount / ALL_GRADED_READINGS.length) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="tri-chip-row" aria-label="Lọc bài đọc theo cấp HSK">
+            {([0, 1, 2, 3, 4, 5] as const).map((lvl) => {
+              const cnt =
+                lvl === 0
+                  ? ALL_GRADED_READINGS.length
+                  : ALL_GRADED_READINGS.filter((r) => r.level === lvl).length;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  className={`tri-chip ${mbLevel === lvl ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setMbLevel(lvl);
+                    const nextList =
+                      lvl === 0
+                        ? ALL_GRADED_READINGS
+                        : ALL_GRADED_READINGS.filter((r) => r.level === lvl);
+                    if (nextList.length > 0 && !nextList.some((r) => r.id === selectedReading.id)) {
+                      setSelectedReading(nextList[0]);
+                      setMbActiveWord(null);
+                    }
+                  }}
+                >
+                  {lvl === 0 ? `Tất cả (${cnt})` : `HSK ${lvl} (${cnt})`}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="tri-chip-row">
-            {ALL_GRADED_READINGS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className={`tri-chip ${selectedReading.id === r.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  stopSpeaking();
-                  setSelectedReading(r);
-                  setMbActiveWord(null);
-                }}
-              >
-                {r.emoji} HSK {r.level} · {r.titleZh}
-              </button>
-            ))}
+            {filteredReadings.map((r) => {
+              const isRead = readMbIds.includes(r.id);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`tri-chip ${selectedReading.id === r.id ? 'is-active' : ''} ${isRead ? 'is-done' : ''}`}
+                  onClick={() => {
+                    stopSpeaking();
+                    setSelectedReading(r);
+                    setMbActiveWord(null);
+                  }}
+                >
+                  {isRead && <Check size={13} />}
+                  {r.emoji} HSK {r.level} · {r.titleZh}
+                </button>
+              );
+            })}
           </div>
 
           <div className="tri-reading-card">
@@ -359,24 +466,45 @@ export function TrifectaHub({
                   </button>
                 ))}
               </div>
-              {mbActiveWord && (
-                <div className="tri-word-pop">
-                  <div>
-                    <strong className="hanzi" style={{ fontSize: '1.2rem' }}>{mbActiveWord.hanzi}</strong>{' '}
-                    <span className="tri-hv-pill">Hán–Việt: {mbActiveWord.hanViet}</span>
-                    <div className="tri-sent-py">{mbActiveWord.pinyin}</div>
-                    <div className="tri-sent-vi">{mbActiveWord.meaning}</div>
+              {mbActiveWord && (() => {
+                const matchedVocab =
+                  VOCAB_LIST.find((v) => v.hanzi === mbActiveWord.hanzi) ??
+                  VOCAB_LIST.find(
+                    (v) => v.hanzi.includes(mbActiveWord.hanzi) || mbActiveWord.hanzi.includes(v.hanzi)
+                  );
+                const isWordSaved = Boolean(savedReadingWords[mbActiveWord.hanzi]);
+                return (
+                  <div className="tri-word-pop">
+                    <div>
+                      <strong className="hanzi" style={{ fontSize: '1.2rem' }}>{mbActiveWord.hanzi}</strong>{' '}
+                      <span className="tri-hv-pill">Hán–Việt: {mbActiveWord.hanViet}</span>
+                      <div className="tri-sent-py">{mbActiveWord.pinyin}</div>
+                      <div className="tri-sent-vi">{mbActiveWord.meaning}</div>
+                    </div>
+                    <div className="tri-word-pop-actions">
+                      {onSaveWordToReview && matchedVocab && (
+                        <button
+                          type="button"
+                          className={`tri-srs-btn ${isWordSaved ? 'is-saved' : ''}`}
+                          disabled={isWordSaved}
+                          onClick={() => handleSaveReadingWord(mbActiveWord)}
+                        >
+                          {isWordSaved ? <Check size={14} /> : <BookmarkPlus size={14} />}
+                          {isWordSaved ? 'Đã lưu' : 'Lưu vào Ôn tập (SRS)'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="tri-mini-btn"
+                        onClick={() => setMbActiveWord(null)}
+                        aria-label="Đóng"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="tri-mini-btn"
-                    onClick={() => setMbActiveWord(null)}
-                    aria-label="Đóng"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             <div className="tri-quiz-box">
@@ -429,26 +557,40 @@ export function TrifectaHub({
                   )}
                   onClick={() => {
                     setMbSubmitted((p) => ({ ...p, [selectedReading.id]: true }));
+                    if (!readMbIds.includes(selectedReading.id)) {
+                      const nextIds = [...readMbIds, selectedReading.id];
+                      setReadMbIds(nextIds);
+                      saveReadMbIds(nextIds);
+                      onReadingComplete?.(selectedReading.id, selectedReading.titleVi);
+                    }
                     playChime('complete', soundFx);
                   }}
                 >
                   <Sparkles size={15} /> Chấm điểm đọc hiểu
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="tri-mini-btn"
-                  onClick={() => {
-                    setMbSubmitted((p) => ({ ...p, [selectedReading.id]: false }));
-                    setMbAnswers((p) => {
-                      const next = { ...p };
-                      selectedReading.quiz.forEach((_, i) => delete next[`${selectedReading.id}-${i}`]);
-                      return next;
-                    });
-                  }}
-                >
-                  <RotateCcw size={14} /> Làm lại bài này
-                </button>
+                <div className="tri-ctrl-row">
+                  <span className="tri-read-done-pill">
+                    <CheckCircle2 size={14} /> Đã đọc ({selectedReading.quiz.reduce(
+                      (s, q, i) => s + (mbAnswers[`${selectedReading.id}-${i}`] === q.correctIndex ? 1 : 0),
+                      0
+                    )}/{selectedReading.quiz.length} câu đúng)
+                  </span>
+                  <button
+                    type="button"
+                    className="tri-mini-btn"
+                    onClick={() => {
+                      setMbSubmitted((p) => ({ ...p, [selectedReading.id]: false }));
+                      setMbAnswers((p) => {
+                        const next = { ...p };
+                        selectedReading.quiz.forEach((_, i) => delete next[`${selectedReading.id}-${i}`]);
+                        return next;
+                      });
+                    }}
+                  >
+                    <RotateCcw size={14} /> Làm lại bài này
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -754,7 +896,10 @@ export function TrifectaHub({
               <input
                 type="search"
                 value={dictQuery}
-                onChange={(e) => setDictQuery(e.target.value)}
+                onChange={(e) => {
+                  setDictQuery(e.target.value);
+                  setDictLimit(24);
+                }}
                 placeholder="Tra Hán tự, Pinyin (vd: xue xi), nghĩa Việt, hoặc âm Hán–Việt (vd: HOAI)..."
                 aria-label="Tra từ điển Việt-Trung Hán-Việt"
               />
@@ -767,7 +912,10 @@ export function TrifectaHub({
                 key={lvl}
                 type="button"
                 className={`tri-chip ${dictLevel === lvl ? 'is-active' : ''}`}
-                onClick={() => setDictLevel(lvl)}
+                onClick={() => {
+                  setDictLevel(lvl);
+                  setDictLimit(24);
+                }}
               >
                 {lvl === 0 ? `Tất cả (${VOCAB_LIST.length})` : `HSK ${lvl}`}
               </button>
@@ -888,6 +1036,17 @@ export function TrifectaHub({
               );
             })}
           </div>
+          {filteredDict.length > dictLimit && (
+            <div className="tri-more-wrap">
+              <button
+                type="button"
+                className="btn btn-soft btn-sm"
+                onClick={() => setDictLimit((n) => n + 24)}
+              >
+                Xem thêm từ vựng ({dictResults.length}/{filteredDict.length})
+              </button>
+            </div>
+          )}
           {dictResults.length === 0 && (
             <div className="tri-empty">Không tìm thấy từ phù hợp — thử gõ không dấu hoặc chuyển cấp HSK nhé!</div>
           )}

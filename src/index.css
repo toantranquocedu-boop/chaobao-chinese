@@ -21339,8 +21339,98 @@ html[data-theme='light'] .hsk5-sample-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   color: #0f172a;
+}
+
+.tri-word-pop-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tri-srs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #0284c7;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tri-srs-btn.is-saved {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #166534;
+  cursor: default;
+}
+
+.tri-read-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.tri-read-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.tri-read-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.tri-read-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #10b981);
+  transition: width 0.25s ease;
+}
+
+.tri-chip.is-done {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.tri-chip.is-done.is-active {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.tri-read-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tri-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
 }
 
 .tri-hv-pill {
