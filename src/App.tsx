@@ -183,6 +183,30 @@ export function App() {
     }
   }, []);
 
+  // One-time requested reset of ONLY the "Du lịch" travel section for account 2026
+  // (keeps XP, Xu, Cards, Outfits, HSK lessons & account 2027 100% intact!)
+  useEffect(() => {
+    if (activeAccount !== '2026') return;
+    const RESET_KEY = 'chaobao-travel-reset-2026-v1';
+    try {
+      if (window.localStorage.getItem(RESET_KEY) === '1') return;
+      window.localStorage.setItem(RESET_KEY, '1');
+    } catch {
+      return;
+    }
+    setProgress((prev) => {
+      const cleaned: UserProgress = {
+        ...prev,
+        duHoaKyStamps: {},
+        duHoaKyHighScores: {},
+        duHoaKyMistakes: [],
+        travelClaimedChests: [],
+      };
+      saveProgress(cleaned, '2026');
+      return cleaned;
+    });
+  }, [activeAccount]);
+
   // Auto-import progress when opened via a #sync=... transfer link (keeps 2026 & 2027 strictly isolated)
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1184,6 +1208,20 @@ export function App() {
                 onClearAllMistakes={() => {
                   setProgress((prev) => ({ ...prev, duHoaKyMistakes: [] }));
                   showToast('Đã làm sạch sổ tay sửa lỗi Du lịch');
+                }}
+                onResetTravel={() => {
+                  setProgress((prev) => {
+                    const cleaned: UserProgress = {
+                      ...prev,
+                      duHoaKyStamps: {},
+                      duHoaKyHighScores: {},
+                      duHoaKyMistakes: [],
+                      travelClaimedChests: [],
+                    };
+                    saveProgress(cleaned, activeAccount);
+                    return cleaned;
+                  });
+                  showToast(`Đã làm mới toàn bộ hành trình Du lịch cho tài khoản ${activeAccount}!`);
                 }}
                 onClaimTravelChest={(level: TravelHskLevel, milestone: TravelChestMilestone): ClaimedTravelChestSummary | null => {
                   const key = makeTravelChestKey(level, milestone.target);

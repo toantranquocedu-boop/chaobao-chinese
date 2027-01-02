@@ -21817,3 +21817,142 @@ html[data-theme='light'] .dhk-badge-card.is-locked {
 .dhk-chest-reward-row strong {
   color: #b45309;
 }
+
+/* 5 Big Illustrated Adventure Chapter Cards (replaces cramped 64-dot zigzag!) */
+.dhk-chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 960px) {
+  .dhk-chapters-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .dhk-chapters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dhk-chapter-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.dhk-chapter-card:hover {
+  transform: translateY(-2px);
+  border-color: #0284c7;
+}
+
+.dhk-chapter-card.is-active {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.24), 0 8px 20px rgba(2, 132, 199, 0.14);
+}
+
+.dhk-chapter-card.is-done {
+  border-color: #16a34a;
+}
+
+.dhk-ch-media {
+  position: relative;
+  height: 76px;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.dhk-ch-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dhk-ch-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.78), rgba(2, 6, 23, 0.18));
+}
+
+.dhk-ch-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #fef3c7;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.dhk-chapter-card.is-active .dhk-ch-badge {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.dhk-chapter-card.is-done .dhk-ch-badge {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.dhk-ch-range {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.dhk-ch-body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dhk-ch-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.dhk-ch-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.dhk-ch-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.dhk-ch-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #10b981);
+}

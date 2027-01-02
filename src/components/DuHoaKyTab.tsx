@@ -107,6 +107,7 @@ interface DuHoaKyTabProps {
     level: TravelHskLevel,
     milestone: TravelChestMilestone
   ) => ClaimedTravelChestSummary | null;
+  onResetTravel: () => void;
 }
 
 type ViewMode =
@@ -231,6 +232,7 @@ export function DuHoaKyTab({
   onMasterMistake,
   onClearAllMistakes,
   onClaimTravelChest,
+  onResetTravel,
 }: DuHoaKyTabProps) {
   const rawTarget = progress.settings.targetHskLevel ?? 2;
   const defaultHskLevel: TravelHskLevel =
@@ -248,9 +250,9 @@ export function DuHoaKyTab({
   const levelSecretStations = route.secretStations;
 
   const [viewMode, setViewMode] = useState<ViewMode>('map');
-  const [mapDisplayMode, setMapDisplayMode] = useState<'grand64' | 'region'>('grand64');
+  const [mapDisplayMode, setMapDisplayMode] = useState<'grand64' | 'region'>('region');
   const [categoryFilter, setCategoryFilter] = useState<'all' | DuHoaKyCategory>('all');
-  const [showAll64Cards, setShowAll64Cards] = useState(true);
+  const [showAll64Cards, setShowAll64Cards] = useState(false);
   const [activeStation, setActiveStation] = useState<DuHoaKyStation | null>(null);
   const [openedChest, setOpenedChest] = useState<ClaimedTravelChestSummary | null>(null);
   const [trainStationId, setTrainStationId] = useState<string>(routeMain[0].id);
@@ -845,27 +847,63 @@ export function DuHoaKyTab({
                 })}
               </div>
 
-              <div className="dhk-64-grid" role="list" aria-label="Danh sách nhanh 64 ga đánh số">
-                {levelAllStations
-                  .slice()
-                  .sort((a, b) => a.order - b.order)
-                  .map((st) => {
-                    const done = (getTravelStamp(stamps, hskLevel, st.id)?.bestPct ?? 0) >= 60;
-                    const unlocked = isStationUnlockedForLevel(st);
-                    const isCurrent = st.id === nextUnstampedStation.id && !done;
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        role="listitem"
-                        className={`dhk-64-dot ${done ? 'is-done' : isCurrent ? 'is-current' : !unlocked ? 'is-locked' : ''}`}
-                        title={`Ga ${st.order}: ${st.cityVi} (${st.cityZh})${st.isSecret ? ' · Bí mật' : ''}${done ? ' · Đã xong' : !unlocked ? ` · Cần ${st.requiredStamps} dấu` : ''}`}
-                        onClick={() => jumpToStationRegion(st)}
-                      >
-                        <span>{done ? '✓' : !unlocked ? '🔒' : st.order}</span>
-                      </button>
-                    );
-                  })}
+              <div className="dhk-chapters-grid" role="tablist" aria-label={`Chọn 5 chặng hành trình HSK ${hskLevel}`}>
+                {route.regions.map((reg, idx) => {
+                  const regDone = reg.allStations.filter(
+                    (s) => (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) >= 60
+                  ).length;
+                  const regPct = Math.round((regDone / Math.max(1, reg.allStations.length)) * 100);
+                  const minOrd = Math.min(...reg.allStations.map((s) => s.order));
+                  const maxOrd = Math.max(...reg.allStations.map((s) => s.order));
+                  const coverSrc =
+                    reg.id === 'heritage'
+                      ? beijingGateImg
+                      : reg.id === 'south'
+                        ? guilinRiverImg
+                        : reg.id === 'jiangnan'
+                          ? shanghaiMaglevImg
+                          : reg.id === 'southwest'
+                            ? lijiangSecretImg
+                            : dunhuangBossImg;
+                  const isActive = regionIdx === idx;
+                  const isDone = regDone >= reg.allStations.length;
+                  return (
+                    <button
+                      key={reg.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`dhk-chapter-card ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}`}
+                      onClick={() => handleSelectRegion(idx)}
+                    >
+                      <div className="dhk-ch-media">
+                        <img
+                          src={coverSrc}
+                          alt={reg.titleVi}
+                          className="dhk-ch-img"
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                        />
+                        <div className="dhk-ch-scrim" />
+                        <span className="dhk-ch-badge">
+                          {isDone ? '✓ Hoàn thành' : isActive ? '🚂 Đang đi' : `Chặng ${idx + 1}`}
+                        </span>
+                        <span className="dhk-ch-range">Ga {minOrd}–{maxOrd}</span>
+                      </div>
+                      <div className="dhk-ch-body">
+                        <div className="dhk-ch-title">{reg.titleVi}</div>
+                        <div className="dhk-ch-meta">
+                          <span>{regDone}/{reg.allStations.length} ga</span>
+                          <span>{regPct}%</span>
+                        </div>
+                        <div className="dhk-ch-bar">
+                          <div className="dhk-ch-bar-fill" style={{ width: `${regPct}%` }} />
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
               {/* MILESTONE TREASURE CHESTS STRIP (Motivates kids with real rewards!) */}
               <div className="dhk-chests-box" aria-label="Rương quà theo cột mốc 64 ga">
@@ -918,17 +956,17 @@ export function DuHoaKyTab({
                 </div>
               </div>
 
-              <div className="dhk-64-legend">
-                <span><i className="is-done" /> Đã đi qua</span>
-                <span><i className="is-current" /> Đang ở đây</span>
-                <span><i className="is-open" /> Sẵn sàng</span>
-                <span><i className="is-locked" /> Ga bí mật</span>
-              </div>
+                    <div className="dhk-64-legend">
+                      <span><i className="is-done" /> Hoàn thành</span>
+                      <span><i className="is-current" /> Đang đi</span>
+                      <span><i className="is-open" /> Chờ khám phá</span>
+                      <span><i className="is-locked" /> Ga bí mật trong bản đồ</span>
+                    </div>
             </section>
           )}
 
-          {/* 5-REGION LEG SWITCHER (keeps map & DOM super light: 10–15 stops per view!) */}
-          {(viewMode === 'map' || viewMode === 'passport' || viewMode === 'postcards') && (
+          {/* Keep compact region switcher only for passport/postcards; map uses the 5 big Chapter Cards above */}
+          {(viewMode === 'passport' || viewMode === 'postcards') && (
             <div
               className="dhk-filter-row"
               role="tablist"
@@ -952,15 +990,6 @@ export function DuHoaKyTab({
                   </button>
                 );
               })}
-              {viewMode === 'map' && (
-                <button
-                  type="button"
-                  className={`dhk-filter-btn ${showAll64Cards ? 'is-active' : ''}`}
-                  onClick={() => setShowAll64Cards((v) => !v)}
-                >
-                  {showAll64Cards ? 'Thu về 1 chặng' : `Xem cả ${STATIONS_PER_LEVEL} ga`}
-                </button>
-              )}
             </div>
           )}
 
@@ -986,20 +1015,20 @@ export function DuHoaKyTab({
                   <div className="dhk-map-btns">
                     <button
                       type="button"
+                      className={`dhk-secondary-btn dhk-btn-compact ${mapDisplayMode === 'region' ? 'is-mode-on' : ''}`}
+                      onClick={() => setMapDisplayMode('region')}
+                    >
+                      Bản đồ Tàu 3D
+                    </button>
+                    <button
+                      type="button"
                       className={`dhk-secondary-btn dhk-btn-compact ${mapDisplayMode === 'grand64' ? 'is-mode-on' : ''}`}
                       onClick={() => {
                         setIsCruising(false);
                         setMapDisplayMode('grand64');
                       }}
                     >
-                      Toàn cảnh 64 ga
-                    </button>
-                    <button
-                      type="button"
-                      className={`dhk-secondary-btn dhk-btn-compact ${mapDisplayMode === 'region' ? 'is-mode-on' : ''}`}
-                      onClick={() => setMapDisplayMode('region')}
-                    >
-                      Chi tiết Chặng {regionIdx + 1}
+                      Sơ đồ 64 ga
                     </button>
                     {mapDisplayMode === 'region' && (
                       <button
@@ -1848,6 +1877,13 @@ export function DuHoaKyTab({
                       {f.label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className={`dhk-filter-btn ${showAll64Cards ? 'is-active' : ''}`}
+                    onClick={() => setShowAll64Cards((v) => !v)}
+                  >
+                    {showAll64Cards ? 'Chỉ chặng này' : `Tất cả ${STATIONS_PER_LEVEL} ga`}
+                  </button>
                 </div>
               </div>
 
@@ -1954,6 +1990,23 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'passport' && (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+                <button
+                  type="button"
+                  className="dhk-mini-btn"
+                  onClick={() => {
+                    if (window.confirm('Làm mới toàn bộ dấu mộc, kỷ lục và rương quà mục Du lịch để bé chơi lại từ đầu? (Điểm XP, Xu, Thẻ bài và Bài học HSK vẫn giữ nguyên!)')) {
+                      onResetTravel();
+                      setRegionIdx(0);
+                      setTrainStationId(route.regions[0].mainStations[0].id);
+                      setViewMode('map');
+                    }
+                  }}
+                >
+                  <RotateCcw size={14} /> Làm lại mục Du lịch
+                </button>
+              </div>
             <section className="dhk-passport-grid" aria-label={`Bộ sưu tập ${STATIONS_PER_LEVEL} dấu mộc hộ chiếu Du lịch HSK ${hskLevel}`}>
               {levelAllStations.map((st) => {
                 const info = getTravelStamp(stamps, hskLevel, st.id);
@@ -1995,6 +2048,7 @@ export function DuHoaKyTab({
                 );
               })}
             </section>
+            </>
           )}
 
           {viewMode === 'postcards' && (
