@@ -72,6 +72,7 @@ function cleanVietnameseOnly(text: string): string {
 export interface SpeechSegment {
   lang: 'vi' | 'zh';
   text: string;
+  gender?: 'female' | 'male';
 }
 
 function pickMandarinVoice(): SpeechSynthesisVoice | null {
@@ -176,16 +177,22 @@ export function stopSpeaking(): void {
   activeUtterances.clear();
 }
 
-async function fetchTtsUrl(text: string, lang: 'zh' | 'vi'): Promise<string | null> {
+async function fetchTtsUrl(
+  text: string,
+  lang: 'zh' | 'vi',
+  rate = 1.0,
+  gender: 'female' | 'male' = 'female'
+): Promise<string | null> {
   if (typeof window === 'undefined') return null;
-  const key = `${lang}::${text}`;
+  const normRate = rate <= 0.78 ? 0.78 : rate >= 0.96 ? 1.0 : 0.9;
+  const key = `${lang}::${gender}::${normRate}::${text}`;
   const cached = ttsUrlCache.get(key);
   if (cached) return cached;
 
   const inflight = ttsInflightCache.get(key);
   if (inflight) return inflight;
 
-  const url = `/api/tts?lang=${lang}&text=${encodeURIComponent(text)}`;
+  const url = `/api/tts?lang=${lang}&gender=${gender}&rate=${normRate}&text=${encodeURIComponent(text)}`;
   const task = fetch(url, { method: 'GET' })
     .then(async (res) => {
       if (!res.ok) return null;
@@ -313,7 +320,12 @@ function fallbackBrowserSpeak(
   }
 }
 
-export function speakChinese(text: string, rate = 0.9, onEnd?: () => void): boolean {
+export function speakChinese(
+  text: string,
+  rate = 0.9,
+  onEnd?: () => void,
+  gender: 'female' | 'male' = 'female'
+): boolean {
   const cleaned = cleanTextForSpeech(text);
   if (!cleaned) {
     onEnd?.();
@@ -322,13 +334,14 @@ export function speakChinese(text: string, rate = 0.9, onEnd?: () => void): bool
 
   stopSpeaking();
   const mySeq = playSeq;
-  const clampedRate = Math.min(1.25, Math.max(0.6, rate <= 0.72 ? 0.78 : rate >= 0.85 ? 1.0 : 0.9));
+  const normRate = rate <= 0.78 ? 0.78 : rate >= 0.96 ? 1.0 : 0.9;
 
   void (async () => {
-    const objUrl = await fetchTtsUrl(cleaned, 'zh');
+    const objUrl = await fetchTtsUrl(cleaned, 'zh', normRate, gender);
     if (mySeq !== playSeq) return;
     if (objUrl) {
-      const ok = await playWavUrl(objUrl, clampedRate, mySeq, onEnd);
+      // Neural MP3 is synthesized directly at normRate via SSML — keep playbackRate=1.0 to avoid pitch/robotic artifacts
+      const ok = await playWavUrl(objUrl, 1.0, mySeq, onEnd);
       if (ok) return;
     }
     if (mySeq !== playSeq) return;
@@ -338,7 +351,12 @@ export function speakChinese(text: string, rate = 0.9, onEnd?: () => void): bool
   return true;
 }
 
-export function speakVietnamese(text: string, onEnd?: () => void, rate = 1.0): boolean {
+export function speakVietnamese(
+  text: string,
+  onEnd?: () => void,
+  rate = 1.0,
+  gender: 'female' | 'male' = 'female'
+): boolean {
   const cleaned = cleanVietnameseOnly(text);
   if (!cleaned) {
     onEnd?.();
@@ -347,13 +365,12 @@ export function speakVietnamese(text: string, onEnd?: () => void, rate = 1.0): b
 
   stopSpeaking();
   const mySeq = playSeq;
-  const clampedRate = Math.min(1.3, Math.max(0.85, rate));
 
   void (async () => {
-    const objUrl = await fetchTtsUrl(cleaned, 'vi');
+    const objUrl = await fetchTtsUrl(cleaned, 'vi', rate, gender);
     if (mySeq !== playSeq) return;
     if (objUrl) {
-      const ok = await playWavUrl(objUrl, clampedRate, mySeq, onEnd);
+      const ok = await playWavUrl(objUrl, 1.0, mySeq, onEnd);
       if (ok) return;
     }
     if (mySeq !== playSeq) return;
@@ -366,7 +383,7 @@ export function speakVietnamese(text: string, onEnd?: () => void, rate = 1.0): b
 /**
  * Plays a strictly separated sequence of Vietnamese and Mandarin segments.
  * Every Vietnamese segment uses the vi-VN voice (Hanzi stripped);
- * every Mandarin segment uses the native zh-CN voice.
+ * every Mandarin segment uses the native zh-CN neural voice.
  */
 export function speakTutorSequence(
   segments: SpeechSegment[],
@@ -376,6 +393,7 @@ export function speakTutorSequence(
   const cleaned = segments
     .map((s) => ({
       lang: s.lang,
+      gender: s.gender ?? 'female',
       text: s.lang === 'vi' ? cleanVietnameseOnly(s.text) : cleanTextForSpeech(s.text),
     }))
     .filter((s) => s.text.length > 0);
@@ -387,21 +405,22 @@ export function speakTutorSequence(
 
   stopSpeaking();
   const mySeq = playSeq;
-  const clampedZhRate = Math.min(1.25, Math.max(0.6, zhRate <= 0.72 ? 0.78 : zhRate >= 0.85 ? 1.0 : 0.9));
+  const normZhRate = zhRate <= 0.78 ? 0.78 : zhRate >= 0.96 ? 1.0 : 0.9;
 
   void (async () => {
     // Pre-fetch ALL clips in parallel so transitions between vi & zh have zero gap
-    const urls = await Promise.all(cleaned.map((s) => fetchTtsUrl(s.text, s.lang)));
+    const urls = await Promise.all(
+      cleaned.map((s) => fetchTtsUrl(s.text, s.lang, s.lang === 'vi' ? 1.0 : normZhRate, s.gender))
+    );
     if (mySeq !== playSeq) return;
 
     for (let i = 0; i < cleaned.length; i += 1) {
       if (mySeq !== playSeq) return;
       const seg = cleaned[i];
       const url = urls[i];
-      const rate = seg.lang === 'vi' ? 1.02 : clampedZhRate;
 
       if (url) {
-        const ok = await playWavUrl(url, rate, mySeq);
+        const ok = await playWavUrl(url, 1.0, mySeq);
         if (mySeq !== playSeq) return;
         if (ok) continue;
       }
