@@ -10,6 +10,7 @@ import {
   Home,
   MessageCircleHeart,
   Store,
+  Swords,
   TrainFront,
 } from 'lucide-react';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
@@ -42,6 +43,9 @@ const Hsk5MasteryModal = lazy(() =>
 );
 const LessonPlayer = lazy(() =>
   import('./components/LessonPlayer').then((m) => ({ default: m.LessonPlayer }))
+);
+const MonsterBattleModal = lazy(() =>
+  import('./components/MonsterBattleModal').then((m) => ({ default: m.MonsterBattleModal }))
 );
 const PinyinLab = lazy(() =>
   import('./components/PinyinLab').then((m) => ({ default: m.PinyinLab }))
@@ -133,6 +137,7 @@ export function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [aiLessonOpen, setAiLessonOpen] = useState(false);
+  const [battleOpen, setBattleOpen] = useState(false);
   const [hsk3MockOpen, setHsk3MockOpen] = useState(false);
   const [hsk5MasteryOpen, setHsk5MasteryOpen] = useState(false);
   const [hsk5MasteryTab, setHsk5MasteryTab] = useState<Hsk5MasteryTab>('synonyms');
@@ -1006,8 +1011,21 @@ export function App() {
               <Gift size={15} />
             </span>
             <span className="winter-hud-val winter-hud-val--coins">
-              {progress.ownedPieceIds.length} mảnh
+              {progress.ownedPieceIds.length}
+              <span className="winter-coins-unit"> mảnh</span>
             </span>
+          </button>
+
+          <button
+            type="button"
+            className="winter-battle-btn"
+            onClick={() => setBattleOpen(true)}
+            aria-label="Mở Đấu trường Đánh Quái 3D"
+            title="Đánh quái 3D bằng câu hỏi tiếng Trung"
+          >
+            <Swords size={14} />
+            <span className="winter-battle-label-full">Đánh quái</span>
+            <span className="winter-battle-label-short">Quái</span>
           </button>
 
           <button
@@ -1541,6 +1559,36 @@ export function App() {
               };
             });
             showToast(`Hoàn thành ${examTitle}! +${xp} XP & +${coins} Xu vàng!`);
+          }}
+        />
+      )}
+
+      {/* 3D Monster Battle Arena Modal */}
+      {battleOpen && (
+        <MonsterBattleModal
+          open={battleOpen}
+          childName={progress.settings.childName}
+          equippedCostume={progress.equippedCostume}
+          showPinyin={progress.settings.showPinyinDefault}
+          speechRate={progress.settings.speechRate}
+          soundFx={progress.settings.soundFx}
+          onClose={() => setBattleOpen(false)}
+          onSaveWordToReview={(item) => handleSaveWordToReview(item.id, item.hanzi)}
+          onBattleComplete={(xp, coins, stageName, won) => {
+            setProgress((prev) => {
+              const next = touchStreak(prev, won ? 4 : 1);
+              return {
+                ...next,
+                xp: next.xp + xp,
+                spendableXp: next.spendableXp + xp,
+                coins: next.coins + coins,
+              };
+            });
+            showToast(
+              won
+                ? `Hạ gục ${stageName}! +${xp} XP & +${coins} Xu!`
+                : `Rút lui khỏi ${stageName}: +${xp} XP & +${coins} Xu luyện tập!`
+            );
           }}
         />
       )}
