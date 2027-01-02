@@ -68,18 +68,18 @@ export const DEFAULT_SETTINGS: UserSettings = {
   aiVoiceAutoSpeak: true,
   passcodeEnabled: true,
   passcode: 'KN2026',
-  lessonsPerPiece: 4,
+  lessonsPerPiece: 6,
   activeSeason: 'winter',
-  duplicateThreshold: 8,
+  duplicateThreshold: 10,
   targetHskLevel: 5,
 };
 
 export function createInitialProgress(accountId: AccountId = '2026'): UserProgress {
   return {
-    xp: 120,
-    spendableXp: 120,
+    xp: 40,
+    spendableXp: 40,
     stars: 0,
-    coins: 50,
+    coins: 20,
     streakDays: 0,
     lastStudyDate: '',
     todayMinutes: 0,

@@ -10,6 +10,7 @@ import {
   getBossRageGain,
   getBossSkill,
   generateBattleQuestion,
+  rollBossVictoryChest,
   calculateSkillDamage,
   calculateMonsterAttackDamage,
   computeBattleRewards,
@@ -118,6 +119,23 @@ test('computeBattleRewards awards bonus on victory and consolation XP on defeat'
   assert.ok(win.coins > stage.coinReward);
   assert.ok(lose.xp > 0 && lose.xp < win.xp);
   assert.ok(lose.coins > 0 && lose.coins < win.coins);
+});
+
+test('rollBossVictoryChest returns balanced SSR/SR/R cards, puzzle pieces, or coin bags', () => {
+  const ssr = rollBossVictoryChest(0.02);
+  const sr = rollBossVictoryChest(0.15);
+  const r = rollBossVictoryChest(0.4);
+  const piece = rollBossVictoryChest(0.75);
+  const coins = rollBossVictoryChest(0.95);
+  assert.equal(ssr.kind, 'card');
+  if (ssr.kind === 'card') assert.equal(ssr.rarity, 'SSR');
+  assert.equal(sr.kind, 'card');
+  if (sr.kind === 'card') assert.equal(sr.rarity, 'SR');
+  assert.equal(r.kind, 'card');
+  if (r.kind === 'card') assert.equal(r.rarity, 'R');
+  assert.equal(piece.kind, 'piece');
+  assert.equal(coins.kind, 'coins');
+  assert.ok(coins.bonusCoins >= 30);
 });
 
 test('Raid squad has 20 unique sprites, 250 unique Vietnamese names, and picks 7-8 rotating heroes', () => {

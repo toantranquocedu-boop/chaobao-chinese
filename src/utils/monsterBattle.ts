@@ -179,8 +179,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 16,
-    xpReward: 40,
-    coinReward: 25,
+    xpReward: 20,
+    coinReward: 12,
     taunt: 'Đánh trúng 10 chiêu để hạ Ngọc Long Con!',
     defeatLine: 'Ái cha! Bé giỏi tiếng Trung quá đi!',
   },
@@ -197,8 +197,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 18,
-    xpReward: 45,
-    coinReward: 28,
+    xpReward: 24,
+    coinReward: 14,
     taunt: 'Đuôi lửa của ta nhanh lắm đó!',
     defeatLine: 'Chịu thua rồi! Tặng bé sao vàng này!',
   },
@@ -215,8 +215,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 20,
-    xpReward: 50,
-    coinReward: 32,
+    xpReward: 28,
+    coinReward: 16,
     taunt: 'Cánh hạc gió thần không dễ chạm vào đâu!',
     defeatLine: 'Phong ấn cổ đã mở... Bé thật xuất sắc!',
   },
@@ -233,8 +233,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 22,
-    xpReward: 55,
-    coinReward: 36,
+    xpReward: 32,
+    coinReward: 19,
     taunt: 'Sấm sét Kỳ Lân thử thách phản xạ của bé!',
     defeatLine: 'Ầm vang thán phục! Bé quá siêu đẳng!',
   },
@@ -251,8 +251,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 23,
-    xpReward: 62,
-    coinReward: 40,
+    xpReward: 36,
+    coinReward: 22,
     taunt: 'Gầm vang băng tuyết! Coi chừng trượt chân nhé!',
     defeatLine: 'Bạch Hổ khâm phục bản lĩnh của bé!',
   },
@@ -269,8 +269,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 24,
-    xpReward: 68,
-    coinReward: 44,
+    xpReward: 40,
+    coinReward: 25,
     taunt: 'Đôi cánh phượng hoàng rực cháy chờ bé chinh phục!',
     defeatLine: 'Ánh sáng tri thức của bé sáng hơn cả lửa thiêng!',
   },
@@ -287,8 +287,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 25,
-    xpReward: 76,
-    coinReward: 48,
+    xpReward: 46,
+    coinReward: 28,
     taunt: 'Mai ngọc ngàn năm chỉ mở trước cao thủ thực thụ!',
     defeatLine: 'Huyền Vũ trao tặng bé ấn ký trí tuệ!',
     isBoss: true,
@@ -306,8 +306,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     backdropPath: '/battle/arena-enchanted.webp',
     maxHp: MONSTER_MAX_HITS,
     attack: 26,
-    xpReward: 95,
-    coinReward: 60,
+    xpReward: 55,
+    coinReward: 34,
     taunt: 'Dám tung đủ 10 chiêu hạ Thần Long hoàng cung sao?',
     defeatLine: 'Khôi Nguyên vô địch! Rồng thần xin bái phục!',
     isBoss: true,
@@ -773,12 +773,30 @@ export function computeBattleRewards(
 ): { xp: number; coins: number } {
   if (won) {
     return {
-      xp: stage.xpReward + Math.min(20, maxCombo * 3),
-      coins: stage.coinReward + Math.min(15, maxCombo * 2),
+      xp: stage.xpReward + Math.min(10, maxCombo * 2),
+      coins: stage.coinReward + Math.min(8, maxCombo),
     };
   }
   return {
-    xp: Math.max(5, correctCount * 4),
-    coins: Math.max(2, correctCount * 2),
+    xp: Math.max(3, Math.min(8, correctCount * 2)),
+    coins: Math.max(2, Math.min(5, correctCount)),
   };
+}
+
+export type BossChestRollResult =
+  | { kind: 'card'; rarity: 'SSR' | 'SR' | 'R'; bonusCoins: number }
+  | { kind: 'piece'; bonusCoins: number }
+  | { kind: 'coins'; bonusCoins: number };
+
+/**
+ * Balanced random treasure chest rolled whenever the player defeats a boss.
+ * 5% SSR card · 20% SR card · 35% R card · 25% seasonal puzzle piece · 15% bonus gold bag
+ */
+export function rollBossVictoryChest(rng: number = Math.random()): BossChestRollResult {
+  const r = Math.max(0, Math.min(0.9999, rng));
+  if (r < 0.05) return { kind: 'card', rarity: 'SSR', bonusCoins: 20 };
+  if (r < 0.25) return { kind: 'card', rarity: 'SR', bonusCoins: 12 };
+  if (r < 0.60) return { kind: 'card', rarity: 'R', bonusCoins: 8 };
+  if (r < 0.85) return { kind: 'piece', bonusCoins: 8 };
+  return { kind: 'coins', bonusCoins: 42 };
 }

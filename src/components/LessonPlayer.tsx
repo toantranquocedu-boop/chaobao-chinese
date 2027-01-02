@@ -217,10 +217,10 @@ export function LessonPlayer({
     setWriteDone(true);
     setChecked('correct');
     const praise = `Xuất sắc! ${settings.childName} tô chữ rất khéo tay!`;
-    setFeedbackText(`${praise} (+5 XP)`);
+    setFeedbackText(`${praise} (+2 XP)`);
     setCorrectCount((c) => c + 1);
     setExerciseAttempts((a) => a + 1);
-    onCorrectAnswerXp?.(5);
+    onCorrectAnswerXp?.(2);
     playChime('correct', settings.soundFx);
     speakVietnamese(praise);
   }, [writeDone, settings.soundFx, settings.childName, onCorrectAnswerXp]);
@@ -237,10 +237,10 @@ export function LessonPlayer({
         setChecked('correct');
         const praise = pickRandomPraiseVi(settings.childName);
         setFeedbackText(
-          ex.type === 'fill-blank' ? `${praise} ${ex.explanationVi} (+5 XP)` : `${praise} (+5 XP)`
+          ex.type === 'fill-blank' ? `${praise} ${ex.explanationVi} (+2 XP)` : `${praise} (+2 XP)`
         );
         setCorrectCount((c) => c + 1);
-        onCorrectAnswerXp?.(5);
+        onCorrectAnswerXp?.(2);
         playChime('correct', settings.soundFx);
         speakVietnamese(praise);
       } else {
@@ -265,9 +265,9 @@ export function LessonPlayer({
       if (ok) {
         setChecked('correct');
         const praise = pickRandomPraiseVi(settings.childName);
-        setFeedbackText(`${praise} "${ex.targetHanzi}" (+5 XP)`);
+        setFeedbackText(`${praise} "${ex.targetHanzi}" (+2 XP)`);
         setCorrectCount((c) => c + 1);
-        onCorrectAnswerXp?.(5);
+        onCorrectAnswerXp?.(2);
         playChime('correct', settings.soundFx);
         speakVietnamese(praise, () => {
           window.setTimeout(() => speakChinese(ex.targetHanzi, settings.speechRate), 180);
@@ -301,9 +301,9 @@ export function LessonPlayer({
         setChecked('correct');
         setExerciseAttempts((a) => a + 1);
         setCorrectCount((c) => c + 1);
-        onCorrectAnswerXp?.(5);
+        onCorrectAnswerXp?.(2);
         const praise = pickRandomPraiseVi(settings.childName);
-        setFeedbackText(`${praise} Ghép chính xác cả ${pairs.length} cặp từ! (+5 XP)`);
+        setFeedbackText(`${praise} Ghép chính xác cả ${pairs.length} cặp từ! (+2 XP)`);
         speakVietnamese(praise);
       }
     } else {
@@ -335,9 +335,9 @@ export function LessonPlayer({
         if (result.score >= 60) {
           setChecked('correct');
           const praise = `${pickRandomPraiseVi(settings.childName)} Điểm phát âm ${result.score} trên 100!`;
-          setFeedbackText(`Điểm phát âm: ${result.score}/100! ${settings.childName} giỏi lắm! (+5 XP)`);
+          setFeedbackText(`Điểm phát âm: ${result.score}/100! ${settings.childName} giỏi lắm! (+2 XP)`);
           setCorrectCount((c) => c + 1);
-          onCorrectAnswerXp?.(5);
+          onCorrectAnswerXp?.(2);
           playChime('correct', settings.soundFx);
           speakVietnamese(praise);
         } else {
@@ -359,10 +359,10 @@ export function LessonPlayer({
   const handleSelfPassSpeak = () => {
     setExerciseAttempts((a) => a + 1);
     setCorrectCount((c) => c + 1);
-    onCorrectAnswerXp?.(5);
+    onCorrectAnswerXp?.(2);
     setChecked('correct');
     const praise = `Tốt lắm ${settings.childName} ơi! Con tự tin đọc to giỏi quá!`;
-    setFeedbackText(`${praise} (+5 XP)`);
+    setFeedbackText(`${praise} (+2 XP)`);
     playChime('correct', settings.soundFx);
     speakVietnamese(praise);
   };

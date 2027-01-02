@@ -66,6 +66,7 @@ import { ALL_LESSONS } from './data/curriculum';
 import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
 import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
 import type { RewardCardData } from './data/rewardCards';
+import { rollBossVictoryChest } from './utils/monsterBattle';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
 import type { DuHoaKyStation, DuHoaKyTier } from './data/duHoaKyData';
 import { computeRankFromPct, createMistakeKey } from './data/duHoaKyExpansion';
@@ -108,7 +109,7 @@ import {
 } from './utils/storage';
 import type { AccountId } from './utils/storage';
 
-const PIECE_PACK_XP_COST = 35;
+const PIECE_PACK_XP_COST = 120;
 
 const DOCK_ITEMS: {
   id: TabId | 'rewards';
@@ -161,6 +162,7 @@ export function App() {
     card: RewardCardData | null;
     bonusCoins: number;
     titleVi: string;
+    subtitleVi?: string;
   }>({ open: false, card: null, bonusCoins: 20, titleVi: 'Rương Báu Bí Ẩn!' });
   const [toast, setToast] = useState<string>('');
   const prevStreakRef = useRef<number>(progress.streakDays);
@@ -250,6 +252,21 @@ export function App() {
     return Object.values(progress.srs).filter((e) => e.nextReviewAt <= now).length;
   }, [progress.srs]);
 
+  const pickRewardCardByRarity = (
+    unlockedIds: string[],
+    rarity: 'SSR' | 'SR' | 'R'
+  ): RewardCardData => {
+    const lockedSame = REWARD_CARDS.filter((c) => c.rarity === rarity && !unlockedIds.includes(c.id));
+    if (lockedSame.length > 0) {
+      return lockedSame[Math.floor(Math.random() * lockedSame.length)];
+    }
+    const anySame = REWARD_CARDS.filter((c) => c.rarity === rarity);
+    if (anySame.length > 0) {
+      return anySame[Math.floor(Math.random() * anySame.length)];
+    }
+    return pickRewardCard(unlockedIds);
+  };
+
   const pickRewardCard = (unlockedIds: string[], preferredId?: string): RewardCardData => {
     if (preferredId && !unlockedIds.includes(preferredId) && REWARD_CARD_MAP[preferredId]) {
       return REWARD_CARD_MAP[preferredId];
@@ -286,8 +303,8 @@ export function App() {
       let next = touchStreak(prev, res.minutes);
       const oldRec = next.completedLessons[res.lessonId];
       const earnedStars = oldRec ? Math.max(0, res.stars - oldRec.stars) : res.stars;
-      const bonusCoins = res.stars === 3 ? 15 : 10;
-      const lessonsPerPiece = Math.max(2, next.settings.lessonsPerPiece || 4);
+      const bonusCoins = res.stars === 3 ? 6 : 3;
+      const lessonsPerPiece = Math.max(2, next.settings.lessonsPerPiece || 6);
       const nextToward = (next.lessonsTowardPiece ?? 0) + 1;
 
       next = {
@@ -1575,20 +1592,70 @@ export function App() {
           onClose={() => setBattleOpen(false)}
           onSaveWordToReview={(item) => handleSaveWordToReview(item.id, item.hanzi)}
           onBattleComplete={(xp, coins, stageName, won) => {
+            if (!won) {
+              setProgress((prev) => {
+                const next = touchStreak(prev, 1);
+                return {
+                  ...next,
+                  xp: next.xp + xp,
+                  spendableXp: next.spendableXp + xp,
+                  coins: next.coins + coins,
+                };
+              });
+              showToast(`Rút lui khỏi ${stageName}: +${xp} XP & +${coins} Xu luyện tập!`);
+              return;
+            }
+
+            const roll = rollBossVictoryChest();
+            let droppedCard: RewardCardData | null = null;
+            let extraCoins = roll.bonusCoins;
+            let subtitleVi: string | undefined;
+
             setProgress((prev) => {
-              const next = touchStreak(prev, won ? 4 : 1);
-              return {
+              let next = touchStreak(prev, 4);
+              next = {
                 ...next,
                 xp: next.xp + xp,
                 spendableXp: next.spendableXp + xp,
-                coins: next.coins + coins,
+                coins: next.coins + coins + extraCoins,
               };
+              if (roll.kind === 'card') {
+                const chosen = pickRewardCardByRarity(next.unlockedCardIds, roll.rarity);
+                droppedCard = chosen;
+                if (!next.unlockedCardIds.includes(chosen.id)) {
+                  next = { ...next, unlockedCardIds: [...next.unlockedCardIds, chosen.id] };
+                } else {
+                  // Duplicate card turns into bonus gold coins!
+                  extraCoins += roll.rarity === 'SSR' ? 40 : roll.rarity === 'SR' ? 22 : 12;
+                  next = { ...next, coins: next.coins + (roll.rarity === 'SSR' ? 40 : roll.rarity === 'SR' ? 22 : 12) };
+                }
+              } else if (roll.kind === 'piece') {
+                const outcome = grantSeasonalPiece(
+                  next,
+                  next.settings.activeSeason,
+                  undefined,
+                  Date.now() + next.ownedPieceIds.length * 13
+                );
+                next = outcome.nextProgress;
+                subtitleVi = outcome.isDuplicate
+                  ? `Mảnh ghép trùng (+1 tích đổi thẻ): ${outcome.piece.title}`
+                  : `Mảnh ghép mới: ${outcome.piece.title}!`;
+              } else {
+                subtitleVi = `Túi Kho Báu +${extraCoins} Xu vàng!`;
+              }
+              return next;
             });
-            showToast(
-              won
-                ? `Hạ gục ${stageName}! +${xp} XP & +${coins} Xu!`
-                : `Rút lui khỏi ${stageName}: +${xp} XP & +${coins} Xu luyện tập!`
-            );
+
+            // Close battle modal gently so ChestRevealModal shines center stage
+            setBattleOpen(false);
+            setChestState({
+              open: true,
+              card: droppedCard,
+              bonusCoins: extraCoins,
+              titleVi: `🏆 Rương Báu Chiến Thắng · ${stageName}!`,
+              subtitleVi,
+            });
+            showToast(`Hạ gục ${stageName}! +${xp} XP · +${coins} Xu · Mở Rương Báu!`);
           }}
         />
       )}
@@ -1600,6 +1667,7 @@ export function App() {
           card={chestState.card}
           bonusCoins={chestState.bonusCoins}
           titleVi={chestState.titleVi}
+          subtitleVi={chestState.subtitleVi}
           childName={progress.settings.childName}
           soundFx={progress.settings.soundFx}
           speechRate={progress.settings.speechRate}

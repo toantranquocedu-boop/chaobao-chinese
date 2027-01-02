@@ -9,6 +9,7 @@ interface ChestRevealModalProps {
   card: RewardCardData | null;
   bonusCoins: number;
   titleVi: string;
+  subtitleVi?: string;
   childName: string;
   soundFx: boolean;
   speechRate: number;
@@ -20,6 +21,7 @@ export function ChestRevealModal({
   card,
   bonusCoins,
   titleVi,
+  subtitleVi,
   childName,
   soundFx,
   speechRate,
@@ -61,7 +63,7 @@ export function ChestRevealModal({
         onClose();
       }}
     >
-      <div className="chest-modal-bg">
+      <div className={`chest-modal-bg ${opened && card ? `chest-rarity-${card.rarity.toLowerCase()}` : ''}`}>
         <div className="chest-confetti" aria-hidden="true">
           {opened &&
             Array.from({ length: 16 }).map((_, i) => (
@@ -114,19 +116,26 @@ export function ChestRevealModal({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            {card && (
+            {card ? (
               <div style={{ width: 'min(276px, 78vw)' }}>
                 <RewardCard card={card} unlocked speechRate={speechRate} />
+              </div>
+            ) : (
+              <div className="chest-bonus-bag">
+                <span style={{ fontSize: '4.2rem', lineHeight: 1 }}>
+                  {subtitleVi?.includes('Mảnh ghép') ? '🧩' : '💰'}
+                </span>
+                <strong>{subtitleVi || `+${bonusCoins} Xu vàng may mắn!`}</strong>
               </div>
             )}
             <div className="chest-coin-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Coins size={15} />{' '}
               {bonusCoins > 0
-                ? `+${bonusCoins} Xu vàng · Đã thêm vào Bộ sưu tập!`
+                ? `+${bonusCoins} Xu vàng · Đã thêm vào Kho báu!`
                 : 'Đã mở khóa & cất vào Bộ sưu tập!'}
             </div>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(255,255,255,0.85)' }}>
-              Chạm vào thẻ để lật xem câu chuyện bí mật nhé!
+              {card ? 'Chạm vào thẻ để lật xem câu chuyện bí mật nhé!' : 'Thắng thêm quái để săn thẻ Huyền Thoại SSR nhé!'}
             </p>
             <button
               type="button"

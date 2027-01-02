@@ -40,27 +40,27 @@ test('grantSeasonalPiece unlocks wearable item and completes seasonal set with b
   assert.equal(stat.collected, 4);
   assert.equal(stat.isComplete, true);
   assert.ok(state.claimedSeasonBonusIds.includes('winter'));
-  assert.ok(state.spendableXp >= 120 + winter.bonusXp);
+  assert.ok(state.spendableXp >= 40 + winter.bonusXp);
 });
 
-test('duplicate pieces accumulate and 8 duplicates fuse cleanly into 1 collectible card', () => {
+test('duplicate pieces accumulate and 10 duplicates fuse cleanly into 1 collectible card', () => {
   let state = createInitialProgress();
-  // Grant the same starter piece 7 times -> still below threshold (8)
-  for (let i = 0; i < 7; i += 1) {
+  // Grant the same starter piece 9 times -> still below threshold (10)
+  for (let i = 0; i < 9; i += 1) {
     const outcome = grantSeasonalPiece(state, 'winter', 'p-winter-1');
     assert.equal(outcome.isDuplicate, true);
     assert.equal(outcome.readyToFuseCard, false);
     state = outcome.nextProgress;
   }
-  assert.equal(state.duplicatePieceCount, 7);
+  assert.equal(state.duplicatePieceCount, 9);
   const blocked = fuseDuplicatesIntoCard(state, 'card-monkey');
   assert.equal(blocked.ok, false);
 
-  // 8th duplicate reaches threshold -> ready to fuse into collectible card!
-  const eighth = grantSeasonalPiece(state, 'winter', 'p-winter-1');
-  assert.equal(eighth.readyToFuseCard, true);
-  state = eighth.nextProgress;
-  assert.equal(state.duplicatePieceCount, 8);
+  // 10th duplicate reaches threshold -> ready to fuse into collectible card!
+  const tenth = grantSeasonalPiece(state, 'winter', 'p-winter-1');
+  assert.equal(tenth.readyToFuseCard, true);
+  state = tenth.nextProgress;
+  assert.equal(state.duplicatePieceCount, 10);
 
   const fused = fuseDuplicatesIntoCard(state, 'card-monkey');
   assert.equal(fused.ok, true);
@@ -69,9 +69,9 @@ test('duplicate pieces accumulate and 8 duplicates fuse cleanly into 1 collectib
 });
 
 test('purchaseWearableWithXp deducts XP, auto-equips item, and blocks duplicate/insufficient buys', () => {
-  const state = createInitialProgress(); // starts with 120 spendableXp
   const crown = WEARABLE_MAP['hat-special-crown'];
   assert.ok(crown);
+  const state = { ...createInitialProgress(), spendableXp: crown.xpCost + 20 };
 
   const buy1 = purchaseWearableWithXp(state, crown.id);
   assert.equal(buy1.ok, true);
@@ -92,10 +92,10 @@ test('purchaseWearableWithXp deducts XP, auto-equips item, and blocks duplicate/
 });
 
 test('purchaseCardWithXp unlocks collectible card directly using XP', () => {
-  const state = createInitialProgress();
-  const res = purchaseCardWithXp(state, 'card-dragon', 95);
+  const state = { ...createInitialProgress(), spendableXp: 250 };
+  const res = purchaseCardWithXp(state, 'card-dragon', 240);
   assert.equal(res.ok, true);
-  assert.equal(res.nextProgress.spendableXp, state.spendableXp - 95);
+  assert.equal(res.nextProgress.spendableXp, 10);
   assert.ok(res.nextProgress.unlockedCardIds.includes('card-dragon'));
 });
 
@@ -177,15 +177,15 @@ test('recycleDuplicatePieces and recycleDuplicateCard convert extras cleanly int
   };
   const pRes = recycleDuplicatePieces(start, 2);
   assert.equal(pRes.ok, true);
-  assert.equal(pRes.coinsGained, 30);
+  assert.equal(pRes.coinsGained, 20);
   assert.equal(pRes.nextProgress.duplicatePieceCount, 1);
-  assert.equal(pRes.nextProgress.coins, 80);
+  assert.equal(pRes.nextProgress.coins, 70);
 
   const cRes = recycleDuplicateCard(pRes.nextProgress, 'card-dragon', 1);
   assert.equal(cRes.ok, true);
-  assert.ok(cRes.coinsGained >= 20);
+  assert.ok(cRes.coinsGained >= 12);
   assert.equal(cRes.nextProgress.duplicateCardCounts?.['card-dragon'], 1);
-  assert.equal(cRes.nextProgress.coins, 80 + cRes.coinsGained);
+  assert.equal(cRes.nextProgress.coins, 70 + cRes.coinsGained);
 });
 
 test('getDailyDeals returns 3 deterministic discounted items per date key', async () => {
@@ -200,27 +200,27 @@ test('getDailyDeals returns 3 deterministic discounted items per date key', asyn
   });
 });
 
-test('spinLuckyWheel charges 40 Xu first daily spin, 80 Xu after, and logs history', async () => {
+test('spinLuckyWheel charges 90 Xu first daily spin, 160 Xu after, and logs history', async () => {
   const { getDailySpinStatus, spinLuckyWheel } = await import('./rewardSystem');
-  const start = { ...createInitialProgress(), coins: 150 };
+  const start = { ...createInitialProgress(), coins: 260 };
   const s0 = getDailySpinStatus(start, '2026-12-31');
-  assert.equal(s0.nextCost, 40);
+  assert.equal(s0.nextCost, 90);
   assert.equal(s0.isDiscountedFirst, true);
 
   const spin1 = spinLuckyWheel(start, '2026-12-31', ['card-dragon'], 7);
   assert.equal(spin1.ok, true);
-  assert.equal(spin1.costCoins, 40);
+  assert.equal(spin1.costCoins, 90);
   assert.equal(spin1.nextProgress.dailySpinCount, 1);
   assert.ok((spin1.nextProgress.giftHistory ?? []).length === 1);
 
   const s1 = getDailySpinStatus(spin1.nextProgress, '2026-12-31');
-  assert.equal(s1.nextCost, 80);
+  assert.equal(s1.nextCost, 160);
   assert.equal(s1.isDiscountedFirst, false);
 });
 
 test('purchaseExtraCosmetic unlocks and equips new 3D backdrops, pets, frames, and titles', async () => {
   const { purchaseExtraCosmetic } = await import('./rewardSystem');
-  let state = { ...createInitialProgress(), spendableXp: 800 };
+  let state = { ...createInitialProgress(), spendableXp: 1500 };
 
   const bRes = purchaseExtraCosmetic(state, 'backdrop', 'backdrop-bamboo-moon');
   assert.equal(bRes.ok, true);
