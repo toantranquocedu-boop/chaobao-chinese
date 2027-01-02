@@ -605,10 +605,17 @@
 
 @media (max-width: 640px) {
   .ml-player-pill.is-rpg {
+    top: 86px;
     min-width: 158px;
     max-width: 178px;
-    padding: 6px 8px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .ml-player-pill.is-rpg .ml-player-avatar-dot {
+    width: 30px;
+    height: 30px;
   }
   .mb-rage-track { max-width: 96px; }
-  .mb-boss-rage-row { gap: 6px; }
+  .mb-boss-rage-row { gap: 6px; margin-top: 3px; }
+  .mb-rage-label { font-size: 0.62rem; }
 }
