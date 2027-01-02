@@ -4,7 +4,6 @@ import {
   BookOpenText,
   Check,
   CheckCircle2,
-  ExternalLink,
   Eye,
   EyeOff,
   Headphones,
@@ -25,6 +24,13 @@ import {
   type LingoPack,
   type LingoPhrase,
 } from '../data/trifectaHubData';
+import {
+  GRADED_READINGS_HSK5_EXTRA,
+  LINGOHUT_PACKS_HSK5_EXTRA,
+} from '../data/trifectaHsk5Extra';
+
+const ALL_GRADED_READINGS = [...GRADED_READINGS_MB, ...GRADED_READINGS_HSK5_EXTRA];
+const ALL_REFLEX_PACKS = [...LINGOHUT_PACKS, ...LINGOHUT_PACKS_HSK5_EXTRA];
 import { VOCAB_LIST, getVocabHskLevel } from '../data/vocab';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { HanziTracer } from './HanziTracer';
@@ -68,8 +74,8 @@ export function TrifectaHub({
 }: TrifectaHubProps) {
   const [mode, setMode] = useState<HubMode>('mandarinbean');
 
-  // --- Mandarin Bean state ---
-  const [selectedReading, setSelectedReading] = useState<GradedReadingItem>(GRADED_READINGS_MB[0]);
+  // --- Graded Reading state ---
+  const [selectedReading, setSelectedReading] = useState<GradedReadingItem>(ALL_GRADED_READINGS[0]);
   const [mbPinyin, setMbPinyin] = useState(defaultShowPinyin);
   const [mbSlow, setMbSlow] = useState(false);
   const [mbAnswers, setMbAnswers] = useState<Record<string, number>>({});
@@ -81,8 +87,8 @@ export function TrifectaHub({
     meaning: string;
   } | null>(null);
 
-  // --- LingoHut state ---
-  const [pack, setPack] = useState<LingoPack>(LINGOHUT_PACKS[0]);
+  // --- Reflex Packs state ---
+  const [pack, setPack] = useState<LingoPack>(ALL_REFLEX_PACKS[0]);
   const [game, setGame] = useState<LingoGame>('flashcard');
   const [cardIdx, setCardIdx] = useState(0);
   const [cardFlipped, setCardFlipped] = useState(false);
@@ -207,11 +213,11 @@ export function TrifectaHub({
     <div className="tri-hub">
       <div className="tri-hero">
         <div>
-          <div className="tri-kicker">TỔNG HỢP TINH HOA 3 NỀN TẢNG · 0% TRÙNG LẶP</div>
-          <h2>Trung tâm Thực chiến: Đọc hiểu · Phản xạ · Hán–Việt</h2>
+          <div className="tri-kicker">CHAO BAO · KHO THỰC CHIẾN TOÀN DIỆN (HSK 1–5)</div>
+          <h2>Tinh hoa: Đọc hiểu · Phản xạ · Hán–Việt</h2>
           <p>
-            Kết hợp đọc hiểu phân cấp kiểu <strong>Mandarin Bean</strong>, 4 game phản xạ tốc độ kiểu{' '}
-            <strong>LingoHut</strong> và từ điển chiết tự Hán–Việt + bút thuận kiểu <strong>Hanzii</strong>.
+            Tổng hợp bài đọc phân cấp <strong>HSK 1–5</strong> có giọng nữ tự nhiên,{' '}
+            <strong>4 game phản xạ tốc độ</strong> và <strong>từ điển chiết tự Hán–Việt</strong> kèm bút thuận động.
           </p>
         </div>
         <div className="tri-mode-pills" role="tablist" aria-label="Chọn mô-đun tinh hoa">
@@ -225,7 +231,7 @@ export function TrifectaHub({
               setMode('mandarinbean');
             }}
           >
-            <BookOpenText size={16} /> Đọc hiểu HSK (4 cấp)
+            <BookOpenText size={16} /> Đọc hiểu HSK 1–5 ({ALL_GRADED_READINGS.length})
           </button>
           <button
             type="button"
@@ -237,7 +243,7 @@ export function TrifectaHub({
               setMode('lingohut');
             }}
           >
-            <Zap size={16} /> Phản xạ 3 phút (4 game)
+            <Zap size={16} /> Phản xạ 3 phút ({ALL_REFLEX_PACKS.length} gói)
           </button>
           <button
             type="button"
@@ -254,11 +260,11 @@ export function TrifectaHub({
         </div>
       </div>
 
-      {/* ==================== 1. MANDARIN BEAN — GRADED READING ==================== */}
+      {/* ==================== 1. GRADED READING (HSK 1–5) ==================== */}
       {mode === 'mandarinbean' && (
         <section className="tri-panel">
           <div className="tri-chip-row">
-            {GRADED_READINGS_MB.map((r) => (
+            {ALL_GRADED_READINGS.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -272,20 +278,12 @@ export function TrifectaHub({
                 {r.emoji} HSK {r.level} · {r.titleZh}
               </button>
             ))}
-            <a
-              href="https://mandarinbean.com/hsk-chinese-test-online/"
-              target="_blank"
-              rel="noreferrer"
-              className="tri-ext-link"
-            >
-              Thi gốc HSK 1–6 <ExternalLink size={13} />
-            </a>
           </div>
 
           <div className="tri-reading-card">
             <div className="tri-reading-head">
               <div>
-                <span className="tri-badge">HSK {selectedReading.level} · MANDARIN BEAN STYLE</span>
+                <span className="tri-badge">HSK {selectedReading.level} · CHAO BAO ĐỌC HIỂU</span>
                 <h3>
                   {selectedReading.emoji} {selectedReading.titleVi} —{' '}
                   <span className="hanzi">{selectedReading.titleZh}</span>
@@ -457,11 +455,11 @@ export function TrifectaHub({
         </section>
       )}
 
-      {/* ==================== 2. LINGOHUT — 4 RAPID REFLEX GAMES ==================== */}
+      {/* ==================== 2. RAPID REFLEX GAMES (HSK 1–5) ==================== */}
       {mode === 'lingohut' && (
         <section className="tri-panel">
           <div className="tri-chip-row">
-            {LINGOHUT_PACKS.map((p) => (
+            {ALL_REFLEX_PACKS.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -471,14 +469,6 @@ export function TrifectaHub({
                 {p.emoji} {p.titleVi}
               </button>
             ))}
-            <a
-              href="https://www.lingohut.com/vi/l61/h%E1%BB%8Dc-ti%E1%BA%BFng-hoa"
-              target="_blank"
-              rel="noreferrer"
-              className="tri-ext-link"
-            >
-              125 bài gốc LingoHut <ExternalLink size={13} />
-            </a>
           </div>
 
           <div className="tri-game-tabs">
@@ -755,7 +745,7 @@ export function TrifectaHub({
         </section>
       )}
 
-      {/* ==================== 3. HANZII — HAN-VIET DICTIONARY & STROKE ORDER ==================== */}
+      {/* ==================== 3. HAN-VIET DICTIONARY & STROKE ORDER ==================== */}
       {mode === 'hanzii' && (
         <section className="tri-panel">
           <div className="tri-dict-bar">
@@ -769,14 +759,6 @@ export function TrifectaHub({
                 aria-label="Tra từ điển Việt-Trung Hán-Việt"
               />
             </div>
-            <a
-              href="https://hanzii.net/?hl=vi"
-              target="_blank"
-              rel="noreferrer"
-              className="tri-ext-link"
-            >
-              Mở Hanzii gốc <ExternalLink size={13} />
-            </a>
           </div>
 
           <div className="tri-chip-row">
@@ -799,7 +781,7 @@ export function TrifectaHub({
             <div className="tri-tracer-overlay">
               <div className="tri-tracer-head">
                 <div>
-                  <strong>Tập viết bút thuận kiểu Hanzii:</strong>{' '}
+                  <strong>Tập viết bút thuận:</strong>{' '}
                   <span className="hanzi" style={{ fontSize: '1.3rem' }}>{tracerChar}</span>
                   {HAN_VIET_DICT[tracerChar] && (
                     <span className="tri-hv-pill" style={{ marginLeft: 8 }}>

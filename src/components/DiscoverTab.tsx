@@ -20,6 +20,7 @@ import {
 import { UNITS } from '../data/curriculum';
 import { DAILY_PHRASES, PICTOGRAPHS, STORIES } from '../data/discoverData';
 import { EXTRA_GRAMMAR_HANDBOOK } from '../data/grammarHandbook';
+import { HSK5_VOL2_GRAMMAR } from '../data/hsk5Vol2MasteryData';
 import { CULTURE_KNOWLEDGE } from '../data/knowledgeData';
 import { VOCAB_LIST, VOCAB_MAP, getVocabHskLevel } from '../data/vocab';
 import type { StoryData, UserProgress } from '../types/learning';
@@ -155,7 +156,7 @@ export function DiscoverTab({
       pattern: string;
       explanation: string;
       examples: { hanzi: string; pinyin: string; meaning: string }[];
-    }[] = [...EXTRA_GRAMMAR_HANDBOOK];
+    }[] = [...EXTRA_GRAMMAR_HANDBOOK, ...HSK5_VOL2_GRAMMAR];
     for (const unit of UNITS) {
       for (const lesson of unit.lessons) {
         if (lesson.grammar) {
@@ -664,7 +665,7 @@ export function DiscoverTab({
           aria-selected={subTab === 'trifecta'}
           onClick={() => setSubTab('trifecta')}
         >
-          <Sparkles size={16} /> Tinh hoa 3 web
+          <Sparkles size={16} /> Tinh hoa
         </button>
         <button
           type="button"
