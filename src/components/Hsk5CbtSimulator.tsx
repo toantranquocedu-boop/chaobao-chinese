@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -64,7 +64,10 @@ export function Hsk5CbtSimulator({
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [q99Text, setQ99Text] = useState('');
   const [q100Text, setQ100Text] = useState('');
-  const [rewarded, setRewarded] = useState(false);
+  const [strictOnePlay, setStrictOnePlay] = useState(true);
+  const [playCounts, setPlayCounts] = useState<Record<string, number>>({});
+  const [showReview, setShowReview] = useState(false);
+  const rewardedRef = useRef(false);
 
   const advanceSection = useCallback(
     (from: CbtSection) => {
@@ -112,7 +115,9 @@ export function Hsk5CbtSimulator({
     setFlagged({});
     setQ99Text('');
     setQ100Text('');
-    setRewarded(false);
+    setPlayCounts({});
+    setShowReview(false);
+    rewardedRef.current = false;
   };
 
   const isOrderOk = useCallback(
@@ -153,13 +158,13 @@ export function Hsk5CbtSimulator({
   }, [paper, mcqAns, isOrderOk, q99Text, q100Text]);
 
   useEffect(() => {
-    if (stage === 'result' && !rewarded) {
-      setRewarded(true);
+    if (stage === 'result' && !rewardedRef.current) {
+      rewardedRef.current = true;
       const xp = Math.max(120, Math.round((report.totalPts / 300) * 1000));
       const coins = report.passed ? 120 : 40;
       onCompleteExam(xp, coins, `${paper.title} (${report.totalPts}/300đ)`);
     }
-  }, [stage, rewarded, report, paper.title, onCompleteExam]);
+  }, [stage, report, paper.title, onCompleteExam]);
 
   // =================== LOBBY ===================
   if (stage === 'lobby') {
@@ -191,13 +196,22 @@ export function Hsk5CbtSimulator({
             </div>
           </div>
 
-          <button
-            type="button"
-            className="hsk5-secondary-btn hsk5-secondary-btn--sm"
-            onClick={() => speakChinese('大家好，欢迎参加汉语水平考试五级模拟测试。现在开始测试设备音量。', speechRate)}
-          >
-            <Volume2 size={15} /> Kiểm tra loa / tai nghe trước khi thi
-          </button>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="hsk5-secondary-btn hsk5-secondary-btn--sm"
+              onClick={() => speakChinese('大家好，欢迎参加汉语水平考试五级模拟测试。现在开始测试设备音量。', speechRate)}
+            >
+              <Volume2 size={15} /> Kiểm tra loa / tai nghe trước khi thi
+            </button>
+            <button
+              type="button"
+              className={`hsk5-ch-chip ${strictOnePlay ? 'is-hard' : ''}`}
+              onClick={() => setStrictOnePlay((v) => !v)}
+            >
+              {strictOnePlay ? '🔒 Thi thật: Nghe đúng 1 lần/câu' : '🔁 Luyện tập: Nghe lại tự do'}
+            </button>
+          </div>
         </div>
 
         <div className="hsk5-exam-grid">
@@ -266,6 +280,9 @@ export function Hsk5CbtSimulator({
           </div>
 
           <div className="hsk5-result-actions">
+            <button type="button" className="hsk5-secondary-btn" onClick={() => setShowReview((v) => !v)}>
+              {showReview ? 'Ẩn lời giải 100 câu' : 'Xem lời giải & bản chép Nghe (Q1–Q98)'}
+            </button>
             <button type="button" className="hsk5-secondary-btn" onClick={() => setStage('lobby')}>
               Về sảnh phòng thi
             </button>
@@ -273,6 +290,40 @@ export function Hsk5CbtSimulator({
               <RotateCcw size={15} /> Thi lại đề này
             </button>
           </div>
+
+          {showReview && (
+            <div className="hsk5-review-list" style={{ marginTop: 14 }}>
+              {[...paper.listening, ...paper.reading, ...paper.writingOrder].map((q, i) => {
+                const ok =
+                  q.section === 'writing'
+                    ? isOrderOk(q)
+                    : mcqAns[q.id] === q.correctIndex;
+                return (
+                  <div key={q.id} className={`hsk5-review-item ${ok ? 'is-ok' : 'is-bad'}`}>
+                    <div className="hsk5-review-head">
+                      <span>
+                        Câu {i + 1} · {q.section === 'listening' ? 'Nghe' : q.section === 'reading' ? 'Đọc' : 'Viết xếp câu'}
+                      </span>
+                      <strong>{ok ? 'Đúng' : 'Chưa đúng'}</strong>
+                    </div>
+                    <div className="hsk5-review-prompt">{q.promptVi}</div>
+                    {q.audioHanzi && (
+                      <div className="hsk5-review-explain hanzi">
+                        <strong>Nội dung nghe:</strong> {q.audioHanzi}
+                      </div>
+                    )}
+                    <div className="hsk5-review-ans">
+                      Đáp án:{' '}
+                      <span className="hanzi">
+                        {q.section === 'writing' ? q.targetSentence : q.options[q.correctIndex]}
+                      </span>
+                    </div>
+                    <div className="hsk5-review-explain">{q.explainVi}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -385,17 +436,29 @@ export function Hsk5CbtSimulator({
             <div className="hsk5-q-card">
               <h3 className="hsk5-q-prompt">{currentQuestion.promptVi}</h3>
 
-              {currentQuestion.audioHanzi && (
-                <div className="hsk5-audio-row">
-                  <button
-                    type="button"
-                    className="hsk5-play-lg"
-                    onClick={() => speakChinese(currentQuestion.audioHanzi!, speechRate)}
-                  >
-                    <Volume2 size={18} /> Phát âm thanh câu {currentQNum}
-                  </button>
-                </div>
-              )}
+              {currentQuestion.audioHanzi && (() => {
+                const usedPlays = playCounts[currentQuestion.id] ?? 0;
+                const lockedPlay = strictOnePlay && usedPlays >= 1;
+                return (
+                  <div className="hsk5-audio-row">
+                    <button
+                      type="button"
+                      className="hsk5-play-lg"
+                      disabled={lockedPlay}
+                      onClick={() => {
+                        if (lockedPlay) return;
+                        setPlayCounts((p) => ({ ...p, [currentQuestion.id]: (p[currentQuestion.id] ?? 0) + 1 }));
+                        speakChinese(currentQuestion.audioHanzi!, speechRate);
+                      }}
+                    >
+                      <Volume2 size={18} />{' '}
+                      {lockedPlay
+                        ? `Đã phát 1/1 lần (khóa như thi thật)`
+                        : `Phát âm thanh câu ${currentQNum}${strictOnePlay ? ' (1 lần)' : ''}`}
+                    </button>
+                  </div>
+                );
+              })()}
 
               {currentQuestion.passageHanzi && (
                 <div className="hsk5-passage">

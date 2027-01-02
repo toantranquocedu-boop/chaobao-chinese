@@ -1,5 +1,6 @@
 import type { Hsk5EssayPrompt } from './hsk5WritingData';
 import type { Hsk5MockQuestion } from './hsk5MasteryData';
+import { HSK5_CBT_EXTRA_LISTENING, HSK5_CBT_EXTRA_READING } from './hsk5CbtExtraBank';
 import { HSK5_ESSAY_PROMPTS } from './hsk5WritingData';
 import { HSK5_MOCK_EXAMS } from './hsk5MasteryData';
 import { HSK5_REAL_EXAMS_A } from './hsk5RealExamsA';
@@ -85,83 +86,76 @@ export interface Hsk5CbtPaper {
   q100Prompt: Hsk5PictureEssayPrompt; // Q100 (picture 80-char essay)
 }
 
-function gatherSection(
+function buildUniquePool(
+  extras: Hsk5MockQuestion[],
   exams: Array<{ questions: Hsk5MockQuestion[] }>,
-  section: 'listening' | 'reading' | 'writing',
-  prefix: string,
-  exactCount: number
+  section: 'listening' | 'reading' | 'writing'
 ): Hsk5MockQuestion[] {
   const seen = new Set<string>();
   const out: Hsk5MockQuestion[] = [];
+  for (const q of extras) {
+    if (q.section !== section) continue;
+    const sig = `${q.audioHanzi ?? ''}|${q.passageHanzi ?? ''}|${q.targetSentence ?? ''}|${q.promptVi}`;
+    if (!seen.has(sig)) {
+      seen.add(sig);
+      out.push(q);
+    }
+  }
   for (const exam of exams) {
     for (const q of exam.questions) {
       if (q.section !== section) continue;
       const sig = `${q.audioHanzi ?? ''}|${q.passageHanzi ?? ''}|${q.targetSentence ?? ''}|${q.promptVi}`;
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      out.push({ ...q, id: `${prefix}-${section[0]}${out.length + 1}` });
-      if (out.length === exactCount) return out;
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        out.push(q);
+      }
     }
-  }
-  // If raw unique bank is slightly under exactCount, cycle deterministically so count is ALWAYS exact 45/45/8
-  let idx = 0;
-  const base = [...out];
-  while (out.length < exactCount && base.length > 0) {
-    const src = base[idx % base.length];
-    out.push({ ...src, id: `${prefix}-${section[0]}${out.length + 1}` });
-    idx += 1;
   }
   return out;
 }
 
+const ALL_REAL_AND_TEXTBOOK = [
+  ...HSK5_REAL_EXAMS_A,
+  ...HSK5_REAL_EXAMS_B,
+  HSK5_REAL_EXAM_7,
+  HSK5_REAL_EXAM_8,
+  ...HSK5_MOCK_EXAMS,
+];
+
+const UNIQUE_LISTENING_POOL = buildUniquePool(HSK5_CBT_EXTRA_LISTENING, ALL_REAL_AND_TEXTBOOK, 'listening');
+const UNIQUE_READING_POOL = buildUniquePool(HSK5_CBT_EXTRA_READING, ALL_REAL_AND_TEXTBOOK, 'reading');
+const UNIQUE_WRITING_POOL = buildUniquePool([], ALL_REAL_AND_TEXTBOOK, 'writing');
+
+function tagSlice(items: Hsk5MockQuestion[], start: number, count: number, prefix: string): Hsk5MockQuestion[] {
+  return items.slice(start, start + count).map((q, i) => ({
+    ...q,
+    id: `${prefix}-${i + 1}`,
+  }));
+}
+
+/**
+ * 2 COMPLETELY INDEPENDENT, 0%-OVERLAP 100-question CTI HSK 5 CBT papers:
+ *  - CBT #1: Listening [0..44] + Reading [0..44] + Writing [0..7] + Q99 #1 + Q100 Tree
+ *  - CBT #2: Listening [45..89] + Reading [45..89] + Writing [8..15] + Q99 #2 + Q100 Study
+ */
 export const HSK5_CBT_PAPERS: Hsk5CbtPaper[] = [
   {
     id: 'cbt-official-1',
-    title: 'Đề Thi Máy Chuẩn CTI #1 (100 câu · 115 phút)',
+    title: 'Đề Thi Máy Chuẩn CTI #1 (100 câu · 115 phút · 0 trùng lặp)',
     subtitle: '45 Nghe (30p) · 45 Đọc (45p) · 8 Xếp câu + Q99 Từ khóa + Q100 Nhìn tranh (40p)',
-    listening: gatherSection(
-      [...HSK5_REAL_EXAMS_A, ...HSK5_REAL_EXAMS_B, HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8, ...HSK5_MOCK_EXAMS],
-      'listening',
-      'cbt1',
-      45
-    ),
-    reading: gatherSection(
-      [...HSK5_REAL_EXAMS_A, ...HSK5_REAL_EXAMS_B, HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8, ...HSK5_MOCK_EXAMS],
-      'reading',
-      'cbt1',
-      45
-    ),
-    writingOrder: gatherSection(
-      [...HSK5_REAL_EXAMS_A, ...HSK5_REAL_EXAMS_B, HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8],
-      'writing',
-      'cbt1',
-      8
-    ),
+    listening: tagSlice(UNIQUE_LISTENING_POOL, 0, 45, 'cbt1-l'),
+    reading: tagSlice(UNIQUE_READING_POOL, 0, 45, 'cbt1-r'),
+    writingOrder: tagSlice(UNIQUE_WRITING_POOL, 0, 8, 'cbt1-w'),
     q99Prompt: HSK5_ESSAY_PROMPTS[0],
     q100Prompt: HSK5_Q100_PICTURE_PROMPTS[0],
   },
   {
     id: 'cbt-official-2',
-    title: 'Đề Thi Máy Chuẩn CTI #2 (100 câu · 115 phút)',
-    subtitle: 'Ưu tiên bộ câu H51111 & H51220 · Khóa giờ 30p / 45p / 40p · Đủ Q99 & Q100',
-    listening: gatherSection(
-      [HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8, ...HSK5_MOCK_EXAMS, ...HSK5_REAL_EXAMS_B, ...HSK5_REAL_EXAMS_A],
-      'listening',
-      'cbt2',
-      45
-    ),
-    reading: gatherSection(
-      [HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8, ...HSK5_MOCK_EXAMS, ...HSK5_REAL_EXAMS_B, ...HSK5_REAL_EXAMS_A],
-      'reading',
-      'cbt2',
-      45
-    ),
-    writingOrder: gatherSection(
-      [HSK5_REAL_EXAM_7, HSK5_REAL_EXAM_8, ...HSK5_REAL_EXAMS_B, ...HSK5_REAL_EXAMS_A],
-      'writing',
-      'cbt2',
-      8
-    ),
+    title: 'Đề Thi Máy Chuẩn CTI #2 (100 câu · 115 phút · 0 trùng lặp)',
+    subtitle: 'Bộ 100 câu hoàn toàn riêng biệt với Đề #1 · Khóa giờ 30p / 45p / 40p · Đủ Q99 & Q100',
+    listening: tagSlice(UNIQUE_LISTENING_POOL, 45, 45, 'cbt2-l'),
+    reading: tagSlice(UNIQUE_READING_POOL, 45, 45, 'cbt2-r'),
+    writingOrder: tagSlice(UNIQUE_WRITING_POOL, 8, 8, 'cbt2-w'),
     q99Prompt: HSK5_ESSAY_PROMPTS[1] ?? HSK5_ESSAY_PROMPTS[0],
     q100Prompt: HSK5_Q100_PICTURE_PROMPTS[1],
   },
