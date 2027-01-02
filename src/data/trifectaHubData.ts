@@ -282,11 +282,13 @@ export interface HanVietCharInfo {
   noteVi: string;
 }
 
+import { HAN_VIET_EXTRA } from './hanVietExtra';
+
 /**
  * Curated Sino-Vietnamese (Hán–Việt), radical & stroke metadata (Hanzii style)
- * covering core characters across HSK 1–5.
+ * covering 200+ core characters across HSK 1–5.
  */
-export const HAN_VIET_DICT: Record<string, HanVietCharInfo> = {
+const HAN_VIET_BASE: Record<string, HanVietCharInfo> = {
   你: { hanViet: 'NHĨ', radical: '亻 (nhân đứng)', strokes: 7, noteVi: 'Chỉ người đối diện — bạn, cậu.' },
   好: { hanViet: 'HẢO', radical: '女 (nữ)', strokes: 6, noteVi: 'Mẹ (女) ôm con (子) = điều tốt đẹp.' },
   我: { hanViet: 'NGÃ', radical: '戈 (qua)', strokes: 7, noteVi: 'Đại từ ngôi thứ nhất — tôi, mình.' },
@@ -357,6 +359,11 @@ export const HAN_VIET_DICT: Record<string, HanVietCharInfo> = {
   念: { hanViet: 'NIỆM', radical: '心 (tâm)', strokes: 8, noteVi: 'Nhớ nhung, kỷ niệm.' },
   册: { hanViet: 'SÁCH', radical: '冂 (quynh)', strokes: 5, noteVi: 'Tập/quyển sách theo bộ.' },
   窗: { hanViet: 'SONG', radical: '穴 (huyệt)', strokes: 12, noteVi: 'Cửa sổ đón ánh sáng.' },
+};
+
+export const HAN_VIET_DICT: Record<string, HanVietCharInfo> = {
+  ...HAN_VIET_BASE,
+  ...HAN_VIET_EXTRA,
 };
 
 export function lookupHanVietPhrase(hanzi: string): {

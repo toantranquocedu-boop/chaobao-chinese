@@ -790,6 +790,9 @@ export function TrifectaHub({
                 {lvl === 0 ? `Tất cả (${VOCAB_LIST.length})` : `HSK ${lvl}`}
               </button>
             ))}
+            <span className="tri-hv-pill" style={{ marginTop: 0 }}>
+              {Object.keys(HAN_VIET_DICT).length} chữ chiết tự Hán–Việt
+            </span>
           </div>
 
           {tracerChar && (
