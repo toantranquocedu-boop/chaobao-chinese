@@ -58,6 +58,31 @@ function getHeroAvatarCutout(portraitSrc: string): string {
   return '/battle/cutouts/hero-default.webp';
 }
 
+interface RaidHeroMember {
+  id: string;
+  name: string;
+  src: string;
+  color: string;
+  isLeader?: boolean;
+  delayMs: number;
+}
+
+function buildRaidSquad(childName: string, heroSrc: string): RaidHeroMember[] {
+  const boyPool = [
+    '/battle/cutouts/hero-tet.webp',
+    '/battle/cutouts/hero-hanfu.webp',
+    '/battle/cutouts/hero-imperial.webp',
+    '/battle/cutouts/hero-default.webp',
+  ].filter((p) => p !== heroSrc);
+  return [
+    { id: 'minh-anh', name: 'Minh Anh', src: '/battle/cutouts/ally-minh-anh.webp', color: '#f472b6', delayMs: 80 },
+    { id: 'bao-nam', name: 'Bảo Nam', src: boyPool[0], color: '#f97316', delayMs: 40 },
+    { id: 'leader', name: childName, src: heroSrc, color: '#38bdf8', isLeader: true, delayMs: 0 },
+    { id: 'gia-han', name: 'Gia Hân', src: '/battle/cutouts/ally-gia-han.webp', color: '#fbbf24', delayMs: 50 },
+    { id: 'tuan-kiet', name: 'Tuấn Kiệt', src: boyPool[1] ?? boyPool[0], color: '#a78bfa', delayMs: 100 },
+  ];
+}
+
 export interface MonsterBattleModalProps {
   open: boolean;
   childName: string;
@@ -134,6 +159,7 @@ export function MonsterBattleModal({
 }: MonsterBattleModalProps) {
   const heroPortrait = useMemo(() => getCharacter3DPortrait(equippedCostume), [equippedCostume]);
   const heroCutoutUrl = useMemo(() => getHeroAvatarCutout(heroPortrait.src), [heroPortrait.src]);
+  const raidSquad = useMemo(() => buildRaidSquad(childName, heroCutoutUrl), [childName, heroCutoutUrl]);
   const monsterCutoutUrl = MONSTER_CUTOUT_MAP[MONSTER_STAGES[0].id];
 
   const [hskFilter, setHskFilter] = useState<BattleHskFilter>(2);
@@ -416,7 +442,11 @@ export function MonsterBattleModal({
     setHeroAnim(skill.id === 'shield' ? 'heal' : 'attack');
     setActiveSkillFx(skill.id);
     playBattleSfx(skill.id, soundFx);
-    setBannerText(`${childName} vừa tung ${skill.name} (-1 đòn)!`);
+    setBannerText(
+      combo >= 3
+        ? `Cả đội 5 bạn cùng ${childName} tung ${skill.name} (-1 đòn)!`
+        : `${childName} cùng đồng đội tung ${skill.name} (-1 đòn)!`
+    );
     setLastHitSummary(`-1/10 HP · ${isCrit ? 'Chí mạng!' : 'Chuẩn xác!'}`);
     setLastActionTag({ actor: childName, skill: skill.name, dmg: '-1 đòn' });
 
@@ -739,10 +769,30 @@ export function MonsterBattleModal({
             <div className="ml-boss-shadow" aria-hidden="true" />
           </div>
 
-          {/* Miniature Hero Character Standing BELOW Boss to Fire Skills Upward! */}
-          <div className={`ml-mini-hero is-${heroAnim}`} aria-hidden="true">
-            <img src={heroCutoutUrl} alt="" className="ml-mini-hero-img" />
-            <div className="ml-mini-hero-ring" />
+          {/* 5-Hero Co-Op Raid Squad Standing Below Giant Boss */}
+          <div className={`ml-squad-row is-${heroAnim}`} aria-hidden="true">
+            {raidSquad.map((member, idx) => {
+              const firing =
+                Boolean(activeSkillFx && activeSkillFx !== 'monster') &&
+                (combo >= 3 || idx === 1 || idx === 2 || idx === 3);
+              return (
+                <div
+                  key={member.id}
+                  className={`ml-squad-member slot-${idx} ${member.isLeader ? 'is-leader' : ''}`}
+                  style={
+                    {
+                      '--member-color': member.color,
+                      '--member-delay': `${member.delayMs}ms`,
+                    } as React.CSSProperties
+                  }
+                >
+                  {firing && <div className="ml-ally-beam" />}
+                  <img src={member.src} alt="" className="ml-squad-img" />
+                  <div className="ml-squad-ring" />
+                  <span className="ml-squad-name">{member.name}</span>
+                </div>
+              );
+            })}
           </div>
 
           {/* Dramatic Elemental Spell VFX Shooting FROM Mini Hero UP INTO Giant Boss */}

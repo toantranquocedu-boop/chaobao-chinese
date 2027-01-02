@@ -24790,6 +24790,151 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
   100% { transform: translateY(-165px) scaleY(1.2); opacity: 0; }
 }
 
+/* 5-Hero Co-Op Raid Squad Standing Below Giant Boss */
+.ml-squad-row {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  width: min(460px, 94%);
+}
+
+.ml-squad-member {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.ml-squad-member.slot-0,
+.ml-squad-member.slot-4 {
+  margin-bottom: 14px;
+}
+
+.ml-squad-member.slot-1,
+.ml-squad-member.slot-3 {
+  margin-bottom: 6px;
+}
+
+.ml-squad-member.is-leader {
+  margin-bottom: 0;
+  z-index: 2;
+}
+
+.ml-squad-img {
+  height: 60px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 8px var(--member-color, #38bdf8));
+  animation: mlMiniIdle 2.3s ease-in-out infinite;
+  animation-delay: var(--member-delay, 0ms);
+}
+
+.ml-squad-member.is-leader .ml-squad-img {
+  height: 76px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 14px #38bdf8);
+}
+
+.ml-squad-ring {
+  width: 44px;
+  height: 11px;
+  margin-top: -7px;
+  border-radius: 999px;
+  border: 2px solid var(--member-color, #38bdf8);
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.35) 0%, transparent 72%);
+  box-shadow: 0 0 10px var(--member-color, #38bdf8);
+}
+
+.ml-squad-member.is-leader .ml-squad-ring {
+  width: 56px;
+  height: 13px;
+}
+
+.ml-squad-name {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(9, 15, 28, 0.76);
+  border: 1px solid var(--member-color, #38bdf8);
+  color: #f8fafc;
+  font-size: 0.56rem;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.ml-squad-member.is-leader .ml-squad-name {
+  background: #0284c7;
+  border-color: #bae6fd;
+  color: #ffffff;
+  font-size: 0.62rem;
+}
+
+.ml-squad-row.is-attack .ml-squad-img {
+  animation: mlMiniLaunch 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--member-delay, 0ms);
+}
+
+.ml-squad-row.is-heal .ml-squad-img {
+  filter: drop-shadow(0 0 16px #34d399);
+}
+
+.ml-squad-row.is-hit .ml-squad-img {
+  animation: mlBossHit 0.35s ease-out both;
+}
+
+.ml-ally-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  width: 14px;
+  height: 195px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(0deg, #ffffff 0%, var(--member-color, #38bdf8) 52%, transparent 100%);
+  box-shadow: 0 0 24px var(--member-color, #38bdf8), 0 0 42px var(--member-color, #38bdf8);
+  animation: mlBeamShootUp 0.46s ease-out forwards;
+  animation-delay: var(--member-delay, 0ms);
+  opacity: 0;
+}
+
+.ml-squad-member.slot-0 .ml-ally-beam { transform: translateX(-50%) rotate(28deg); transform-origin: bottom center; }
+.ml-squad-member.slot-1 .ml-ally-beam { transform: translateX(-50%) rotate(14deg); transform-origin: bottom center; }
+.ml-squad-member.slot-3 .ml-ally-beam { transform: translateX(-50%) rotate(-14deg); transform-origin: bottom center; }
+.ml-squad-member.slot-4 .ml-ally-beam { transform: translateX(-50%) rotate(-28deg); transform-origin: bottom center; }
+
+@media (max-width: 640px) {
+  .ml-squad-row {
+    gap: 6px;
+    bottom: 34px;
+  }
+  .ml-squad-img {
+    height: 44px;
+  }
+  .ml-squad-member.is-leader .ml-squad-img {
+    height: 58px;
+  }
+  .ml-squad-ring {
+    width: 32px;
+    height: 9px;
+  }
+  .ml-squad-name {
+    font-size: 0.5rem;
+    padding: 1px 4px;
+  }
+  .ml-ally-beam {
+    height: 145px;
+    bottom: 40px;
+  }
+}
+
 /* Miniature Hero Standing Below Giant Boss + Firing Beam VFX */
 .ml-mini-hero {
   position: absolute;
