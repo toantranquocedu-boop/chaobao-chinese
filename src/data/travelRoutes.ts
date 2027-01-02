@@ -28,12 +28,13 @@ import {
 } from './duHoaKyStationExtras';
 import { getVocabHskLevel, VOCAB_LIST } from './vocab';
 
-export type TravelHskLevel = 1 | 2 | 3 | 4 | 5;
+export type TravelHskLevel = 2 | 3 | 4 | 5;
 
-export interface TravelRouteMeta {
-  level: TravelHskLevel;
-  label: string;
-  tier: DuHoaKyTier;
+export type TravelRegionId = 'heritage' | 'south' | 'jiangnan' | 'southwest' | 'silkroad';
+
+export interface TravelRegionMeta {
+  id: TravelRegionId;
+  shortLabel: string;
   titleVi: string;
   subtitleVi: string;
   accent: string;
@@ -43,7 +44,21 @@ export interface TravelRouteMeta {
   returnTrackPath: string;
 }
 
-export const TRAVEL_HSK_LEVELS: TravelHskLevel[] = [1, 2, 3, 4, 5];
+export interface TravelRouteMeta {
+  level: TravelHskLevel;
+  label: string;
+  tier: DuHoaKyTier;
+  titleVi: string;
+  subtitleVi: string;
+  accent: string;
+  regions: TravelRegionMeta[];
+  mainStations: DuHoaKyStation[];
+  secretStations: DuHoaKyStation[];
+  allStations: DuHoaKyStation[];
+  returnTrackPath: string;
+}
+
+export const TRAVEL_HSK_LEVELS: TravelHskLevel[] = [2, 3, 4, 5];
 
 export function hskLevelToTier(level: TravelHskLevel): DuHoaKyTier {
   if (level <= 2) return 'beginner';
@@ -881,61 +896,58 @@ const HSK5_SECRET: DuHoaKyStation[] = [
   mkStation('t5-hohhot', 13, 'Hô Hòa Hạo Đặc', '呼和浩特', 'Hūhéhàotè', 'Nội Mông · Bí mật', 'Thành phố xanh giữa thảo nguyên', 'panda-duel', 'secret', 'Đấu Trường 1v1 Đỉnh Cao', 'Đọ sức 12 câu HSK 5 cùng trưởng tàu ChaoBao!', '蒙', '#ca8a04', 120, 62, 480, 215, { requiredStamps: 8, branchFromId: 't5-turpan' }),
 ];
 
-export const TRAVEL_ROUTES: Record<TravelHskLevel, TravelRouteMeta> = {
-  1: {
-    level: 1,
-    label: 'HSK 1',
-    tier: 'beginner',
-    titleVi: 'Tuyến Cửa Khẩu & Hoa Nam',
-    subtitleVi: 'Hành trình khởi đầu nhẹ nhàng qua Quảng Tây & biên giới biển xanh',
-    accent: '#0d9488',
-    mainStations: HSK1_MAIN,
-    secretStations: HSK1_SECRET,
-    allStations: [...HSK1_MAIN, ...HSK1_SECRET],
-    returnTrackPath: 'M 860,265 C 940,340 120,375 95,295',
-  },
-  2: {
-    level: 2,
-    label: 'HSK 2',
-    tier: 'beginner',
-    titleVi: 'Tuyến Di Sản & Ẩm Thực',
-    subtitleVi: 'Hành trình kinh điển từ Đông Hưng qua Bắc Kinh – Thượng Hải đến Lào Cai',
+/* ==================== 5 REGIONAL MAPS (64 UNIQUE CITIES TOTAL) ==================== */
+
+const REGION_MAP: Record<TravelRegionId, TravelRegionMeta> = {
+  heritage: {
+    id: 'heritage',
+    shortLabel: 'Di sản',
+    titleVi: 'Di Sản Đông – Tây',
+    subtitleVi: 'Đông Hưng, Quế Lâm, Quảng Châu, Hàng Châu, Thượng Hải, Bắc Kinh, Tây An, Thành Đô, Lào Cai',
     accent: '#0284c7',
     mainStations: DUHOAKY_STATIONS,
     secretStations: DUHOAKY_SECRET_STATIONS,
     allStations: [...DUHOAKY_STATIONS, ...DUHOAKY_SECRET_STATIONS],
     returnTrackPath: 'M 145,170 C 48,196 28,270 85,300',
   },
-  3: {
-    level: 3,
-    label: 'HSK 3',
-    tier: 'intermediate',
-    titleVi: 'Tuyến Giang Nam & Phố Cổ',
-    subtitleVi: 'Khám phá Thâm Quyến, Hạ Môn, Tô Châu, Nam Kinh đến Trùng Khánh 8D',
+  south: {
+    id: 'south',
+    shortLabel: 'Hoa Nam',
+    titleVi: 'Cửa Khẩu & Hoa Nam',
+    subtitleVi: 'Phòng Thành, Bắc Hải, Liễu Châu, Dương Sóc, Hạ Châu, Sùng Tả, Ngọc Lâm',
+    accent: '#0d9488',
+    mainStations: HSK1_MAIN,
+    secretStations: HSK1_SECRET,
+    allStations: [...HSK1_MAIN, ...HSK1_SECRET],
+    returnTrackPath: 'M 860,265 C 940,340 120,375 95,295',
+  },
+  jiangnan: {
+    id: 'jiangnan',
+    shortLabel: 'Giang Nam',
+    titleVi: 'Giang Nam & Phố Cổ',
+    subtitleVi: 'Thâm Quyến, Hạ Môn, Phúc Châu, Tô Châu, Nam Kinh, Vô Tích, Thanh Đảo, Đại Liên, Trùng Khánh, Trương Gia Giới',
     accent: '#2563eb',
     mainStations: HSK3_MAIN,
     secretStations: HSK3_SECRET,
     allStations: [...HSK3_MAIN, ...HSK3_SECRET],
     returnTrackPath: 'M 210,145 C 65,165 40,265 105,300',
   },
-  4: {
-    level: 4,
-    label: 'HSK 4',
-    tier: 'intermediate',
-    titleVi: 'Tuyến Tây Nam & Trung Nguyên',
-    subtitleVi: 'Từ Đại Lý – Lạp Tát hùng vĩ qua Vũ Hán, Lạc Dương đến băng đăng Cáp Nhĩ Tân',
+  southwest: {
+    id: 'southwest',
+    shortLabel: 'Tây Nam',
+    titleVi: 'Tây Nam & Trung Nguyên',
+    subtitleVi: 'Quý Dương, Đại Lý, Shangri-La, Lạp Tát, Trường Sa, Vũ Hán, Trịnh Châu, Lạc Dương, Thái Nguyên, Cáp Nhĩ Tân',
     accent: '#7c3aed',
     mainStations: HSK4_MAIN,
     secretStations: HSK4_SECRET,
     allStations: [...HSK4_MAIN, ...HSK4_SECRET],
     returnTrackPath: 'M 865,118 C 940,350 110,365 100,295',
   },
-  5: {
-    level: 5,
-    label: 'HSK 5',
-    tier: 'advanced',
-    titleVi: 'Tuyến Đại Lục & Con Đường Tơ Lụa',
-    subtitleVi: 'Chinh phục Lan Châu, Đôn Hoàng, Thiên Sơn, Khắc Thập đến Cố cung Thẩm Dương',
+  silkroad: {
+    id: 'silkroad',
+    shortLabel: 'Tơ lụa',
+    titleVi: 'Đại Lục & Tơ Lụa',
+    subtitleVi: 'Lan Châu, Tây Ninh, Gia Dục Quan, Đôn Hoàng, Thổ Lỗ Phiên, Ô Lỗ Mộc Tề, Khắc Thập, Thiên Tân, Khúc Phụ, Thẩm Dương',
     accent: '#b45309',
     mainStations: HSK5_MAIN,
     secretStations: HSK5_SECRET,
@@ -944,11 +956,78 @@ export const TRAVEL_ROUTES: Record<TravelHskLevel, TravelRouteMeta> = {
   },
 };
 
-export const ALL_TRAVEL_STATIONS: DuHoaKyStation[] = TRAVEL_HSK_LEVELS.flatMap(
-  (lv) => TRAVEL_ROUTES[lv].allStations
-);
+function buildFull64Route(
+  level: TravelHskLevel,
+  titleVi: string,
+  subtitleVi: string,
+  accent: string,
+  regionOrder: TravelRegionId[]
+): TravelRouteMeta {
+  let seq = 1;
+  const regions: TravelRegionMeta[] = regionOrder.map((rid) => {
+    const base = REGION_MAP[rid];
+    const main = base.mainStations.map((st) => ({ ...st, order: seq++ }));
+    const secret = base.secretStations.map((st) => ({ ...st, order: seq++ }));
+    return {
+      ...base,
+      mainStations: main,
+      secretStations: secret,
+      allStations: [...main, ...secret],
+    };
+  });
+  const mainStations = regions.flatMap((r) => r.mainStations);
+  const secretStations = regions.flatMap((r) => r.secretStations);
+  const allStations = [...mainStations, ...secretStations];
+  return {
+    level,
+    label: `HSK ${level}`,
+    tier: hskLevelToTier(level),
+    titleVi,
+    subtitleVi,
+    accent,
+    regions,
+    mainStations,
+    secretStations,
+    allStations,
+    returnTrackPath: regions[0].returnTrackPath,
+  };
+}
 
-export const TOTAL_TRAVEL_STATIONS = ALL_TRAVEL_STATIONS.length;
+export const TRAVEL_ROUTES: Record<TravelHskLevel, TravelRouteMeta> = {
+  2: buildFull64Route(
+    2,
+    'Hành trình HSK 2 · 64 ga xuyên Trung Hoa',
+    'Mở đầu từ 15 ga Di Sản quen thuộc (giữ nguyên dấu mộc cũ của bé), sau đó đi tiếp Hoa Nam, Giang Nam, Tây Nam & Tơ Lụa',
+    '#0284c7',
+    ['heritage', 'south', 'jiangnan', 'southwest', 'silkroad']
+  ),
+  3: buildFull64Route(
+    3,
+    'Hành trình HSK 3 · 64 ga xuyên Trung Hoa',
+    'Khởi hành từ Giang Nam & Phố Cổ, chinh phục Tây Nam, Tơ Lụa, Hoa Nam & Di Sản với bộ từ và câu hỏi chuẩn HSK 3',
+    '#2563eb',
+    ['jiangnan', 'southwest', 'silkroad', 'south', 'heritage']
+  ),
+  4: buildFull64Route(
+    4,
+    'Hành trình HSK 4 · 64 ga xuyên Trung Hoa',
+    'Khởi hành từ Tây Nam & Trung Nguyên, mở rộng toàn tuyến 64 ga nâng cao phản xạ đọc – nghe – ngữ pháp HSK 4',
+    '#7c3aed',
+    ['southwest', 'silkroad', 'jiangnan', 'heritage', 'south']
+  ),
+  5: buildFull64Route(
+    5,
+    'Hành trình HSK 5 · 64 ga xuyên Trung Hoa',
+    'Khởi hành từ Con Đường Tơ Lụa, băng qua 64 thành phố cùng bài luyện đọc – viết – thành ngữ đỉnh cao HSK 5',
+    '#b45309',
+    ['silkroad', 'southwest', 'heritage', 'jiangnan', 'south']
+  ),
+};
+
+export const MASTER_64_STATIONS: DuHoaKyStation[] = TRAVEL_ROUTES[2].allStations;
+export const ALL_TRAVEL_STATIONS: DuHoaKyStation[] = MASTER_64_STATIONS;
+export const TOTAL_TRAVEL_STATIONS = MASTER_64_STATIONS.length;
+export const STATIONS_PER_LEVEL = 64;
 
 /* ==================== VOCAB POOL BY EXACT HSK LEVEL ==================== */
 
@@ -973,7 +1052,6 @@ function detPick<T>(arr: T[], count: number, seed: string): T[] {
 }
 
 const VOCAB_BY_HSK: Record<TravelHskLevel, VocabItem[]> = {
-  1: VOCAB_LIST.filter((v) => getVocabHskLevel(v) === 1),
   2: VOCAB_LIST.filter((v) => getVocabHskLevel(v) === 2),
   3: VOCAB_LIST.filter((v) => getVocabHskLevel(v) === 3),
   4: VOCAB_LIST.filter((v) => getVocabHskLevel(v) === 4),
@@ -1128,14 +1206,14 @@ export function getTravelStationLesson(
   };
 }
 
-/** Deterministic scenic branch path for secret stations on any HSK route map. */
+/** Deterministic scenic branch path for secret stations inside any regional map. */
 export function getTravelSecretBranchPath(
   sec: DuHoaKyStation,
-  route: TravelRouteMeta
+  region: TravelRegionMeta
 ): string {
-  const from = route.mainStations.find((s) => s.id === sec.branchFromId);
+  const from = region.mainStations.find((s) => s.id === sec.branchFromId);
   if (!from) return '';
-  if (route.level === 2) {
+  if (region.id === 'heritage') {
     switch (sec.id) {
       case 'dhk-dunhuang':
         return `M ${from.mapX},${from.mapY} C 402,26 300,18 ${sec.mapX},${sec.mapY}`;
