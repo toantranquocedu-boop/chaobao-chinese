@@ -3,13 +3,14 @@ import { VOCAB_LIST, getVocabHskLevel } from '../data/vocab';
 
 export type BattleHskFilter = 'all' | 2 | 3 | 4 | 5;
 export type BattleQuestionKind = 'zh-to-vi' | 'vi-to-zh' | 'listen-to-vi' | 'pinyin-to-vi';
-export type SkillId = 'slash' | 'dragon' | 'shield';
+export type SkillId = 'slash' | 'ice' | 'shield' | 'thunder' | 'dragon' | 'phoenix';
 
 export interface MonsterStage {
   id: string;
   name: string;
   hanziName: string;
   title: string;
+  defaultHsk: 2 | 3 | 4 | 5;
   element: 'water' | 'fire' | 'earth' | 'shadow';
   accent: string;
   glow: string;
@@ -33,6 +34,8 @@ export interface BattleSkill {
   baseDamage: number;
   healAmount: number;
   shieldBlock: boolean;
+  freezeSlow?: boolean;
+  critBonus?: boolean;
   color: string;
   glow: string;
 }
@@ -40,6 +43,7 @@ export interface BattleSkill {
 export interface BattleQuestion {
   id: string;
   kind: BattleQuestionKind;
+  hskLevel: 1 | 2 | 3 | 4 | 5;
   promptLabel: string;
   promptMain: string;
   promptSub?: string;
@@ -62,7 +66,8 @@ export const MONSTER_STAGES: MonsterStage[] = [
     id: 'jade-slime',
     name: 'Ngọc Long Con',
     hanziName: '翠玉幼龙',
-    title: 'Tiểu Thần Hồ Ngọc',
+    title: 'HSK 2 · Hồ Ngọc',
+    defaultHsk: 2,
     element: 'water',
     accent: '#10b981',
     glow: 'rgba(16, 185, 129, 0.52)',
@@ -72,14 +77,15 @@ export const MONSTER_STAGES: MonsterStage[] = [
     attack: 14,
     xpReward: 25,
     coinReward: 15,
-    taunt: 'Thử xem bé đọc chuẩn từ vựng không nào!',
-    defeatLine: 'Ái cha! Bé giỏi tiếng Trung quá đi!',
+    taunt: 'Thử xem bé nắm chắc từ vựng HSK 2 chưa nào!',
+    defeatLine: 'Ái cha! Bé giỏi HSK 2 quá đi!',
   },
   {
     id: 'fire-fox',
     name: 'Xích Viêm Hồ',
     hanziName: '赤炎狐',
-    title: 'Hồ Ly Đèn Lồng',
+    title: 'HSK 3 · Đèn Lồng',
+    defaultHsk: 3,
     element: 'fire',
     accent: '#f97316',
     glow: 'rgba(249, 115, 22, 0.56)',
@@ -89,42 +95,44 @@ export const MONSTER_STAGES: MonsterStage[] = [
     attack: 18,
     xpReward: 35,
     coinReward: 22,
-    taunt: 'Đuôi lửa của ta nhanh lắm đó!',
-    defeatLine: 'Chịu thua rồi! Tặng bé sao vàng này!',
+    taunt: 'Đuôi lửa HSK 3 của ta nhanh lắm đó!',
+    defeatLine: 'Chịu thua rồi! Tặng bé sao vàng HSK 3!',
   },
   {
     id: 'stone-golem',
     name: 'Kim Hạc Thần Sứ',
     hanziName: '金鹤神使',
-    title: 'Hộ Vệ Cổ Điện',
+    title: 'HSK 4 · Cổ Điện',
+    defaultHsk: 4,
     element: 'earth',
     accent: '#06b6d4',
     glow: 'rgba(56, 189, 248, 0.54)',
     imagePath: '/battle/monster-stone-golem.webp',
     backdropPath: '/shop/backdrop-palace-terrace.jpg',
-    maxHp: 190,
+    maxHp: 195,
     attack: 22,
     xpReward: 48,
     coinReward: 30,
-    taunt: 'Cánh hạc gió thần không dễ chạm vào đâu!',
-    defeatLine: 'Phong ấn cổ đã mở... Bé thật xuất sắc!',
+    taunt: 'Cánh hạc HSK 4 không dễ chạm vào đâu!',
+    defeatLine: 'Phong ấn HSK 4 đã mở... Bé thật xuất sắc!',
   },
   {
     id: 'shadow-dragon',
     name: 'Ám Diệm Thần Long',
     hanziName: '暗焰神龙',
-    title: 'TRÙM CUỐI HOÀNG CUNG',
+    title: 'HSK 5 · TRÙM CUỐI',
+    defaultHsk: 5,
     element: 'shadow',
     accent: '#ef4444',
     glow: 'rgba(239, 68, 68, 0.6)',
     imagePath: '/battle/monster-shadow-dragon.webp',
     backdropPath: '/shop/backdrop-palace-terrace.jpg',
-    maxHp: 250,
+    maxHp: 260,
     attack: 26,
-    xpReward: 80,
-    coinReward: 50,
-    taunt: 'Dám thách đấu Thần Long hoàng cung sao?',
-    defeatLine: 'Khôi Nguyên vô địch! Rồng thần xin bái phục!',
+    xpReward: 85,
+    coinReward: 55,
+    taunt: 'Dám thách đấu Thần Long trình độ HSK 5 sao?',
+    defeatLine: 'Khôi Nguyên vô địch HSK 5! Rồng thần xin bái phục!',
     isBoss: true,
   },
 ];
@@ -134,7 +142,7 @@ export const BATTLE_SKILLS: BattleSkill[] = [
     id: 'slash',
     name: 'Kiếm Ánh Sáng',
     hanzi: '光剑斩',
-    description: 'Sát thương ổn định + tích năng lượng',
+    description: 'Đòn nhanh ổn định · Không tốn NL',
     energyCost: 0,
     baseDamage: 42,
     healAmount: 0,
@@ -143,28 +151,68 @@ export const BATTLE_SKILLS: BattleSkill[] = [
     glow: 'rgba(56, 189, 248, 0.65)',
   },
   {
-    id: 'dragon',
-    name: 'Hỏa Long Trảm',
-    hanzi: '火龙破',
-    description: 'Tuyệt chiêu cực mạnh · Đòn chí mạng!',
-    energyCost: 50,
-    baseDamage: 92,
+    id: 'ice',
+    name: 'Băng Tiễn Hàn Nguyệt',
+    hanzi: '寒月冰箭',
+    description: 'Đóng băng: giảm 30% đòn quái kế',
+    energyCost: 25,
+    baseDamage: 54,
     healAmount: 0,
     shieldBlock: false,
-    color: '#f59e0b',
-    glow: 'rgba(245, 158, 11, 0.72)',
+    freezeSlow: true,
+    color: '#06b6d4',
+    glow: 'rgba(6, 182, 212, 0.65)',
   },
   {
     id: 'shield',
     name: 'Khiên Ngọc Bích',
     hanzi: '玉盾术',
-    description: 'Hồi 26 HP + chưởng nhẹ + chặn đòn kế',
+    description: 'Hồi 26 HP + chặn 75% đòn quái kế',
     energyCost: 30,
     baseDamage: 24,
     healAmount: 26,
     shieldBlock: true,
-    color: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.62)',
+    color: '#10b981',
+    glow: 'rgba(16, 185, 129, 0.62)',
+  },
+  {
+    id: 'thunder',
+    name: 'Lôi Đình Thiên Phạt',
+    hanzi: '天罚雷霆',
+    description: 'Sét giáng cực mạnh · Chí mạng cao',
+    energyCost: 40,
+    baseDamage: 76,
+    healAmount: 0,
+    shieldBlock: false,
+    critBonus: true,
+    color: '#8b5cf6',
+    glow: 'rgba(139, 92, 246, 0.68)',
+  },
+  {
+    id: 'dragon',
+    name: 'Hỏa Long Trảm',
+    hanzi: '火龙破',
+    description: 'Tuyệt chiêu lửa rồng · Chí mạng!',
+    energyCost: 50,
+    baseDamage: 94,
+    healAmount: 0,
+    shieldBlock: false,
+    critBonus: true,
+    color: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.72)',
+  },
+  {
+    id: 'phoenix',
+    name: 'Phượng Hoàng Tái Sinh',
+    hanzi: '凤凰涅槃',
+    description: 'Siêu chiêu: Hồi 40 HP + hủy diệt!',
+    energyCost: 65,
+    baseDamage: 112,
+    healAmount: 40,
+    shieldBlock: false,
+    critBonus: true,
+    color: '#ec4899',
+    glow: 'rgba(236, 72, 153, 0.72)',
   },
 ];
 
@@ -213,7 +261,11 @@ export function generateBattleQuestion(
     distractors.push(item);
   }
 
-  const kinds: BattleQuestionKind[] = ['zh-to-vi', 'vi-to-zh', 'listen-to-vi', 'pinyin-to-vi'];
+  const hskLevel = getVocabHskLevel(target);
+  const kinds: BattleQuestionKind[] =
+    hskLevel >= 4
+      ? ['zh-to-vi', 'vi-to-zh', 'listen-to-vi']
+      : ['zh-to-vi', 'vi-to-zh', 'listen-to-vi', 'pinyin-to-vi'];
   const kind = kinds[turnNumber % kinds.length];
   const allItems = shuffleArray([target, ...distractors]);
 
@@ -221,7 +273,8 @@ export function generateBattleQuestion(
     return {
       id: `${target.id}-${turnNumber}-v2z`,
       kind,
-      promptLabel: 'Chọn chữ Hán đúng để tung chiêu',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Chọn chữ Hán đúng để tung chiêu`,
       promptMain: target.meaning,
       promptSub: target.category ? `Chủ đề: ${target.category}` : undefined,
       audioText: target.hanzi,
@@ -229,7 +282,7 @@ export function generateBattleQuestion(
       options: allItems.map((it) => ({
         id: it.id,
         primary: it.hanzi,
-        secondary: it.pinyin,
+        secondary: hskLevel >= 5 ? undefined : it.pinyin,
         isCorrect: it.id === target.id,
       })),
     };
@@ -239,7 +292,8 @@ export function generateBattleQuestion(
     return {
       id: `${target.id}-${turnNumber}-l2v`,
       kind,
-      promptLabel: 'Nghe phát âm rồi chọn nghĩa đúng',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Nghe phát âm rồi chọn nghĩa đúng`,
       promptMain: '🔊 Bấm loa để nghe lại',
       promptSub: 'Nhận diện âm chuẩn để nạp chiêu!',
       audioText: target.hanzi,
@@ -257,9 +311,10 @@ export function generateBattleQuestion(
     return {
       id: `${target.id}-${turnNumber}-p2v`,
       kind,
-      promptLabel: 'Đọc Pinyin chọn nghĩa tiếng Việt',
+      hskLevel,
+      promptLabel: `HSK ${hskLevel} · Đọc Pinyin chọn nghĩa tiếng Việt`,
       promptMain: target.pinyin,
-      promptSub: target.category ? `HSK ${getVocabHskLevel(target)} · ${target.category}` : undefined,
+      promptSub: target.category ? `Chủ đề: ${target.category}` : undefined,
       audioText: target.hanzi,
       target,
       options: allItems.map((it) => ({
@@ -274,9 +329,10 @@ export function generateBattleQuestion(
   return {
     id: `${target.id}-${turnNumber}-z2v`,
     kind,
-    promptLabel: 'Nghĩa đúng của từ này là gì?',
+    hskLevel,
+    promptLabel: `HSK ${hskLevel} · Nghĩa đúng của từ này là gì?`,
     promptMain: target.hanzi,
-    promptSub: target.pinyin,
+    promptSub: hskLevel >= 5 && target.exampleHanzi ? target.exampleHanzi : target.pinyin,
     audioText: target.hanzi,
     target,
     options: allItems.map((it) => ({
@@ -294,8 +350,17 @@ export function calculateSkillDamage(
 ): { damage: number; isCrit: boolean } {
   if (skill.baseDamage <= 0) return { damage: 0, isCrit: false };
   const comboMult = 1 + Math.min(combo, 5) * 0.14;
-  const isCrit = skill.id === 'dragon' || combo >= 3;
-  const critMult = skill.id === 'dragon' ? 1.2 : isCrit ? 1.25 : 1;
+  const isCrit = Boolean(skill.critBonus) || combo >= 3;
+  const critMult =
+    skill.id === 'phoenix'
+      ? 1.25
+      : skill.id === 'dragon'
+        ? 1.2
+        : skill.id === 'thunder'
+          ? 1.18
+          : isCrit
+            ? 1.25
+            : 1;
   return {
     damage: Math.round(skill.baseDamage * comboMult * critMult),
     isCrit,
@@ -304,12 +369,18 @@ export function calculateSkillDamage(
 
 export function calculateMonsterAttackDamage(
   stage: MonsterStage,
-  hasShield: boolean
-): { damage: number; blocked: boolean } {
+  hasShield: boolean,
+  isFrozen = false
+): { damage: number; blocked: boolean; slowed: boolean } {
+  const base = isFrozen ? Math.round(stage.attack * 0.7) : stage.attack;
   if (hasShield) {
-    return { damage: Math.max(3, Math.round(stage.attack * 0.25)), blocked: true };
+    return {
+      damage: Math.max(3, Math.round(base * 0.25)),
+      blocked: true,
+      slowed: isFrozen,
+    };
   }
-  return { damage: stage.attack, blocked: false };
+  return { damage: base, blocked: false, slowed: isFrozen };
 }
 
 export function computeBattleRewards(

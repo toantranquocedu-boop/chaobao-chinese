@@ -5,6 +5,7 @@ import {
   Heart,
   RotateCcw,
   Shield,
+  Snowflake,
   Sparkles,
   Sword,
   Swords,
@@ -75,7 +76,7 @@ export function MonsterBattleModal({
 }: MonsterBattleModalProps) {
   const heroPortrait = useMemo(() => getCharacter3DPortrait(equippedCostume), [equippedCostume]);
 
-  const [hskFilter, setHskFilter] = useState<BattleHskFilter>('all');
+  const [hskFilter, setHskFilter] = useState<BattleHskFilter>(MONSTER_STAGES[0].defaultHsk);
   const [stageIndex, setStageIndex] = useState(0);
   const [defeatedIds, setDefeatedIds] = useState<string[]>([]);
 
@@ -85,6 +86,7 @@ export function MonsterBattleModal({
   const [monsterHp, setMonsterHp] = useState(stage.maxHp);
   const [energy, setEnergy] = useState(35);
   const [shieldActive, setShieldActive] = useState(false);
+  const [monsterFrozen, setMonsterFrozen] = useState(false);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -108,7 +110,7 @@ export function MonsterBattleModal({
   const timersRef = useRef<number[]>([]);
 
   const [question, setQuestion] = useState<BattleQuestion>(() =>
-    generateBattleQuestion('all', recentIdsRef.current, 0)
+    generateBattleQuestion(MONSTER_STAGES[0].defaultHsk, recentIdsRef.current, 0)
   );
 
   const clearTimers = useCallback(() => {
@@ -148,6 +150,7 @@ export function MonsterBattleModal({
       setMonsterHp(targetStage.maxHp);
       setEnergy(35);
       setShieldActive(false);
+      setMonsterFrozen(false);
       setCombo(0);
       setMaxCombo(0);
       setCorrectCount(0);
@@ -265,25 +268,28 @@ export function MonsterBattleModal({
     // Wrong answer -> Monster attacks immediately!
     setCombo(0);
     setPhase('animating');
-    const atk = calculateMonsterAttackDamage(stage, shieldActive);
+    const atk = calculateMonsterAttackDamage(stage, shieldActive, monsterFrozen);
     setMonsterAnim('attack');
     setActiveSkillFx('monster');
     setBannerText(
       atk.blocked
         ? `Khiên Ngọc Bích chặn đòn từ ${stage.name}!`
-        : `${stage.name} phản công!`
+        : atk.slowed
+          ? `${stage.name} bị đóng băng nên phản công yếu hơn!`
+          : `${stage.name} phản công!`
     );
 
     schedule(() => {
       setArenaShake(true);
       setHeroAnim('hit');
+      if (monsterFrozen) setMonsterFrozen(false);
       if (atk.blocked) {
         setShieldActive(false);
         playBattleSfx('blocked', soundFx);
         pushFloater('hero', `CHẶN! -${atk.damage}`, 'shield');
       } else {
         playBattleSfx('monsterHit', soundFx);
-        pushFloater('hero', `-${atk.damage} HP`, 'damage');
+        pushFloater('hero', atk.slowed ? `BĂNG -${atk.damage} HP` : `-${atk.damage} HP`, 'damage');
       }
       const nextHeroHp = Math.max(0, heroHp - atk.damage);
       setHeroHp(nextHeroHp);
@@ -320,6 +326,10 @@ export function MonsterBattleModal({
     }
     if (skill.shieldBlock) {
       setShieldActive(true);
+    }
+    if (skill.freezeSlow) {
+      setMonsterFrozen(true);
+      pushFloater('monster', 'ĐÓNG BĂNG -30%', 'shield');
     }
 
     schedule(() => {
@@ -404,9 +414,9 @@ export function MonsterBattleModal({
                   role="tab"
                   aria-selected={active}
                   className={`mb-stage-pill ${active ? 'is-active' : ''} ${st.isBoss ? 'is-boss' : ''}`}
-                  onClick={() => startStage(idx, hskFilter)}
+                  onClick={() => startStage(idx, st.defaultHsk)}
                 >
-                  <span>{st.isBoss ? '👑 ' : ''}{st.name}</span>
+                  <span>{st.isBoss ? '👑 ' : ''}{st.name} · HSK {st.defaultHsk}</span>
                   {cleared && <strong className="mb-cleared-dot" aria-label="Đã thắng">✓</strong>}
                 </button>
               );
@@ -483,6 +493,7 @@ export function MonsterBattleModal({
                 />
               </div>
               <div className="mb-sub-hud is-right">
+                {monsterFrozen && <span className="mb-frozen-chip">❄ Đóng băng</span>}
                 <span className="mb-monster-tag">{stage.hanziName} · {stage.title}</span>
               </div>
             </div>
@@ -517,8 +528,11 @@ export function MonsterBattleModal({
             {activeSkillFx && (
               <div className={`mb-fx-layer is-${activeSkillFx}`} aria-hidden="true">
                 {activeSkillFx === 'slash' && <div className="mb-fx-slash" />}
-                {activeSkillFx === 'dragon' && <div className="mb-fx-dragon" />}
+                {activeSkillFx === 'ice' && <div className="mb-fx-ice" />}
                 {activeSkillFx === 'shield' && <div className="mb-fx-shield" />}
+                {activeSkillFx === 'thunder' && <div className="mb-fx-thunder" />}
+                {activeSkillFx === 'dragon' && <div className="mb-fx-dragon" />}
+                {activeSkillFx === 'phoenix' && <div className="mb-fx-phoenix" />}
                 {activeSkillFx === 'monster' && <div className="mb-fx-monster" />}
               </div>
             )}
@@ -609,7 +623,17 @@ export function MonsterBattleModal({
                   const locked = energy < skill.energyCost;
                   const preview = calculateSkillDamage(skill, combo);
                   const Icon =
-                    skill.id === 'dragon' ? Flame : skill.id === 'shield' ? Shield : Sword;
+                    skill.id === 'dragon'
+                      ? Flame
+                      : skill.id === 'shield'
+                        ? Shield
+                        : skill.id === 'ice'
+                          ? Snowflake
+                          : skill.id === 'thunder'
+                            ? Zap
+                            : skill.id === 'phoenix'
+                              ? Sparkles
+                              : Sword;
                   return (
                     <button
                       key={skill.id}
@@ -725,9 +749,11 @@ export function MonsterBattleModal({
                   <button
                     type="button"
                     className="mb-next-btn"
-                    onClick={() => startStage(stageIndex + 1, hskFilter)}
+                    onClick={() =>
+                      startStage(stageIndex + 1, MONSTER_STAGES[stageIndex + 1].defaultHsk)
+                    }
                   >
-                    Quái tiếp theo →
+                    Quái tiếp theo (HSK {MONSTER_STAGES[stageIndex + 1].defaultHsk}) →
                   </button>
                 )}
                 <button type="button" className="mb-close-secondary" onClick={onClose}>

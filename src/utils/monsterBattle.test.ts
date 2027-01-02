@@ -10,8 +10,13 @@ import {
   computeBattleRewards,
 } from './monsterBattle';
 
-test('Monster battle has 4 escalating stages culminating in a boss', () => {
+test('Monster battle has 4 escalating stages matching HSK 2..5 and 6 skills', () => {
   assert.equal(MONSTER_STAGES.length, 4);
+  assert.equal(BATTLE_SKILLS.length, 6);
+  assert.deepEqual(
+    MONSTER_STAGES.map((s) => s.defaultHsk),
+    [2, 3, 4, 5]
+  );
   for (let i = 1; i < MONSTER_STAGES.length; i += 1) {
     assert.ok(MONSTER_STAGES[i].maxHp > MONSTER_STAGES[i - 1].maxHp);
     assert.ok(MONSTER_STAGES[i].attack > MONSTER_STAGES[i - 1].attack);
@@ -38,19 +43,24 @@ test('generateBattleQuestion returns 4 unique options with exactly 1 correct ans
   }
 });
 
-test('Skill damage scales with combo and shield mitigates monster attack', () => {
+test('Skill damage scales with combo, ice freezes, and shield mitigates monster attack', () => {
   const slash = BATTLE_SKILLS.find((s) => s.id === 'slash')!;
   const dragon = BATTLE_SKILLS.find((s) => s.id === 'dragon')!;
+  const phoenix = BATTLE_SKILLS.find((s) => s.id === 'phoenix')!;
   const low = calculateSkillDamage(slash, 1);
   const high = calculateSkillDamage(slash, 4);
   assert.ok(high.damage > low.damage);
   assert.equal(high.isCrit, true);
   assert.equal(calculateSkillDamage(dragon, 1).isCrit, true);
+  assert.ok(calculateSkillDamage(phoenix, 1).damage > calculateSkillDamage(dragon, 1).damage);
 
   const stage = MONSTER_STAGES[1];
-  const unshielded = calculateMonsterAttackDamage(stage, false);
-  const shielded = calculateMonsterAttackDamage(stage, true);
+  const unshielded = calculateMonsterAttackDamage(stage, false, false);
+  const frozen = calculateMonsterAttackDamage(stage, false, true);
+  const shielded = calculateMonsterAttackDamage(stage, true, false);
   assert.equal(unshielded.blocked, false);
+  assert.equal(frozen.slowed, true);
+  assert.ok(frozen.damage < unshielded.damage);
   assert.equal(shielded.blocked, true);
   assert.ok(shielded.damage < unshielded.damage);
 });

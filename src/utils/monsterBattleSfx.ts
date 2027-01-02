@@ -41,7 +41,18 @@ function playOsc(
  * Synthesized 60fps-friendly RPG combat sound effects via Web Audio API.
  */
 export function playBattleSfx(
-  kind: 'charge' | 'slash' | 'dragon' | 'shield' | 'monsterHit' | 'blocked' | 'victory' | 'defeat',
+  kind:
+    | 'charge'
+    | 'slash'
+    | 'ice'
+    | 'shield'
+    | 'thunder'
+    | 'dragon'
+    | 'phoenix'
+    | 'monsterHit'
+    | 'blocked'
+    | 'victory'
+    | 'defeat',
   enabled = true
 ): void {
   if (!enabled) return;
@@ -56,6 +67,25 @@ export function playBattleSfx(
   if (kind === 'slash') {
     playOsc(ctx, 1180, 240, 0, 0.16, 0.09, 'sawtooth');
     playOsc(ctx, 620, 140, 0.06, 0.14, 0.07, 'triangle');
+    return;
+  }
+  if (kind === 'ice') {
+    playOsc(ctx, 1320, 880, 0, 0.14, 0.065, 'sine');
+    playOsc(ctx, 1760, 1046, 0.05, 0.18, 0.06, 'triangle');
+    playOsc(ctx, 2093, 1568, 0.11, 0.2, 0.045, 'sine');
+    return;
+  }
+  if (kind === 'thunder') {
+    playOsc(ctx, 980, 110, 0, 0.14, 0.11, 'sawtooth');
+    playOsc(ctx, 420, 74, 0.06, 0.28, 0.1, 'square');
+    playOsc(ctx, 1480, 260, 0.02, 0.12, 0.07, 'triangle');
+    return;
+  }
+  if (kind === 'phoenix') {
+    playOsc(ctx, 523, 1046, 0, 0.2, 0.08, 'triangle');
+    playOsc(ctx, 659, 1318, 0.07, 0.24, 0.085, 'sine');
+    playOsc(ctx, 320, 110, 0.14, 0.34, 0.095, 'sawtooth');
+    playOsc(ctx, 1568, 2093, 0.22, 0.28, 0.065, 'sine');
     return;
   }
   if (kind === 'dragon') {
