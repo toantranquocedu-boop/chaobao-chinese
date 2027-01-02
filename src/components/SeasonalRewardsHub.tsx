@@ -723,23 +723,6 @@ export function SeasonalRewardsHub({
               <div className="wardrobe-pedestal">
                 <CustomizableCharacter equipped={progress.equippedCostume} fullBleed />
                 <div className="wardrobe-pedestal-vignette" aria-hidden="true" />
-                {(['hat', 'outfit', 'bottom', 'accessory'] as WearableSlot[]).map((slot) => {
-                  const eqId = progress.equippedCostume[slot];
-                  const item = eqId ? WEARABLE_MAP[eqId] : null;
-                  if (!item) return null;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      className={`wardrobe-live-pin slot-${slot}`}
-                      title={`Đang mang: ${item.name} (${item.hanzi}) — Chạm để nghe`}
-                      onClick={() => speakChinese(item.hanzi, progress.settings.speechRate)}
-                    >
-                      <WearablePreviewIcon itemId={item.id} size={44} slot={item.slot} />
-                      <span>{item.name}</span>
-                    </button>
-                  );
-                })}
               </div>
 
               {/* Active Equipped Chinese Vocab List */}

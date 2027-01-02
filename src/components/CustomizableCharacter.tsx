@@ -74,6 +74,10 @@ export function getCharacter3DPortrait(equipped: EquippedCostume): {
  * Studio-rendered 3D Pixar / Pop Mart figurine component used across the header,
  * learning path, mock exam certificates, gift cards, and imperial wardrobe stage.
  */
+const FEET_OVERLAY_MAP: Record<string, string> = {
+  'bottom-winter-boots': '/shop/overlays/feet-bottom-winter-boots.webp',
+};
+
 export function CustomizableCharacter({
   equipped,
   size = 180,
@@ -81,16 +85,29 @@ export function CustomizableCharacter({
   fullBleed = false,
 }: CustomizableCharacterProps) {
   const portrait = getCharacter3DPortrait(equipped);
+  const feetOverlay = equipped.bottom ? FEET_OVERLAY_MAP[equipped.bottom] : undefined;
   const isAvatar = !fullBleed && size <= 72;
 
   if (fullBleed) {
     return (
-      <img
-        src={portrait.src}
-        alt={portrait.label}
-        className={`chao-3d-fullbleed ${className}`.trim()}
-        referrerPolicy="no-referrer"
-      />
+      <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
+        <img
+          src={portrait.src}
+          alt={portrait.label}
+          className={`chao-3d-fullbleed ${className}`.trim()}
+          referrerPolicy="no-referrer"
+        />
+        {feetOverlay && (
+          <img
+            src={feetOverlay}
+            alt=""
+            aria-hidden="true"
+            className="chao-3d-fullbleed chao-3d-overlay"
+            style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
+            referrerPolicy="no-referrer"
+          />
+        )}
+      </span>
     );
   }
 
@@ -115,6 +132,22 @@ export function CustomizableCharacter({
         }}
         referrerPolicy="no-referrer"
       />
+      {!isAvatar && feetOverlay && (
+        <img
+          src={feetOverlay}
+          alt=""
+          aria-hidden="true"
+          className="chao-3d-img"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            objectPosition: '50% 42%',
+            pointerEvents: 'none',
+            zIndex: 2,
+          }}
+          referrerPolicy="no-referrer"
+        />
+      )}
     </span>
   );
 }
