@@ -88,21 +88,25 @@ export function MonsterBattle3DCanvas({
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0a1426, 0.048);
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
-    camera.position.set(0, 3.0, 9.2);
-    camera.lookAt(0, 1.35, 0);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 60);
+    camera.position.set(0, 2.75, 8.8);
+    camera.lookAt(0, 1.38, 0);
 
-    // 3-point + dramatic rim lighting
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.15);
+    // 3-point + dramatic rim lighting + soft front fill so sculpted faces read clearly
+    const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.45);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
-    keyLight.position.set(-4, 8, 6);
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.55);
+    keyLight.position.set(-4, 8, 7);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(accentColor.getHex(), 1.6);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 1.1);
+    fillLight.position.set(3, 3, 8);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(accentColor.getHex(), 1.9);
     rimLight.position.set(5, 4, -5);
     scene.add(rimLight);
 
@@ -323,11 +327,11 @@ export function MonsterBattle3DCanvas({
 
       // Camera shake & subtle attack zoom
       s.shake = Math.max(0, s.shake - dt * 0.75);
-      const camZoom = s.activeSkillFx ? 8.3 : 9.2;
+      const camZoom = s.activeSkillFx ? 8.1 : 8.8;
       camera.position.z += (camZoom - camera.position.z) * Math.min(1, dt * 5);
       camera.position.x = (Math.random() - 0.5) * s.shake;
-      camera.position.y = 3.0 + (Math.random() - 0.5) * s.shake * 0.7;
-      camera.lookAt(0, 1.35, 0);
+      camera.position.y = 2.75 + (Math.random() - 0.5) * s.shake * 0.7;
+      camera.lookAt(0, 1.38, 0);
 
       // Lantern & ember ambience
       lanterns.forEach((l, i) => {
@@ -390,7 +394,11 @@ export function MonsterBattle3DCanvas({
         monsterRig.orb.rotation.y = t * 1.6;
       }
       if (monsterRig.halo) {
-        monsterRig.halo.rotation.z = t * 0.8 * slow;
+        if (stageId === 'shadow-dragon') {
+          monsterRig.halo.rotation.y = t * 0.85 * slow;
+        } else {
+          monsterRig.halo.rotation.z = t * 0.8 * slow;
+        }
       }
 
       if (s.monsterAnim === 'attack') {
