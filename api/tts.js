@@ -161,11 +161,11 @@ export default async function handler(req, res) {
     }
   }
 
-  // Fallback 2: Google Translate TTS MP3 (last-resort safety net)
+  // Fallback 2: Google Translate TTS MP3 (last-resort safety net, short cache so neural recovers quickly)
   try {
     const mp3 = await fetchGoogleTtsMp3(text, lang);
     res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
     res.setHeader('X-TTS-Provider', 'gtts-mp3');
     return res.status(200).send(mp3);
   } catch (err) {

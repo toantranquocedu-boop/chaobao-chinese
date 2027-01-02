@@ -81,7 +81,9 @@ function pickMandarinVoice(): SpeechSynthesisVoice | null {
   if (!voices.length) return cachedZhVoice;
   const preferred = [
     (v: SpeechSynthesisVoice) =>
-      v.lang === 'zh-CN' && /xiaoxiao|yunxi|tingting|meijia|google/i.test(v.name),
+      v.lang === 'zh-CN' && /xiaoxiao|tingting|meijia|huihui|yaoyao/i.test(v.name),
+    (v: SpeechSynthesisVoice) =>
+      v.lang === 'zh-CN' && /google/i.test(v.name),
     (v: SpeechSynthesisVoice) => v.lang === 'zh-CN',
     (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith('zh-cn'),
     (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith('zh'),
@@ -185,14 +187,14 @@ async function fetchTtsUrl(
 ): Promise<string | null> {
   if (typeof window === 'undefined') return null;
   const normRate = rate <= 0.78 ? 0.78 : rate >= 0.96 ? 1.0 : 0.9;
-  const key = `${lang}::${gender}::${normRate}::${text}`;
+  const key = `neural2::${lang}::${gender}::${normRate}::${text}`;
   const cached = ttsUrlCache.get(key);
   if (cached) return cached;
 
   const inflight = ttsInflightCache.get(key);
   if (inflight) return inflight;
 
-  const url = `/api/tts?lang=${lang}&gender=${gender}&rate=${normRate}&text=${encodeURIComponent(text)}`;
+  const url = `/api/tts?v=neural2&lang=${lang}&gender=${gender}&rate=${normRate}&text=${encodeURIComponent(text)}`;
   const task = fetch(url, { method: 'GET' })
     .then(async (res) => {
       if (!res.ok) return null;
