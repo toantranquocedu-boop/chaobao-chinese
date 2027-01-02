@@ -22528,12 +22528,13 @@ html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pin
   overflow: hidden;
   min-height: 92px;
   border-radius: 18px !important;
+  background-color: var(--h5-banner-color, #0369a1) !important;
   background-image:
-    linear-gradient(94deg, var(--h5-banner-color, #0369a1) 0%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 88%, transparent) 44%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 42%, transparent) 72%, rgba(15, 23, 42, 0.14) 100%),
+    linear-gradient(94deg, var(--h5-banner-color, #0369a1) 0%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 90%, transparent) 42%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 36%, transparent) 72%, rgba(15, 23, 42, 0.14) 100%),
     var(--h5-banner-img) !important;
-  background-size: cover !important;
-  background-position: right center !important;
-  background-repeat: no-repeat !important;
+  background-size: 100% 100%, cover !important;
+  background-position: center, right center !important;
+  background-repeat: no-repeat, no-repeat !important;
   box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
@@ -22635,14 +22636,18 @@ html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pin
 .hsk5-tab-hero {
   display: flex;
   align-items: center;
-  padding: 13px 16px;
+  min-height: 68px;
+  padding: 14px 18px;
   margin-bottom: 12px;
   border-radius: 14px;
+  overflow: hidden;
+  background-color: #0f172a;
   background-image:
-    linear-gradient(96deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.72) 58%, rgba(15, 23, 42, 0.26) 100%),
+    linear-gradient(96deg, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.72) 56%, rgba(15, 23, 42, 0.22) 100%),
     var(--h5-tab-img);
-  background-size: cover;
-  background-position: right center;
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
   color: #f8fafc;
   box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.35);
 }
@@ -22683,7 +22688,18 @@ html[data-theme='light'] .hsk5-syn-card {
 html[data-theme='light'] .hsk5-exam-card {
   border-radius: 16px !important;
   border-left: 4px solid #0284c7 !important;
+  padding-right: 16px !important;
   box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-theme='light'] .hsk5-exam-card .hsk5-exam-meta {
+  gap: 8px;
+  padding-right: 2px;
+}
+
+html[data-theme='light'] .hsk5-exam-card .hsk5-exam-xp {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 html[data-theme='light'] .hsk5-exam-card.is-full-exam {

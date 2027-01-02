@@ -24,7 +24,7 @@ export const HSK5_READING_IMAGES: Record<string, string> = {
 /** Scenic 16:9 mini-banner artwork for Trung tâm Tinh thông HSK 5 tabs */
 export const HSK5_TAB_BANNERS: Record<string, string> = {
   synonyms: hsk5SceneStudy,
-  writing: hsk5HeroBanner,
+  writing: hsk5SceneLijiang,
   dictation: hsk5SceneGuilin,
   exams: hsk5SceneShanghai,
   challenge: hsk5SceneDunhuang,

@@ -455,7 +455,7 @@ export function LearningPath({
                   borderBottomColor: palette.border,
                   ...(unit.level === 5 && getHsk5UnitImage(unit.id)
                     ? {
-                        ['--h5-banner-color' as string]: palette.bg,
+                        ['--h5-banner-color' as string]: unit.color,
                         ['--h5-banner-img' as string]: `url(${getHsk5UnitImage(unit.id)!})`,
                       }
                     : {}),
