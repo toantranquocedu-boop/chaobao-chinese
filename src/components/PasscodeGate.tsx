@@ -23,9 +23,9 @@ export function PasscodeGate({
   const [remember, setRemember] = useState(true);
   const findAccountByPin = (code: string): AccountId | null => {
     const norm = code.trim().toUpperCase();
-    const p26 = (accountPasscodes['2026'] || '2026').trim().toUpperCase();
+    const p26 = (accountPasscodes['2026'] || 'KN2026').trim().toUpperCase();
     const p27 = (accountPasscodes['2027'] || 'T2027').trim().toUpperCase();
-    if (norm === p26 || norm === '2026') return '2026';
+    if (norm === p26 || norm === 'KN2026') return '2026';
     if (norm === p27 || norm === 'T2027') return '2027';
     return null;
   };
@@ -58,7 +58,7 @@ export function PasscodeGate({
     }
   };
 
-  const maxLen = Math.max(5, accountPasscodes['2026'].length, accountPasscodes['2027'].length);
+  const maxLen = Math.max(6, accountPasscodes['2026'].length, accountPasscodes['2027'].length);
 
   const popDigit = () => {
     setError('');

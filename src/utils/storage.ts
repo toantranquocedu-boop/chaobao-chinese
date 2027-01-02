@@ -32,7 +32,7 @@ export function setActiveAccount(accountId: AccountId): void {
 }
 
 export function getDefaultPasscode(accountId: AccountId): string {
-  return accountId === '2027' ? 'T2027' : '2026';
+  return accountId === '2027' ? 'T2027' : 'KN2026';
 }
 
 export function getDefaultChildName(accountId: AccountId): string {
@@ -67,7 +67,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   geminiApiKey: '',
   aiVoiceAutoSpeak: true,
   passcodeEnabled: true,
-  passcode: '2026',
+  passcode: 'KN2026',
   lessonsPerPiece: 4,
   activeSeason: 'winter',
   duplicateThreshold: 8,
@@ -236,7 +236,9 @@ export function loadProgress(accountId: AccountId = getActiveAccount()): UserPro
         passcode:
           accountId === '2027' && (!parsed.settings?.passcode || parsed.settings.passcode === '2027')
             ? 'T2027'
-            : (parsed.settings?.passcode || getDefaultPasscode(accountId)),
+            : accountId === '2026' && (!parsed.settings?.passcode || parsed.settings.passcode === '2026')
+              ? 'KN2026'
+              : (parsed.settings?.passcode || getDefaultPasscode(accountId)),
       },
     };
   } catch {

@@ -183,11 +183,11 @@ export function App() {
     }
   }, []);
 
-  // One-time requested reset of ONLY the "Du lịch" travel section for account 2026
-  // (keeps XP, Xu, Cards, Outfits, HSK lessons & account 2027 100% intact!)
+  // One-time requested reset of ONLY the "Du lịch" travel section for account 2026 (v2)
+  // (keeps XP, Xu, Cards, Outfits, HSK lessons, SRS & account 2027 100% intact!)
   useEffect(() => {
     if (activeAccount !== '2026') return;
-    const RESET_KEY = 'chaobao-travel-reset-2026-v1';
+    const RESET_KEY = 'chaobao-travel-reset-2026-v2';
     try {
       if (window.localStorage.getItem(RESET_KEY) === '1') return;
       window.localStorage.setItem(RESET_KEY, '1');
@@ -927,7 +927,7 @@ export function App() {
     return (
       <PasscodeGate
         accountPasscodes={{
-          '2026': p2026.settings.passcode || '2026',
+          '2026': p2026.settings.passcode && p2026.settings.passcode !== '2026' ? p2026.settings.passcode : 'KN2026',
           '2027': p2027.settings.passcode && p2027.settings.passcode !== '2027' ? p2027.settings.passcode : 'T2027',
         }}
         accountNames={{

@@ -332,7 +332,7 @@ export function ProfileModal({
               <div>
                 <strong>Khóa mật khẩu vào app</strong>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  Mặc định: <code>2026</code> (anh có thể đổi số bên cạnh)
+                  Mặc định: <code>{accountId === '2027' ? 'T2027' : 'KN2026'}</code> (anh có thể đổi bên cạnh)
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -342,7 +342,7 @@ export function ProfileModal({
                   value={progress.settings.passcode}
                   onChange={(e) =>
                     onUpdateSettings({
-                      passcode: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || (accountId === '2027' ? 'T2027' : '2026'),
+                      passcode: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || (accountId === '2027' ? 'T2027' : 'KN2026'),
                     })
                   }
                   aria-label="Đổi mật khẩu đăng nhập"
