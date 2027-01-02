@@ -2,12 +2,17 @@ import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  Image as ImageIcon,
   Loader2,
   PenTool,
   RotateCcw,
   Sparkles,
   Volume2,
 } from 'lucide-react';
+import {
+  HSK5_Q100_PICTURE_PROMPTS,
+  gradePictureEssay,
+} from '../data/hsk5CbtData';
 import {
   HSK5_ESSAY_PROMPTS,
   HSK5_KEY_HANZI,
@@ -38,7 +43,11 @@ export function Hsk5WritingStudio({
   onEssayGraded,
   onHanziDone,
 }: Hsk5WritingStudioProps) {
-  const [mode, setMode] = useState<'essay' | 'hanzi'>('essay');
+  const [mode, setMode] = useState<'essay' | 'picture' | 'hanzi'>('essay');
+  const [picIdx, setPicIdx] = useState(0);
+  const [picText, setPicText] = useState('');
+  const [picResult, setPicResult] = useState<{ score: number; hanziCount: number; matchedVocab: string[]; feedbackVi: string } | null>(null);
+  const [picShowSample, setPicShowSample] = useState(false);
   const [promptIdx, setPromptIdx] = useState(0);
   const [essayText, setEssayText] = useState('');
   const [grading, setGrading] = useState(false);
@@ -120,7 +129,16 @@ export function Hsk5WritingStudio({
           className={`hsk5-subswitch-btn ${mode === 'essay' ? 'is-active' : ''}`}
           onClick={() => setMode('essay')}
         >
-          <Sparkles size={15} /> Chấm bài văn 80 chữ ({HSK5_ESSAY_PROMPTS.length} đề)
+          <Sparkles size={15} /> Q99: 5 từ khóa ({HSK5_ESSAY_PROMPTS.length} đề)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'picture'}
+          className={`hsk5-subswitch-btn ${mode === 'picture' ? 'is-active' : ''}`}
+          onClick={() => setMode('picture')}
+        >
+          <ImageIcon size={15} /> Q100: Nhìn tranh ({HSK5_Q100_PICTURE_PROMPTS.length} đề)
         </button>
         <button
           type="button"
@@ -359,7 +377,140 @@ export function Hsk5WritingStudio({
         </div>
       )}
 
-      {/* ============ SUB-MODE 2: HANZI STROKE-ORDER STUDIO ============ */}
+      {/* ============ SUB-MODE 2: Q100 PICTURE-BASED 80-CHAR ESSAY ============ */}
+      {mode === 'picture' && (() => {
+        const curPic = HSK5_Q100_PICTURE_PROMPTS[picIdx] ?? HSK5_Q100_PICTURE_PROMPTS[0];
+        const picCount = countHanziChars(picText);
+        return (
+          <div className="hsk5-essay-wrap">
+            <div className="hsk5-prompt-strip">
+              {HSK5_Q100_PICTURE_PROMPTS.map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`hsk5-prompt-chip ${idx === picIdx ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setPicIdx(idx);
+                    setPicText('');
+                    setPicResult(null);
+                    setPicShowSample(false);
+                  }}
+                >
+                  <strong>Q100 · Đề {idx + 1}</strong>
+                  <span>{p.titleVi}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="hsk5-q-card">
+              <div className="cbt-pic-wrap">
+                <img src={curPic.imageSrc} alt={curPic.imageAlt} className="cbt-pic-img" />
+              </div>
+              <div className="hsk5-outline-box">
+                <strong>Gợi ý dàn ý Q100 (~80 chữ Hán):</strong>
+                <ul>
+                  {curPic.sceneHintsVi.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="cbt-kw-row">
+                {curPic.suggestedVocab.map((w) => {
+                  const used = picText.includes(w);
+                  return (
+                    <button
+                      key={w}
+                      type="button"
+                      className={`hsk5-kw-btn ${used ? 'is-used' : ''}`}
+                      onClick={() => {
+                        setPicText((prev) => `${prev}${w}`);
+                        if (soundFx) playChime('tap', soundFx);
+                      }}
+                    >
+                      <span className="hanzi">{w}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="cbt-char-count">
+                Số chữ Hán hiện tại: <strong>{picCount}</strong> / {curPic.targetMinChars}–{curPic.targetMaxChars} chữ
+              </div>
+              <textarea
+                className="hsk5-essay-textarea hanzi"
+                rows={5}
+                value={picText}
+                onChange={(e) => setPicText(e.target.value)}
+                placeholder="Quan sát bức tranh và gõ đoạn văn tiếng Trung khoảng 80 chữ Hán..."
+              />
+              <div className="hsk5-essay-actions">
+                <button
+                  type="button"
+                  className="btn btn-sun btn-sm"
+                  disabled={picCount < 8}
+                  onClick={() => {
+                    const res = gradePictureEssay(curPic, picText);
+                    setPicResult(res);
+                    const xp = res.score >= 80 ? 55 : 32;
+                    onEssayGraded(xp, res.score >= 80 ? 22 : 12, res.score, `Q100: ${curPic.titleVi}`);
+                    if (soundFx) playChime('complete', soundFx);
+                  }}
+                >
+                  <Sparkles size={16} /> Chấm bài Q100
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => setPicShowSample((v) => !v)}
+                >
+                  {picShowSample ? 'Ẩn bài mẫu' : 'Xem bài mẫu'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => {
+                    setPicText('');
+                    setPicResult(null);
+                  }}
+                >
+                  <RotateCcw size={15} /> Viết lại
+                </button>
+              </div>
+              {picResult && (
+                <div className="hsk5-grade-panel" style={{ marginTop: 12 }}>
+                  <div className="hsk5-grade-head">
+                    <div className="hsk5-grade-score">
+                      <strong>{picResult.score}</strong>/100
+                    </div>
+                    <div className="hsk5-grade-meta">
+                      <p>{picResult.feedbackVi}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {picShowSample && (
+                <div className="hsk5-sample-box" style={{ marginTop: 12 }}>
+                  <div className="hsk5-sample-head">
+                    <strong>Bài văn mẫu Q100 ({countHanziChars(curPic.sampleHanzi)} chữ)</strong>
+                    <button
+                      type="button"
+                      className="hsk5-inline-play"
+                      onClick={() => speakChinese(curPic.sampleHanzi, speechRate)}
+                      aria-label="Nghe bài mẫu Q100"
+                    >
+                      <Volume2 size={15} />
+                    </button>
+                  </div>
+                  <p className="hsk5-sample-zh hanzi">{curPic.sampleHanzi}</p>
+                  {showPinyin && <ToneText text={curPic.samplePinyin} className="hsk5-pinyin-sm" />}
+                  <p className="hsk5-sample-vi">{curPic.sampleMeaningVi}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ============ SUB-MODE 3: HANZI STROKE-ORDER STUDIO ============ */}
       {mode === 'hanzi' && (
         <div className="hsk5-hanzi-studio">
           <div className="hsk5-unit-filter">

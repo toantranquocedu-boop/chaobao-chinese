@@ -327,7 +327,7 @@ export function Hsk5MasteryModal({
             }}
           >
             <PenTool size={15} />
-            <span>Viết &amp; Bài văn</span>
+            <span>Viết (Q99/Q100)</span>
           </button>
           <button
             type="button"
@@ -647,6 +647,7 @@ export function Hsk5MasteryModal({
               speechRate={speechRate}
               soundFx={soundFx}
               onCompleteExam={onCompleteExam}
+              onRecordMistake={onRecordMistake}
             />
           )}
 

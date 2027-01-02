@@ -17,6 +17,7 @@ import {
   type Hsk5CbtPaper,
 } from '../data/hsk5CbtData';
 import type { Hsk5MockQuestion } from '../data/hsk5MasteryData';
+import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { countHanziChars, gradeHsk5EssayOffline } from '../utils/hsk5EssayGrader';
 
@@ -24,6 +25,54 @@ interface Hsk5CbtSimulatorProps {
   speechRate: number;
   soundFx: boolean;
   onCompleteExam: (xp: number, coins: number, examTitle: string) => void;
+  onRecordMistake?: (entry: Omit<ExamMistakeEntry, 'recordedAt' | 'count'>) => void;
+}
+
+const CBT_DRAFT_KEY = 'chaobao-hsk5-cbt-draft-v1';
+const CBT_HISTORY_KEY = 'chaobao-hsk5-cbt-history-v1';
+
+interface CbtDraft {
+  paperId: string;
+  stage: 'listening' | 'reading' | 'writing';
+  secLeft: number;
+  qOffset: number;
+  mcqAns: Record<string, number>;
+  orderAns: Record<string, number[]>;
+  flagged: Record<string, boolean>;
+  q99Text: string;
+  q100Text: string;
+  strictOnePlay: boolean;
+  playCounts: Record<string, number>;
+  savedAt: number;
+}
+
+interface CbtHistoryItem {
+  paperId: string;
+  title: string;
+  totalPts: number;
+  passed: boolean;
+  at: number;
+}
+
+function loadDraft(): CbtDraft | null {
+  try {
+    const raw = window.localStorage.getItem(CBT_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CbtDraft;
+    if (!parsed?.paperId || !parsed?.stage) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function loadHistory(): CbtHistoryItem[] {
+  try {
+    const raw = window.localStorage.getItem(CBT_HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as CbtHistoryItem[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 type CbtSection = 'lobby' | 'listening' | 'reading' | 'writing' | 'result';
@@ -51,6 +100,7 @@ export function Hsk5CbtSimulator({
   speechRate,
   soundFx,
   onCompleteExam,
+  onRecordMistake,
 }: Hsk5CbtSimulatorProps) {
   const [paper, setPaper] = useState<Hsk5CbtPaper>(HSK5_CBT_PAPERS[0]);
   const [stage, setStage] = useState<CbtSection>('lobby');
@@ -67,7 +117,60 @@ export function Hsk5CbtSimulator({
   const [strictOnePlay, setStrictOnePlay] = useState(true);
   const [playCounts, setPlayCounts] = useState<Record<string, number>>({});
   const [showReview, setShowReview] = useState(false);
+  const [savedDraft, setSavedDraft] = useState<CbtDraft | null>(() => loadDraft());
+  const [history, setHistory] = useState<CbtHistoryItem[]>(() => loadHistory());
   const rewardedRef = useRef(false);
+
+  // Autosave progress during an active 115-minute CBT exam
+  useEffect(() => {
+    if (stage !== 'listening' && stage !== 'reading' && stage !== 'writing') return;
+    try {
+      const draft: CbtDraft = {
+        paperId: paper.id,
+        stage,
+        secLeft,
+        qOffset,
+        mcqAns,
+        orderAns,
+        flagged,
+        q99Text,
+        q100Text,
+        strictOnePlay,
+        playCounts,
+        savedAt: Date.now(),
+      };
+      window.localStorage.setItem(CBT_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore storage errors
+    }
+  }, [paper.id, stage, secLeft, qOffset, mcqAns, orderAns, flagged, q99Text, q100Text, strictOnePlay, playCounts]);
+
+  const resumeDraft = (draft: CbtDraft) => {
+    const found = HSK5_CBT_PAPERS.find((p) => p.id === draft.paperId) ?? HSK5_CBT_PAPERS[0];
+    setPaper(found);
+    setStage(draft.stage);
+    setSecLeft(Math.max(5, draft.secLeft));
+    setQOffset(draft.qOffset);
+    setMcqAns(draft.mcqAns ?? {});
+    setOrderAns(draft.orderAns ?? {});
+    setFlagged(draft.flagged ?? {});
+    setQ99Text(draft.q99Text ?? '');
+    setQ100Text(draft.q100Text ?? '');
+    setStrictOnePlay(draft.strictOnePlay ?? true);
+    setPlayCounts(draft.playCounts ?? {});
+    setShowReview(false);
+    setConfirmLockOpen(false);
+    rewardedRef.current = false;
+  };
+
+  const clearDraft = () => {
+    try {
+      window.localStorage.removeItem(CBT_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+    setSavedDraft(null);
+  };
 
   const advanceSection = useCallback(
     (from: CbtSection) => {
@@ -160,11 +263,53 @@ export function Hsk5CbtSimulator({
   useEffect(() => {
     if (stage === 'result' && !rewardedRef.current) {
       rewardedRef.current = true;
+      // Clear draft and persist official score history
+      try {
+        window.localStorage.removeItem(CBT_DRAFT_KEY);
+        const item: CbtHistoryItem = {
+          paperId: paper.id,
+          title: paper.title,
+          totalPts: report.totalPts,
+          passed: report.passed,
+          at: Date.now(),
+        };
+        const nextHist = [item, ...history].slice(0, 8);
+        window.localStorage.setItem(CBT_HISTORY_KEY, JSON.stringify(nextHist));
+        setHistory(nextHist);
+        setSavedDraft(null);
+      } catch {
+        // ignore storage errors
+      }
+      // Record wrong answers into unified Sổ lỗi sai (capped to 25 most relevant so review stays crisp)
+      if (onRecordMistake) {
+        let recorded = 0;
+        for (const q of [...paper.listening, ...paper.reading, ...paper.writingOrder]) {
+          if (recorded >= 25) break;
+          const ok = q.section === 'writing' ? isOrderOk(q) : mcqAns[q.id] === q.correctIndex;
+          if (!ok) {
+            recorded += 1;
+            const wrongLabel =
+              q.section === 'writing'
+                ? '(Xếp sai / chưa xếp)'
+                : q.options[mcqAns[q.id] ?? -1] ?? '(Chưa chọn)';
+            onRecordMistake({
+              id: `cbt-${paper.id}-${q.id}`,
+              source: 'hsk5-mock',
+              prompt: `[Thi máy HSK 5] ${q.promptVi}`,
+              hanzi: q.audioHanzi ?? q.passageHanzi ?? q.targetSentence,
+              pinyin: q.passagePinyin ?? q.targetPinyin,
+              wrongChoice: wrongLabel,
+              correctChoice: q.section === 'writing' ? (q.targetSentence ?? '') : q.options[q.correctIndex],
+              explainVi: q.explainVi,
+            });
+          }
+        }
+      }
       const xp = Math.max(120, Math.round((report.totalPts / 300) * 1000));
       const coins = report.passed ? 120 : 40;
       onCompleteExam(xp, coins, `${paper.title} (${report.totalPts}/300đ)`);
     }
-  }, [stage, report, paper.title, onCompleteExam]);
+  }, [stage, report, paper, onCompleteExam, onRecordMistake, isOrderOk, mcqAns, history]);
 
   // =================== LOBBY ===================
   if (stage === 'lobby') {
@@ -195,6 +340,34 @@ export function Hsk5CbtSimulator({
               <small>40 phút · Gõ Pinyin</small>
             </div>
           </div>
+
+          {savedDraft && (
+            <div className="cbt-resume-bar">
+              <span>
+                Đang có bài thi dở (phần <strong>{savedDraft.stage === 'listening' ? 'Nghe' : savedDraft.stage === 'reading' ? 'Đọc' : 'Viết'}</strong>, còn{' '}
+                <strong>{fmtTime(savedDraft.secLeft)}</strong>).
+              </span>
+              <div className="cbt-confirm-btns">
+                <button type="button" className="hsk5-secondary-btn hsk5-secondary-btn--sm" onClick={clearDraft}>
+                  Hủy bản nháp
+                </button>
+                <button type="button" className="hsk5-primary-btn" onClick={() => resumeDraft(savedDraft)}>
+                  Tiếp tục bài thi
+                </button>
+              </div>
+            </div>
+          )}
+
+          {history.length > 0 && (
+            <div className="cbt-history-strip">
+              <strong>Lịch sử thi máy gần nhất:</strong>
+              {history.slice(0, 3).map((h, i) => (
+                <span key={`${h.at}-${i}`}>
+                  {h.totalPts}/300đ ({h.passed ? 'Đạt' : 'Chưa đạt'})
+                </span>
+              ))}
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <button
