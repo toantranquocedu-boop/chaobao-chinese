@@ -26,6 +26,7 @@ import type { StoryData, UserProgress } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
 import { ChaoMascot } from './ChaoMascot';
 import { ToneText } from './ToneText';
+import { TrifectaHub } from './TrifectaHub';
 
 interface DiscoverTabProps {
   progress: UserProgress;
@@ -35,6 +36,7 @@ interface DiscoverTabProps {
 }
 
 type DiscoverSubTab =
+  | 'trifecta'
   | 'grammar'
   | 'wordbook'
   | 'culture'
@@ -113,7 +115,7 @@ export function DiscoverTab({
   onSaveWordToReview,
   onStoryQuizReward,
 }: DiscoverTabProps) {
-  const [subTab, setSubTab] = useState<DiscoverSubTab>('stories');
+  const [subTab, setSubTab] = useState<DiscoverSubTab>('trifecta');
   const [storyLevelFilter, setStoryLevelFilter] = useState<'all' | 2 | 3>('all');
   const [activeStory, setActiveStory] = useState<StoryData | null>(null);
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
@@ -659,6 +661,15 @@ export function DiscoverTab({
           type="button"
           role="tab"
           className="cb-tab"
+          aria-selected={subTab === 'trifecta'}
+          onClick={() => setSubTab('trifecta')}
+        >
+          <Sparkles size={16} /> Tinh hoa 3 web
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="cb-tab"
           aria-selected={subTab === 'grammar'}
           onClick={() => setSubTab('grammar')}
         >
@@ -710,6 +721,18 @@ export function DiscoverTab({
           Câu nói hay ({DAILY_PHRASES.length})
         </button>
       </div>
+
+      {/* 0. TRIFECTA 3-IN-1 HUB (Mandarin Bean + LingoHut + Hanzii) */}
+      {subTab === 'trifecta' && (
+        <div role="tabpanel">
+          <TrifectaHub
+            speechRate={progress.settings.speechRate}
+            soundFx={progress.settings.soundFx}
+            defaultShowPinyin={progress.settings.showPinyinDefault}
+            onSaveWordToReview={onSaveWordToReview}
+          />
+        </div>
+      )}
 
       {/* 1. GRAMMAR HANDBOOK */}
       {subTab === 'grammar' && (

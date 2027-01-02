@@ -20760,3 +20760,684 @@ html[data-theme='light'] .hsk5-sample-box {
   color: #78350f;
   font-size: 0.88rem;
 }
+
+/* ==================== TRIFECTA 3-IN-1 HUB (Mandarin Bean + LingoHut + Hanzii) ==================== */
+.tri-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tri-hero {
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 55%, #fffbeb 100%);
+  border: 1.5px solid #bae6fd;
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #0f172a;
+}
+
+.tri-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0369a1;
+  text-transform: uppercase;
+}
+
+.tri-hero h2 {
+  margin: 4px 0 4px;
+  font-size: 1.25rem;
+  color: #0f172a;
+}
+
+.tri-hero p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.tri-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tri-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.tri-mode-btn.is-active {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+}
+
+.tri-panel {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #0f172a;
+}
+
+.tri-chip-row,
+.tri-ctrl-row,
+.tri-game-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tri-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tri-chip.is-active {
+  background: #dbeafe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.tri-ext-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tri-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tri-mini-btn.is-on {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.tri-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tri-reading-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tri-reading-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+}
+
+.tri-reading-head h3 {
+  margin: 6px 0 4px;
+  color: #0f172a;
+  font-size: 1.12rem;
+}
+
+.tri-reading-head p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.86rem;
+}
+
+.tri-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tri-sent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.tri-sent-row:hover {
+  border-color: #38bdf8;
+  background: #f0f9ff;
+}
+
+.tri-sent-play {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0284c7;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.tri-sent-zh {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.5;
+}
+
+.tri-sent-py {
+  display: block;
+  font-size: 0.85rem;
+  color: #0369a1;
+  margin-top: 2px;
+}
+
+.tri-sent-vi {
+  font-size: 0.86rem;
+  color: #334155;
+  margin-top: 2px;
+}
+
+.tri-sub-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.tri-glossary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tri-gloss-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.tri-gloss-chip.is-active {
+  border-color: #0284c7;
+  background: #e0f2fe;
+}
+
+.tri-gloss-chip small {
+  font-size: 0.72rem;
+  color: #0369a1;
+}
+
+.tri-word-pop {
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #f0f9ff;
+  border: 1.5px solid #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #0f172a;
+}
+
+.tri-hv-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.tri-quiz-box {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tri-quiz-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tri-quiz-q {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.tri-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.tri-quiz-opt {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tri-quiz-opt.is-picked {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.tri-quiz-opt.is-ok {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tri-quiz-opt.is-bad {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tri-quiz-exp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.83rem;
+  color: #166534;
+  background: #f0fdf4;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.tri-flash-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.tri-progress-lbl {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #475569;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.tri-flashcard {
+  width: 100%;
+  max-width: 440px;
+  min-height: 170px;
+  border-radius: 20px;
+  border: 2px solid #38bdf8;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  color: #0f172a;
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.12);
+}
+
+.tri-flashcard.is-flipped {
+  border-color: #16a34a;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.tri-flash-zh {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.tri-flash-vi {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.tri-flash-hint {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.tri-match-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tri-match-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tri-match-btn {
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tri-match-btn.is-picked {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.tri-match-btn.is-done {
+  border-color: #86efac;
+  background: #dcfce7;
+  color: #166534;
+  opacity: 0.65;
+}
+
+.tri-match-btn.is-bad {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tri-mem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .tri-mem-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tri-mem-tile {
+  min-height: 74px;
+  border-radius: 14px;
+  border: 2px solid #93c5fd;
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.tri-mem-tile.is-open {
+  background: #ffffff;
+  border-color: #0284c7;
+  color: #0f172a;
+}
+
+.tri-mem-tile.is-solved {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+
+.tri-dict-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.tri-search-wrap {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.tri-search-wrap input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 100%;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.tri-tracer-overlay {
+  border: 2px solid #38bdf8;
+  background: #f0f9ff;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.tri-tracer-head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #0f172a;
+}
+
+.tri-dict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.tri-dict-card {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #0f172a;
+}
+
+.tri-dict-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.tri-dict-zh {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.tri-dict-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tri-level-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.tri-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tri-icon-btn.is-saved {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.tri-dict-vi {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.tri-char-breakdown {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.tri-char-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tri-char-big {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.tri-dict-footer {
+  border-top: 1px solid #f1f5f9;
+  padding-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tri-dict-ex {
+  font-size: 0.79rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.tri-stroke-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tri-stroke-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tri-empty {
+  text-align: center;
+  padding: 20px;
+  color: #475569;
+  font-size: 0.9rem;
+}
