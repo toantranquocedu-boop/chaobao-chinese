@@ -4426,6 +4426,15 @@ progress.unit-mini-progress {
   color: #49c0f8 !important;
 }
 
+html[data-theme='light'] .lesson-step-title {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .lesson-step-badge {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+
 .card,
 .vocab-hero-card,
 .quiz-audio-banner,

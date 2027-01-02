@@ -631,12 +631,13 @@ export function LearningPath({
                                     <span
                                       key={label}
                                       style={{
-                                        fontSize: '0.7rem',
+                                        fontSize: '0.72rem',
                                         fontWeight: 700,
-                                        padding: '2px 7px',
+                                        padding: '2px 8px',
                                         borderRadius: 999,
-                                        background: 'rgba(255,255,255,0.2)',
-                                        color: '#ffffff',
+                                        background: '#f1f5f9',
+                                        border: '1px solid #cbd5e1',
+                                        color: '#0f172a',
                                       }}
                                     >
                                       {label}
