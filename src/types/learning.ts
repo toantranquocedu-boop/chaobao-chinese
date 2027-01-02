@@ -236,6 +236,7 @@ export interface UserProgress {
   ownedTitleIds?: string[];
   activeTitleId?: string;
   economyV2Applied?: boolean;
+  starterChests?: number;
   // Smart Exam Mistake Review & HSK 5 Writing/Reading daily tracking
   examMistakes?: ExamMistakeEntry[];
   dailyHsk5Writes?: number;

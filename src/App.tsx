@@ -64,7 +64,7 @@ const SeasonalRewardsHub = lazy(() =>
 );
 import { ALL_LESSONS } from './data/curriculum';
 import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
-import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
+import { MYSTERY_CHEST_COST, REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
 import type { RewardCardData } from './data/rewardCards';
 import { rollBossVictoryChest } from './utils/monsterBattle';
 import {
@@ -633,8 +633,75 @@ export function App() {
     });
   };
 
+  const openRandomTreasureChest = (titleVi: string, consumeStarterChest = false) => {
+    const roll = rollBossVictoryChest();
+    let droppedCard: RewardCardData | null = null;
+    let extraCoins = roll.bonusCoins;
+    let subtitleVi: string | undefined;
+
+    setProgress((prev) => {
+      let next: UserProgress = {
+        ...prev,
+        coins: prev.coins + extraCoins,
+        starterChests: consumeStarterChest
+          ? Math.max(0, (prev.starterChests ?? 0) - 1)
+          : prev.starterChests,
+      };
+      if (roll.kind === 'card') {
+        const chosen = pickRewardCardByRarity(next.unlockedCardIds, roll.rarity);
+        droppedCard = chosen;
+        if (!next.unlockedCardIds.includes(chosen.id)) {
+          next = { ...next, unlockedCardIds: [...next.unlockedCardIds, chosen.id] };
+        } else {
+          const dupXu = roll.rarity === 'SSR' ? 18 : roll.rarity === 'SR' ? 10 : 5;
+          extraCoins += dupXu;
+          next = { ...next, coins: next.coins + dupXu };
+        }
+      } else if (roll.kind === 'train') {
+        const ownedBonus = loadBonusUnlockedTrains();
+        const lockedTrains = TRAIN_SKINS.filter(
+          (s) => s.requiredBadges > 0 && !ownedBonus.includes(s.id)
+        );
+        if (lockedTrains.length > 0) {
+          const wonTrain = lockedTrains[Math.floor(Math.random() * lockedTrains.length)];
+          grantBonusTrainSkin(wonTrain.id);
+          subtitleVi = `🚂 MỞ KHÓA XE / TÀU LỬA 3D: ${wonTrain.nameVi}!`;
+        } else {
+          extraCoins += 35;
+          next = { ...next, coins: next.coins + 35 };
+          subtitleVi = 'Đã đủ xe tàu 3D · Quy đổi Nổ Hũ +35 Xu!';
+        }
+      } else if (roll.kind === 'piece') {
+        const outcome = grantSeasonalPiece(
+          next,
+          next.settings.activeSeason,
+          undefined,
+          Date.now() + next.ownedPieceIds.length * 13
+        );
+        next = outcome.nextProgress;
+        subtitleVi = outcome.isDuplicate
+          ? `Mảnh ghép trùng (+1 tích đổi thẻ): ${outcome.piece.title}`
+          : `Mảnh ghép mới: ${outcome.piece.title}!`;
+      } else {
+        subtitleVi =
+          extraCoins >= 40
+            ? `💥 NỔ HŨ KHO BÁU +${extraCoins} Xu vàng!`
+            : `Túi Kho Báu +${extraCoins} Xu vàng!`;
+      }
+      return next;
+    });
+
+    setChestState({
+      open: true,
+      card: droppedCard,
+      bonusCoins: extraCoins,
+      titleVi,
+      subtitleVi,
+    });
+  };
+
   const handleOpenMysteryChest = () => {
-    const cost = 100;
+    const cost = MYSTERY_CHEST_COST;
     if (progress.coins < cost) return;
     const reward = pickRewardCard(progress.unlockedCardIds);
     const bonusCoins = 2;
@@ -1070,6 +1137,28 @@ export function App() {
 
       {/* Main View */}
       <main className={`main-content ${isPathView ? 'main-content--winter' : 'main-content--panel'}`}>
+        {(progress.starterChests ?? 0) > 0 && (
+          <div className="starter-chest-banner">
+            <div>
+              <strong>🎁 Rương Báu Tân Thủ của {progress.settings.childName}!</strong>
+              <span>
+                Còn <b>{progress.starterChests} rương</b> miễn phí — mở ngẫu nhiên Thẻ hiếm SSR/SR/R, Xe/Tàu 3D, Mảnh ghép &amp; Xu vàng!
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sun"
+              onClick={() =>
+                openRandomTreasureChest(
+                  `🎁 Rương Báu Tân Thủ (Còn ${(progress.starterChests ?? 1) - 1} rương)`,
+                  true
+                )
+              }
+            >
+              Mở ngay (Còn {progress.starterChests})
+            </button>
+          </div>
+        )}
         <ChunkErrorBoundary>
         <Suspense
           fallback={

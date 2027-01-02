@@ -129,9 +129,30 @@ export function createInitialProgress(accountId: AccountId = '2026'): UserProgre
   };
 }
 
+const KN2026_RESET_FLAG_KEY = 'chaobao-reset-kn2026-v3-20chests';
+
 export function loadProgress(accountId: AccountId = getActiveAccount()): UserProgress {
   if (typeof window === 'undefined') return createInitialProgress(accountId);
   try {
+    // One-time full reset strictly for account '2026' (KN2026) with 20 starter treasure chests.
+    // Account '2027' (T2027) is strictly untouched.
+    if (accountId === '2026' && !window.localStorage.getItem(KN2026_RESET_FLAG_KEY)) {
+      window.localStorage.setItem(KN2026_RESET_FLAG_KEY, '1');
+      window.localStorage.removeItem('chaobao-dhk-bonus-trains-v1');
+      window.localStorage.removeItem('chaobao-dhk-train-skin-v1');
+      window.localStorage.removeItem('chaobao-battle-daily-v1-khôi-nguyên');
+      window.localStorage.removeItem('chaobao-battle-daily-v1-default');
+      const fresh: UserProgress = {
+        ...createInitialProgress('2026'),
+        xp: 0,
+        spendableXp: 0,
+        coins: 40,
+        starterChests: 20,
+      };
+      window.localStorage.setItem(getStorageKey('2026'), JSON.stringify(fresh));
+      return fresh;
+    }
+
     const raw = window.localStorage.getItem(getStorageKey(accountId));
     if (!raw) return createInitialProgress(accountId);
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
