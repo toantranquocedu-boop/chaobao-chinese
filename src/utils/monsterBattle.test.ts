@@ -19,9 +19,9 @@ import {
   pickRandomRaidSquad,
 } from './raidSquad';
 
-test('Monster battle has 18 escalating mythical & 3D fantasy bosses (10 hits each), daily limit 2, and 6 skills', () => {
-  assert.equal(MONSTER_STAGES.length, 18);
-  assert.equal(new Set(MONSTER_STAGES.map((m) => m.id)).size, 18);
+test('Monster battle has 8 escalating mythical beasts (10 hits each), daily limit 2, and 6 skills', () => {
+  assert.equal(MONSTER_STAGES.length, 8);
+  assert.equal(new Set(MONSTER_STAGES.map((m) => m.id)).size, 8);
   assert.equal(DAILY_BATTLE_LIMIT, 2);
   assert.equal(MONSTER_MAX_HITS, 10);
   assert.equal(BATTLE_SKILLS.length, 6);
@@ -29,10 +29,9 @@ test('Monster battle has 18 escalating mythical & 3D fantasy bosses (10 hits eac
     assert.equal(st.maxHp, 10, `${st.name} must require exactly 10 hits to defeat`);
     assert.ok(st.imagePath.startsWith('/battle/monster-') && st.imagePath.endsWith('.webp'));
   }
-  const coreEight = MONSTER_STAGES.slice(0, 8);
-  for (let i = 1; i < coreEight.length; i += 1) {
-    assert.ok(coreEight[i].attack >= coreEight[i - 1].attack);
-    assert.ok(coreEight[i].xpReward > coreEight[i - 1].xpReward);
+  for (let i = 1; i < MONSTER_STAGES.length; i += 1) {
+    assert.ok(MONSTER_STAGES[i].attack >= MONSTER_STAGES[i - 1].attack);
+    assert.ok(MONSTER_STAGES[i].xpReward > MONSTER_STAGES[i - 1].xpReward);
   }
   assert.equal(MONSTER_STAGES[MONSTER_STAGES.length - 1].isBoss, true);
 });

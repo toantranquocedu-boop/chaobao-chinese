@@ -50,16 +50,6 @@ const MONSTER_CUTOUT_MAP: Record<string, string> = {
   'fire-phoenix': '/battle/cutouts/fire-phoenix.webp',
   'black-tortoise': '/battle/cutouts/black-tortoise.webp',
   'shadow-dragon': '/battle/cutouts/shadow-dragon.webp',
-  'witch-cat': '/battle/cutouts/witch-cat.webp',
-  'cute-bee': '/battle/cutouts/cute-bee.webp',
-  'lantern-pumpkin': '/battle/cutouts/lantern-pumpkin.webp',
-  'tea-ghost': '/battle/cutouts/tea-ghost.webp',
-  'bone-archer': '/battle/cutouts/bone-archer.webp',
-  'horn-imp': '/battle/cutouts/horn-imp.webp',
-  'purple-reaper': '/battle/cutouts/purple-reaper.webp',
-  'mushroom-knight': '/battle/cutouts/mushroom-knight.webp',
-  'moss-mech': '/battle/cutouts/moss-mech.webp',
-  'dark-hatchling': '/battle/cutouts/dark-hatchling.webp',
 };
 
 const SPARK_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
@@ -576,9 +566,9 @@ export function MonsterBattleModal({
               </div>
             )}
 
-            {/* Step 1: Pick 1 of 18 Diverse Mythical & 3D Fantasy Bosses */}
+            {/* Step 1: Pick 1 of 8 Mythical Beasts */}
             <div className="mb-monster-picker-head">
-              <strong>1. Chọn 1 Thần Thú / Yêu Quái ({MONSTER_STAGES.length} quái):</strong>
+              <strong>1. Chọn 1 Thần Thú ({MONSTER_STAGES.length} quái):</strong>
               <span>Đang chọn: <b>{MONSTER_STAGES[selectedMonsterIdx].name}</b></span>
             </div>
             <div className="mb-monster-grid">
