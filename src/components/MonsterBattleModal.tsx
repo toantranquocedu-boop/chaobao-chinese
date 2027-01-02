@@ -637,17 +637,43 @@ export function MonsterBattleModal({
             </div>
           </div>
 
-          {/* Mộng Liên-style Glowing Golden & Emerald Magic Rune Formation on Floor */}
+          {/* Epic Multi-Layer Counter-Rotating Boss Rune Formation & Rising Aura */}
           <div className="ml-rune-stage" aria-hidden="true">
-            <svg viewBox="0 0 320 320" className="ml-rune-svg">
-              <circle cx="160" cy="160" r="144" fill="none" stroke="rgba(253,224,71,0.9)" strokeWidth="4" />
-              <circle cx="160" cy="160" r="126" fill="none" stroke="rgba(52,211,153,0.85)" strokeWidth="2.5" strokeDasharray="14 8" />
-              <circle cx="160" cy="160" r="102" fill="none" stroke="rgba(103,232,249,0.85)" strokeWidth="2.5" />
-              <polygon points="160,34 270,160 160,286 50,160" fill="none" stroke="rgba(253,224,71,0.75)" strokeWidth="2.5" />
-              <polygon points="71,71 249,71 249,249 71,249" fill="none" stroke="rgba(52,211,153,0.68)" strokeWidth="2" />
-              <circle cx="160" cy="160" r="64" fill="rgba(250,204,21,0.16)" stroke="rgba(253,224,71,0.7)" strokeWidth="2" />
+            {/* Layer 1: Outer ancient hexagram rune ring (clockwise) */}
+            <svg viewBox="0 0 360 360" className="ml-rune-svg ml-rune-outer">
+              <circle cx="180" cy="180" r="168" fill="none" stroke="var(--mb-accent)" strokeWidth="4" strokeOpacity="0.9" />
+              <circle cx="180" cy="180" r="158" fill="none" stroke="rgba(253,224,71,0.85)" strokeWidth="2" strokeDasharray="10 6" />
+              <circle cx="180" cy="180" r="144" fill="none" stroke="var(--mb-accent)" strokeWidth="2" strokeOpacity="0.65" />
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                const rad = (deg * Math.PI) / 180;
+                const x = 180 + Math.cos(rad) * 158;
+                const y = 180 + Math.sin(rad) * 158;
+                return <circle key={deg} cx={x} cy={y} r="6.5" fill="#fef08a" />;
+              })}
+              <text x="180" y="34" textAnchor="middle" fill="#fef08a" fontSize="14" fontWeight="900">封</text>
+              <text x="326" y="185" textAnchor="middle" fill="#fef08a" fontSize="14" fontWeight="900">印</text>
+              <text x="180" y="338" textAnchor="middle" fill="#fef08a" fontSize="14" fontWeight="900">镇</text>
+              <text x="34" y="185" textAnchor="middle" fill="#fef08a" fontSize="14" fontWeight="900">魂</text>
             </svg>
+            {/* Layer 2: Inner 8-point sacred star array (counter-clockwise) */}
+            <svg viewBox="0 0 320 320" className="ml-rune-svg ml-rune-inner">
+              <circle cx="160" cy="160" r="126" fill="none" stroke="rgba(52,211,153,0.9)" strokeWidth="2.5" strokeDasharray="16 8" />
+              <circle cx="160" cy="160" r="102" fill="none" stroke="rgba(103,232,249,0.92)" strokeWidth="3" />
+              <polygon points="160,28 278,160 160,292 42,160" fill="none" stroke="rgba(253,224,71,0.9)" strokeWidth="3" />
+              <polygon points="66,66 254,66 254,254 66,254" fill="none" stroke="var(--mb-accent)" strokeWidth="2.5" strokeOpacity="0.92" />
+              <circle cx="160" cy="160" r="66" fill="rgba(250,204,21,0.2)" stroke="rgba(253,224,71,0.9)" strokeWidth="2.5" />
+            </svg>
+            {/* Layer 3: Expanding shockwave pulses & energy rim */}
             <div className="ml-outer-ring" />
+            <div className="ml-shock-ring" />
+            <div className="ml-shock-ring is-delayed" />
+            <div className="ml-swirl-arc" />
+          </div>
+
+          {/* Dramatic Vertical Boss Energy Pillars Rising Around Center */}
+          <div className="ml-aura-back" aria-hidden="true" />
+          <div className="ml-rising-flames" aria-hidden="true">
+            <span /><span /><span /><span /><span /><span />
           </div>
 
           {/* Giant Center-Stage Boss Monster (NO Hero Standing on Stage) */}

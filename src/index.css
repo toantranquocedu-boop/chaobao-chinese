@@ -24646,28 +24646,148 @@ html[data-theme='light'] .hsk5-tabs button.is-active svg {
 .ml-rune-stage {
   position: absolute;
   left: 50%;
-  bottom: 2px;
-  width: 350px;
-  height: 350px;
-  transform: translateX(-50%) translateY(35%) perspective(620px) rotateX(70deg);
+  bottom: 0px;
+  width: 388px;
+  height: 388px;
+  transform: translateX(-50%) translateY(36%) perspective(620px) rotateX(70deg);
   pointer-events: none;
   z-index: 2;
 }
 
 .ml-rune-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.72)) drop-shadow(0 0 32px rgba(16, 185, 129, 0.45));
-  animation: mlRuneSpin 24s linear infinite;
+  will-change: transform;
+}
+
+.ml-rune-outer {
+  filter: drop-shadow(0 0 18px var(--mb-accent, #fbbf24)) drop-shadow(0 0 32px rgba(253, 224, 71, 0.65));
+  animation: mlRuneSpin 18s linear infinite;
+}
+
+.ml-rune-inner {
+  inset: 28px;
+  width: calc(100% - 56px);
+  height: calc(100% - 56px);
+  filter: drop-shadow(0 0 20px rgba(103, 232, 249, 0.85)) drop-shadow(0 0 34px rgba(16, 185, 129, 0.55));
+  animation: mlRuneSpinRev 11s linear infinite;
 }
 
 .ml-outer-ring {
   position: absolute;
-  inset: -14px;
+  inset: -16px;
   border-radius: 999px;
-  border: 2px solid rgba(125, 211, 252, 0.68);
-  box-shadow: 0 0 28px rgba(56, 189, 248, 0.55), inset 0 0 24px rgba(250, 204, 21, 0.25);
-  animation: mlRunePulse 2.8s ease-in-out infinite;
+  border: 3px solid var(--mb-accent, #38bdf8);
+  box-shadow:
+    0 0 34px var(--mb-glow, rgba(56, 189, 248, 0.65)),
+    inset 0 0 28px rgba(250, 204, 21, 0.35);
+  animation: mlRunePulse 2.1s ease-in-out infinite;
+}
+
+.ml-shock-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 999px;
+  border: 4px solid #fde047;
+  box-shadow: 0 0 28px #fbbf24, 0 0 54px var(--mb-accent, #ef4444);
+  opacity: 0;
+  animation: mlShockWave 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.ml-shock-ring.is-delayed {
+  animation-delay: 1.4s;
+  border-color: var(--mb-accent, #67e8f9);
+}
+
+.ml-swirl-arc {
+  position: absolute;
+  inset: -26px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--mb-accent, #f97316) 42deg,
+    rgba(253, 224, 71, 0.85) 68deg,
+    transparent 110deg,
+    transparent 180deg,
+    rgba(103, 232, 249, 0.85) 225deg,
+    transparent 270deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 12px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 12px));
+  filter: blur(1px) drop-shadow(0 0 18px var(--mb-accent, #fbbf24));
+  animation: mlRuneSpin 3.6s linear infinite;
+}
+
+.ml-aura-back {
+  position: absolute;
+  left: 50%;
+  bottom: 42px;
+  width: 290px;
+  height: 290px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, var(--mb-glow, rgba(249, 115, 22, 0.42)) 0%, transparent 66%),
+    conic-gradient(from 0deg, transparent, rgba(253, 224, 71, 0.18), transparent, var(--mb-glow, rgba(56, 189, 248, 0.2)), transparent);
+  pointer-events: none;
+  z-index: 3;
+  animation: mlAuraRotate 9s linear infinite;
+}
+
+.ml-rising-flames {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  width: 320px;
+  height: 260px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ml-rising-flames span {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 70px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, var(--mb-accent, #38bdf8) 55%, transparent 100%);
+  box-shadow: 0 0 12px var(--mb-accent, #38bdf8);
+  opacity: 0;
+  animation: mlRiseStream 2.4s ease-out infinite;
+}
+
+.ml-rising-flames span:nth-child(1) { left: 10%; height: 85px; animation-delay: 0s; }
+.ml-rising-flames span:nth-child(2) { left: 22%; height: 62px; animation-delay: 0.7s; }
+.ml-rising-flames span:nth-child(3) { left: 36%; height: 96px; animation-delay: 1.3s; }
+.ml-rising-flames span:nth-child(4) { left: 66%; height: 88px; animation-delay: 0.4s; }
+.ml-rising-flames span:nth-child(5) { left: 80%; height: 74px; animation-delay: 1.6s; }
+.ml-rising-flames span:nth-child(6) { left: 91%; height: 92px; animation-delay: 1.0s; }
+
+@keyframes mlRuneSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes mlShockWave {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  80% { transform: scale(1.22); opacity: 0.35; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+
+@keyframes mlAuraRotate {
+  from { transform: translateX(-50%) rotate(0deg) scale(1); }
+  50% { transform: translateX(-50%) rotate(180deg) scale(1.06); }
+  to { transform: translateX(-50%) rotate(360deg) scale(1); }
+}
+
+@keyframes mlRiseStream {
+  0% { transform: translateY(16px) scaleY(0.4); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-165px) scaleY(1.2); opacity: 0; }
 }
 
 .ml-boss-wrap {
