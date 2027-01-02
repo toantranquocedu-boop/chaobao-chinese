@@ -236,7 +236,7 @@ export function DuHoaKyTab({
 
   const [viewMode, setViewMode] = useState<ViewMode>('map');
   const [categoryFilter, setCategoryFilter] = useState<'all' | DuHoaKyCategory>('all');
-  const [showAll64Cards, setShowAll64Cards] = useState(false);
+  const [showAll64Cards, setShowAll64Cards] = useState(true);
   const [activeStation, setActiveStation] = useState<DuHoaKyStation | null>(null);
   const [trainStationId, setTrainStationId] = useState<string>(routeMain[0].id);
   const [openPostcard, setOpenPostcard] = useState<{ card: DuHoaKyPostcard; station: DuHoaKyStation } | null>(null);
@@ -272,7 +272,7 @@ export function DuHoaKyTab({
   };
 
   const handleSelectRegion = (idx: number) => {
-    if (idx === regionIdx) return;
+    if (idx === regionIdx && !showAll64Cards) return;
     setIsCruising(false);
     setCruiseStationLabel(null);
     setCategoryFilter('all');
@@ -281,6 +281,17 @@ export function DuHoaKyTab({
     const nextReg = route.regions[idx] ?? route.regions[0];
     setTrainStationId(nextReg.mainStations[0].id);
     currentLenRef.current = 0;
+  };
+
+  const jumpToStationRegion = (st: DuHoaKyStation) => {
+    const rIdx = route.regions.findIndex((r) => r.allStations.some((x) => x.id === st.id));
+    if (rIdx >= 0 && rIdx !== regionIdx) {
+      setRegionIdx(rIdx);
+    }
+    setTrainStationId(st.id);
+    if (isStationUnlockedForLevel(st)) {
+      enterStation(st);
+    }
   };
 
   const stamps = useMemo(() => progress.duHoaKyStamps ?? {}, [progress.duHoaKyStamps]);
@@ -348,11 +359,14 @@ export function DuHoaKyTab({
   };
 
   const nextUnstampedStation =
-    routeAll.find(
+    levelAllStations.find(
       (s) =>
-        isStationUnlocked(s, mainStampedCount) &&
+        isStationUnlockedForLevel(s) &&
         (getTravelStamp(stamps, hskLevel, s.id)?.bestPct ?? 0) < 60
-    ) ?? routeMain[0];
+    ) ?? levelAllStations[0];
+  const levelPct = Math.round((levelStampedCount / STATIONS_PER_LEVEL) * 100);
+  const nextHskLevel: TravelHskLevel | null =
+    hskLevel === 2 ? 3 : hskLevel === 3 ? 4 : hskLevel === 4 ? 5 : null;
 
   const cardSourceStations = showAll64Cards ? levelAllStations : routeAll;
 
@@ -711,6 +725,101 @@ export function DuHoaKyTab({
               </button>
             </div>
           </div>
+
+          {/* 64-STATION FULL JOURNEY OVERVIEW (1 -> 64 + HSK 2 -> 3 -> 4 -> 5 roadmap) */}
+          {viewMode === 'map' && (
+            <section className="dhk-64-panel" aria-label={`Toàn bộ ${STATIONS_PER_LEVEL} ga HSK ${hskLevel}`}>
+              <div className="dhk-64-head">
+                <div>
+                  <div className="dhk-64-kicker">
+                    Hành trình HSK {hskLevel} · Đã chinh phục {levelStampedCount}/{STATIONS_PER_LEVEL} ga ({levelPct}%)
+                  </div>
+                  <h2 className="dhk-64-title">
+                    {levelStampedCount >= STATIONS_PER_LEVEL
+                      ? `Chúc mừng bé hoàn thành cả ${STATIONS_PER_LEVEL} ga HSK ${hskLevel}!`
+                      : `Ga tiếp theo: Ga ${nextUnstampedStation.order} · ${nextUnstampedStation.cityVi} (${nextUnstampedStation.cityZh})`}
+                  </h2>
+                </div>
+                <div className="dhk-64-actions">
+                  {levelStampedCount < STATIONS_PER_LEVEL && (
+                    <button
+                      type="button"
+                      className="dhk-primary-btn dhk-btn-compact"
+                      onClick={() => jumpToStationRegion(nextUnstampedStation)}
+                    >
+                      <Play size={13} fill="currentColor" /> Đi tới Ga {nextUnstampedStation.order}
+                    </button>
+                  )}
+                  {nextHskLevel && (
+                    <button
+                      type="button"
+                      className="dhk-secondary-btn dhk-btn-compact"
+                      onClick={() => handleSelectHskLevel(nextHskLevel)}
+                    >
+                      Tiếp hành trình HSK {nextHskLevel} →
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="dhk-64-bar" role="progressbar" aria-valuenow={levelStampedCount} aria-valuemin={0} aria-valuemax={STATIONS_PER_LEVEL}>
+                <div className="dhk-64-bar-fill" style={{ width: `${levelPct}%` }} />
+              </div>
+
+              <div className="dhk-64-roadmap" aria-label="Lộ trình tổng thể HSK 2 đến HSK 5">
+                {TRAVEL_HSK_LEVELS.map((lv, i) => {
+                  const lvDone = TRAVEL_ROUTES[lv].allStations.filter(
+                    (s) => (getTravelStamp(stamps, lv, s.id)?.bestPct ?? 0) >= 60
+                  ).length;
+                  const active = lv === hskLevel;
+                  return (
+                    <div key={lv} className="dhk-rm-item">
+                      <button
+                        type="button"
+                        className={`dhk-rm-pill ${active ? 'is-active' : ''} ${lvDone >= STATIONS_PER_LEVEL ? 'is-done' : ''}`}
+                        onClick={() => handleSelectHskLevel(lv)}
+                      >
+                        <strong>HSK {lv}</strong>
+                        <span>{lvDone}/{STATIONS_PER_LEVEL} ga</span>
+                      </button>
+                      {i < TRAVEL_HSK_LEVELS.length - 1 && (
+                        <span className="dhk-rm-arrow" aria-hidden="true">→</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="dhk-64-grid" role="list" aria-label="Danh sách nhanh 64 ga đánh số">
+                {levelAllStations
+                  .slice()
+                  .sort((a, b) => a.order - b.order)
+                  .map((st) => {
+                    const done = (getTravelStamp(stamps, hskLevel, st.id)?.bestPct ?? 0) >= 60;
+                    const unlocked = isStationUnlockedForLevel(st);
+                    const isCurrent = st.id === nextUnstampedStation.id && !done;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        role="listitem"
+                        className={`dhk-64-dot ${done ? 'is-done' : isCurrent ? 'is-current' : !unlocked ? 'is-locked' : ''}`}
+                        title={`Ga ${st.order}: ${st.cityVi} (${st.cityZh})${st.isSecret ? ' · Bí mật' : ''}${done ? ' · Đã xong' : !unlocked ? ` · Cần ${st.requiredStamps} dấu` : ''}`}
+                        onClick={() => jumpToStationRegion(st)}
+                      >
+                        <span>{done ? '✓' : !unlocked ? '🔒' : st.order}</span>
+                      </button>
+                    );
+                  })}
+              </div>
+              <div className="dhk-64-legend">
+                <span><i className="is-done" /> Đã đi qua</span>
+                <span><i className="is-current" /> Đang ở đây</span>
+                <span><i className="is-open" /> Sẵn sàng</span>
+                <span><i className="is-locked" /> Ga bí mật</span>
+              </div>
+            </section>
+          )}
 
           {/* 5-REGION LEG SWITCHER (keeps map & DOM super light: 10–15 stops per view!) */}
           {(viewMode === 'map' || viewMode === 'passport' || viewMode === 'postcards') && (
@@ -1512,11 +1621,11 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'passport' && (
-            <section className="dhk-passport-grid" aria-label={`Bộ sưu tập ${routeAll.length} dấu mộc hộ chiếu Du lịch HSK ${hskLevel}`}>
-              {routeAll.map((st) => {
+            <section className="dhk-passport-grid" aria-label={`Bộ sưu tập ${STATIONS_PER_LEVEL} dấu mộc hộ chiếu Du lịch HSK ${hskLevel}`}>
+              {levelAllStations.map((st) => {
                 const info = getTravelStamp(stamps, hskLevel, st.id);
                 const done = (info?.bestPct ?? 0) >= 60;
-                const unlocked = isStationUnlocked(st, mainStampedCount);
+                const unlocked = isStationUnlockedForLevel(st);
                 return (
                   <article
                     key={st.id}
@@ -1556,8 +1665,8 @@ export function DuHoaKyTab({
           )}
 
           {viewMode === 'postcards' && (
-            <section className="dhk-postcard-grid" aria-label={`Bộ sưu tập ${routeAll.length} bưu thiếp văn hóa HSK ${hskLevel}`}>
-              {routeAll.map((st) => {
+            <section className="dhk-postcard-grid" aria-label={`Bộ sưu tập ${STATIONS_PER_LEVEL} bưu thiếp văn hóa HSK ${hskLevel}`}>
+              {levelAllStations.map((st) => {
                 const card = getTravelPostcard(st);
                 const done = (getTravelStamp(stamps, hskLevel, st.id)?.bestPct ?? 0) >= 60;
                 const art = getStationArt(st);
