@@ -3,7 +3,7 @@ import { HSK23_LESSON_ENHANCEMENTS } from '../data/hsk23Expansion';
 
 export const MIN_HSK23_EXERCISES = 10;
 export const MIN_LESSONS_PER_UNIT = 6;
-export const MIN_HSK23_LESSONS_PER_UNIT = 8;
+export const MIN_HSK23_LESSONS_PER_UNIT = 10;
 
 export interface PathNodePlacement {
   xOffset: number;
@@ -333,11 +333,20 @@ function buildProgressiveStages(
     {
       key: 'syntax',
       title: `Khóa Xếp câu & Nói tự tin`,
-      subtitle: `Độ khó 3/5 · Cấu trúc câu chuẩn HSK ${unit.level}`,
+      subtitle: `Độ khó 4/5 · Cấu trúc câu chuẩn HSK ${unit.level}`,
       kind: 'practice',
       exerciseTarget: 7 + boost,
       xp: 55 + unit.level * 5,
       sliceStart: 6,
+    },
+    {
+      key: 'review',
+      title: `Khóa Ôn tập tổng lực & Mở rộng`,
+      subtitle: `Độ khó 5/5 · Tổng rà soát từ vựng & ngữ pháp`,
+      kind: 'practice',
+      exerciseTarget: 11,
+      xp: 65 + unit.level * 5,
+      sliceStart: 5,
     },
     {
       key: 'boss',
@@ -350,14 +359,16 @@ function buildProgressiveStages(
     },
   ];
 
-  // Always end the unit with the Boss stage! For HSK 2 & 3 (needed=5), include listen, read, write, exam, boss!
-  const bossTpl = templates[5];
+  // Always end the unit with the Boss stage! For HSK 2 & 3 (needed=7), include all 7 progressive locks!
+  const bossTpl = templates[6];
   const chosenTemplates =
     needed === 1
       ? [bossTpl]
       : needed === 5
         ? [templates[0], templates[1], templates[2], templates[3], bossTpl]
-        : [...templates.slice(0, Math.min(needed - 1, 4)), bossTpl];
+        : needed === 7
+          ? [templates[0], templates[1], templates[2], templates[3], templates[4], templates[5], bossTpl]
+          : [...templates.slice(0, Math.min(needed - 1, 6)), bossTpl];
 
   chosenTemplates.forEach((tpl, idx) => {
     const order = startCount + idx + 1;
@@ -492,6 +503,48 @@ function buildProgressiveStages(
           hanzi: cleanSentence(stageVocab[1].exampleHanzi),
           pinyin: stageVocab[1].examplePinyin,
           meaning: stageVocab[1].exampleMeaning,
+        });
+      }
+    } else if (tpl.key === 'review') {
+      // High-rigor mixed recap stage right before Boss
+      if (stageVocab.length >= 4) {
+        addEx(makeMatchPairs(`${baseId}-mp`, stageVocab.slice(0, 4), '[Ôn tập] Ghép nhanh 4 cặp từ trọng tâm:'));
+      }
+      stageVocab.slice(0, 2).forEach((v, i) => {
+        addEx(makeListenMcq(`${baseId}-lm-${i}`, v, pool, '[Ôn nghe] Nghe kỹ câu mẫu và chọn từ khóa:'));
+      });
+      stageVocab.slice(1, 3).forEach((v, i) => {
+        addEx(makeFillBlank(`${baseId}-fb-${i}`, v, pool, '[Ôn ngữ pháp] Điền từ đúng vào chỗ trống:'));
+      });
+      stageVocab.slice(2, 4).forEach((v, i) => {
+        addEx(makeReadMatch(`${baseId}-rm-${i}`, v, pool, '[Ôn đọc] Hiểu đúng nghĩa câu sau:'));
+      });
+      if (stageVocab[0]) {
+        const wo = buildWordOrderTokens(stageVocab[0], pool, `${baseId}-wo-0`);
+        if (wo) {
+          addEx({
+            id: `${baseId}-wo-0`,
+            type: 'word-order',
+            promptVi: '[Ôn xếp câu] Sắp xếp đúng trật tự từ HSK:',
+            meaningVi: stageVocab[0].exampleMeaning,
+            targetHanzi: wo.targetClean,
+            targetPinyin: stageVocab[0].examplePinyin,
+            tokens: wo.tokens,
+            distractors: wo.distractors,
+          });
+        }
+      }
+      const rw = stageVocab.find((v) => /[\u4e00-\u9fff]/.test(v.hanzi));
+      if (rw) {
+        const ch = [...rw.hanzi].find((c) => /[\u4e00-\u9fff]/.test(c)) ?? rw.hanzi[0];
+        addEx({
+          id: `${baseId}-wr-0`,
+          type: 'write',
+          promptVi: `[Ôn viết] Viết lại nét chuẩn chữ "${ch}" (${rw.hanzi}):`,
+          char: ch,
+          pinyin: rw.pinyin,
+          meaning: rw.meaning,
+          hint: rw.tip || 'Viết đúng thứ tự nét nhé!',
         });
       }
     } else if (tpl.key === 'syntax') {

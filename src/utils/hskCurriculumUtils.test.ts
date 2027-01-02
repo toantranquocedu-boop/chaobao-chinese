@@ -28,11 +28,11 @@ test('all HSK 2 and HSK 3 lessons have at least MIN_HSK23_EXERCISES exercises', 
 
 test('all new HSK 2-3 expansion units (u27-u38) are merged and contain varied exercise types', () => {
   const unitIds = new Set(UNITS.map((u) => u.id));
-  for (const id of ['u27', 'u28', 'u29', 'u30', 'u31', 'u32', 'u33', 'u34', 'u35', 'u36', 'u37', 'u38', 'u45', 'u46', 'u47', 'u48']) {
+  for (const id of ['u27', 'u28', 'u29', 'u30', 'u31', 'u32', 'u33', 'u34', 'u35', 'u36', 'u37', 'u38', 'u45', 'u46', 'u47', 'u48', 'u49', 'u50', 'u51', 'u52', 'u53', 'u54']) {
     assert.ok(unitIds.has(id), `Missing expansion unit ${id}`);
   }
   for (const unit of UNITS.filter((u) => u.level === 2 || u.level === 3)) {
-    assert.ok(unit.lessons.length >= 8, `Expected HSK 2-3 unit ${unit.id} to have >= 8 lessons, got ${unit.lessons.length}`);
+    assert.ok(unit.lessons.length >= 10, `Expected HSK 2-3 unit ${unit.id} to have >= 10 lessons, got ${unit.lessons.length}`);
   }
 
   const hsk23Exercises = UNITS.filter((u) => u.level === 2 || u.level === 3).flatMap((u) =>

@@ -10,6 +10,7 @@ import { HSK23_PLUS_UNITS } from './hsk23PlusUnits';
 import { HSK23_MASTER_UNITS } from './hsk23MasterPack';
 import { HSK23_STANDARD_UNITS } from './hsk23StandardPack';
 import { HSK23_GRAMMAR_UNITS } from './hsk23GrammarUnits';
+import { HSK23_MEGA_UNITS } from './hsk23MegaUnits';
 import {
   HSK3_EXTRA_UNITS,
   U10_EXTRA_LESSONS,
@@ -913,6 +914,7 @@ const MERGED_UNITS: UnitData[] = [
   ...HSK23_STANDARD_UNITS,
   ...HSK23_PLUS_UNITS,
   ...HSK23_GRAMMAR_UNITS,
+  ...HSK23_MEGA_UNITS,
   ...HSK5_STANDARD_UNITS,
   ...HSK5_VOL2_STANDARD_UNITS,
   ...HSK5_VOLUME2_UNITS.map((u) => ({ ...u, order: u.order + 6 })),

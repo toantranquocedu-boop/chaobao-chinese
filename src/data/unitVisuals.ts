@@ -31,6 +31,9 @@ const HSK234_UNIT_ART_MAP: Record<string, string> = {
   u41: hsk5HeroBanner,        // Cuối tuần & Việc nhà
   u45: hsk5SceneStudy,        // Ngữ pháp: So sánh 比
   u46: hsk5SceneShanghai,     // Ngữ pháp: 完 / 到
+  u49: hsk5SceneShanghai,     // Di chuyển & Đổi tuyến
+  u50: hsk5SceneBeijing,      // Ngân hàng & Bưu điện
+  u51: hsk5SceneGuilin,       // Bốn mùa & Kỳ nghỉ
 
   // === HSK 3 (17 units) ===
   u10: hsk5SceneShanghai,     // Giao thông & Chuyến đi
@@ -50,6 +53,9 @@ const HSK234_UNIT_ART_MAP: Record<string, string> = {
   u44: hsk5SceneDunhuang,     // Tâm lý vững & Cơ hội
   u47: hsk5SceneBeijing,      // Ngữ pháp: 把 & 被
   u48: hsk5SceneShanghai,     // Ngữ pháp: Bổ ngữ xu hướng & Liên từ
+  u52: hsk5HeroBanner,        // Phương pháp học & Thư viện
+  u53: hsk5SceneShanghai,     // Hợp tác nhóm & Giao tiếp công việc
+  u54: hsk5SceneLijiang,      // Mục tiêu, Thư giãn & Trưởng thành
 
   // === HSK 4 (4 units) ===
   u13: hsk5HeroBanner,        // Phòng của bé & Ngăn nắp
