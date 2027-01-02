@@ -11,6 +11,7 @@ import {
   Flame,
   Headphones,
   Layers,
+  MonitorPlay,
   PenTool,
   RotateCcw,
   Search,
@@ -34,6 +35,7 @@ import {
 import { VOCAB_LIST } from '../data/vocab';
 import type { ExamMistakeEntry } from '../types/learning';
 import { playChime, speakChinese, stopSpeaking } from '../utils/audio';
+import { Hsk5CbtSimulator } from './Hsk5CbtSimulator';
 import { Hsk5ChallengeStudio } from './Hsk5ChallengeStudio';
 import { Hsk5DictationStudio } from './Hsk5DictationStudio';
 import { Hsk5ReadingStudio } from './Hsk5ReadingStudio';
@@ -44,7 +46,7 @@ const HANZI_TO_VOCAB_ID = new Map<string, string>(
   VOCAB_LIST.map((v) => [v.hanzi, v.id])
 );
 
-export type Hsk5MasteryTab = 'synonyms' | 'writing' | 'reading' | 'dictation' | 'exams' | 'challenge' | 'topics';
+export type Hsk5MasteryTab = 'synonyms' | 'writing' | 'reading' | 'dictation' | 'cbt' | 'exams' | 'challenge' | 'topics';
 
 interface Hsk5MasteryModalProps {
   open: boolean;
@@ -356,6 +358,19 @@ export function Hsk5MasteryModal({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === 'cbt'}
+            className={`hsk5-tab ${tab === 'cbt' ? 'is-active' : ''}`}
+            onClick={() => {
+              setTab('cbt');
+              stopSpeaking();
+            }}
+          >
+            <MonitorPlay size={15} />
+            <span>Thi máy (100c)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === 'exams'}
             className={`hsk5-tab ${tab === 'exams' ? 'is-active' : ''}`}
             onClick={() => {
@@ -623,6 +638,15 @@ export function Hsk5MasteryModal({
                   source: 'hsk5-dictation',
                 })
               }
+            />
+          )}
+
+          {/* ============ TAB: OFFICIAL CTI HSK 5 CBT (100 QUESTIONS / 115 MIN) ============ */}
+          {tab === 'cbt' && (
+            <Hsk5CbtSimulator
+              speechRate={speechRate}
+              soundFx={soundFx}
+              onCompleteExam={onCompleteExam}
             />
           )}
 

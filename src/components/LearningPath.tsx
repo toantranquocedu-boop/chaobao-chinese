@@ -407,6 +407,13 @@ export function LearningPath({
               <button
                 type="button"
                 className="hsk5-secondary-btn"
+                onClick={() => onOpenHsk5Mastery('cbt')}
+              >
+                🖥️ Thi máy 100 câu (115p)
+              </button>
+              <button
+                type="button"
+                className="hsk5-secondary-btn"
                 onClick={() => onOpenHsk5Mastery('exams')}
               >
                 <Trophy size={15} /> 19 Đề thi thử (tới 120p)
