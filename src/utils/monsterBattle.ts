@@ -785,18 +785,21 @@ export function computeBattleRewards(
 
 export type BossChestRollResult =
   | { kind: 'card'; rarity: 'SSR' | 'SR' | 'R'; bonusCoins: number }
+  | { kind: 'train'; bonusCoins: number }
   | { kind: 'piece'; bonusCoins: number }
   | { kind: 'coins'; bonusCoins: number };
 
 /**
  * Balanced random treasure chest rolled whenever the player defeats a boss.
- * 5% SSR card · 20% SR card · 35% R card · 25% seasonal puzzle piece · 15% bonus gold bag
+ * 5% SSR card · 10% Rare 3D Train Skin · 18% SR card · 27% R card · 20% piece · 15% +22 Xu · 5% +48 Xu jackpot
  */
 export function rollBossVictoryChest(rng: number = Math.random()): BossChestRollResult {
   const r = Math.max(0, Math.min(0.9999, rng));
   if (r < 0.05) return { kind: 'card', rarity: 'SSR', bonusCoins: 10 };
-  if (r < 0.25) return { kind: 'card', rarity: 'SR', bonusCoins: 6 };
+  if (r < 0.15) return { kind: 'train', bonusCoins: 8 };
+  if (r < 0.33) return { kind: 'card', rarity: 'SR', bonusCoins: 6 };
   if (r < 0.60) return { kind: 'card', rarity: 'R', bonusCoins: 4 };
-  if (r < 0.85) return { kind: 'piece', bonusCoins: 4 };
-  return { kind: 'coins', bonusCoins: 22 };
+  if (r < 0.80) return { kind: 'piece', bonusCoins: 4 };
+  if (r < 0.95) return { kind: 'coins', bonusCoins: 22 };
+  return { kind: 'coins', bonusCoins: 48 };
 }

@@ -67,6 +67,11 @@ import { FRAME_MAP, TITLE_MAP } from './data/boutiqueExtras';
 import { REWARD_CARD_MAP, REWARD_CARDS } from './data/rewardCards';
 import type { RewardCardData } from './data/rewardCards';
 import { rollBossVictoryChest } from './utils/monsterBattle';
+import {
+  grantBonusTrainSkin,
+  loadBonusUnlockedTrains,
+  TRAIN_SKINS,
+} from './data/duHoaKyRoleplay';
 import { SEASON_EVENT_MAP, WEARABLE_MAP } from './data/seasonalOutfits';
 import type { DuHoaKyStation, DuHoaKyTier } from './data/duHoaKyData';
 import { computeRankFromPct, createMistakeKey } from './data/duHoaKyExpansion';
@@ -1630,6 +1635,20 @@ export function App() {
                   extraCoins += dupXu;
                   next = { ...next, coins: next.coins + dupXu };
                 }
+              } else if (roll.kind === 'train') {
+                const ownedBonus = loadBonusUnlockedTrains();
+                const lockedTrains = TRAIN_SKINS.filter(
+                  (s) => s.requiredBadges > 0 && !ownedBonus.includes(s.id)
+                );
+                if (lockedTrains.length > 0) {
+                  const wonTrain = lockedTrains[Math.floor(Math.random() * lockedTrains.length)];
+                  grantBonusTrainSkin(wonTrain.id);
+                  subtitleVi = `🚂 MỞ KHÓA XE / TÀU LỬA 3D: ${wonTrain.nameVi}!`;
+                } else {
+                  extraCoins += 35;
+                  next = { ...next, coins: next.coins + 35 };
+                  subtitleVi = 'Đã đủ xe tàu 3D · Quy đổi Nổ Hũ +35 Xu!';
+                }
               } else if (roll.kind === 'piece') {
                 const outcome = grantSeasonalPiece(
                   next,
@@ -1642,7 +1661,10 @@ export function App() {
                   ? `Mảnh ghép trùng (+1 tích đổi thẻ): ${outcome.piece.title}`
                   : `Mảnh ghép mới: ${outcome.piece.title}!`;
               } else {
-                subtitleVi = `Túi Kho Báu +${extraCoins} Xu vàng!`;
+                subtitleVi =
+                  extraCoins >= 40
+                    ? `💥 NỔ HŨ KHO BÁU +${extraCoins} Xu vàng!`
+                    : `Túi Kho Báu +${extraCoins} Xu vàng!`;
               }
               return next;
             });

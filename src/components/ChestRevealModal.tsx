@@ -123,7 +123,11 @@ export function ChestRevealModal({
             ) : (
               <div className="chest-bonus-bag">
                 <span style={{ fontSize: '4.2rem', lineHeight: 1 }}>
-                  {subtitleVi?.includes('Mảnh ghép') ? '🧩' : '💰'}
+                  {subtitleVi?.includes('TÀU LỬA') || subtitleVi?.includes('XE')
+                    ? '🚂'
+                    : subtitleVi?.includes('Mảnh ghép')
+                      ? '🧩'
+                      : '💰'}
                 </span>
                 <strong>{subtitleVi || `+${bonusCoins} Xu vàng may mắn!`}</strong>
               </div>

@@ -19,6 +19,7 @@ import { ALL_DUHOAKY_STATIONS } from '../data/duHoaKyExpansion';
 import {
   HSK5_ROLEPLAY_SCENARIOS,
   isTrainSkinUnlocked,
+  loadBonusUnlockedTrains,
   TRAIN_SKINS,
   type TrainSkin,
 } from '../data/duHoaKyRoleplay';
@@ -568,7 +569,7 @@ export function DuHoaKyTrainSkinsBar({
       </span>
       <div className="dhk-skins-list">
         {TRAIN_SKINS.map((skin) => {
-          const unlocked = isTrainSkinUnlocked(skin, badgesEarned, dunhuangDone);
+          const unlocked = isTrainSkinUnlocked(skin, badgesEarned, dunhuangDone, loadBonusUnlockedTrains());
           const active = activeSkinId === skin.id;
           return (
             <button

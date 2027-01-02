@@ -198,12 +198,43 @@ export const TRAIN_SKINS: TrainSkin[] = [
   },
 ];
 
+export const BONUS_TRAINS_STORAGE_KEY = 'chaobao-dhk-bonus-trains-v1';
+
+export function loadBonusUnlockedTrains(): TrainSkin['id'][] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(BONUS_TRAINS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function grantBonusTrainSkin(skinId: TrainSkin['id']): TrainSkin['id'][] {
+  const cur = loadBonusUnlockedTrains();
+  if (cur.includes(skinId)) return cur;
+  const next = [...cur, skinId];
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(BONUS_TRAINS_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem('chaobao-dhk-train-skin-v1', skinId);
+    } catch {
+      // ignore quota errors
+    }
+  }
+  return next;
+}
+
 export function isTrainSkinUnlocked(
   skin: TrainSkin,
   badgesEarned: number,
-  dunhuangDone: boolean
+  dunhuangDone: boolean,
+  bonusUnlockedIds: TrainSkin['id'][] = []
 ): boolean {
   if (skin.requiredBadges === 0) return true;
+  if (bonusUnlockedIds.includes(skin.id)) return true;
   if (skin.requiresDunhuang && dunhuangDone) return true;
   return badgesEarned >= skin.requiredBadges;
 }

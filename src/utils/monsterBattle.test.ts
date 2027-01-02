@@ -121,14 +121,17 @@ test('computeBattleRewards awards bonus on victory and consolation XP on defeat'
   assert.ok(lose.coins > 0 && lose.coins < win.coins);
 });
 
-test('rollBossVictoryChest returns balanced SSR/SR/R cards, puzzle pieces, or coin bags', () => {
+test('rollBossVictoryChest returns balanced SSR/SR/R cards, rare 3D train skin, puzzle pieces, or coin bags', () => {
   const ssr = rollBossVictoryChest(0.02);
-  const sr = rollBossVictoryChest(0.15);
-  const r = rollBossVictoryChest(0.4);
-  const piece = rollBossVictoryChest(0.75);
-  const coins = rollBossVictoryChest(0.95);
+  const train = rollBossVictoryChest(0.10);
+  const sr = rollBossVictoryChest(0.25);
+  const r = rollBossVictoryChest(0.45);
+  const piece = rollBossVictoryChest(0.70);
+  const coins = rollBossVictoryChest(0.90);
+  const jackpot = rollBossVictoryChest(0.98);
   assert.equal(ssr.kind, 'card');
   if (ssr.kind === 'card') assert.equal(ssr.rarity, 'SSR');
+  assert.equal(train.kind, 'train');
   assert.equal(sr.kind, 'card');
   if (sr.kind === 'card') assert.equal(sr.rarity, 'SR');
   assert.equal(r.kind, 'card');
@@ -136,6 +139,8 @@ test('rollBossVictoryChest returns balanced SSR/SR/R cards, puzzle pieces, or co
   assert.equal(piece.kind, 'piece');
   assert.equal(coins.kind, 'coins');
   assert.ok(coins.bonusCoins >= 18);
+  assert.equal(jackpot.kind, 'coins');
+  assert.ok(jackpot.bonusCoins > coins.bonusCoins);
 });
 
 test('Raid squad has 20 unique sprites, 250 unique Vietnamese names, and picks 7-8 rotating heroes', () => {

@@ -87,6 +87,7 @@ import {
 import {
   computeDuHoaKyBadges,
   isTrainSkinUnlocked,
+  loadBonusUnlockedTrains,
   TRAIN_SKINS,
   type TrainSkin,
 } from '../data/duHoaKyRoleplay';
@@ -379,7 +380,9 @@ export function DuHoaKyTab({
     (getTravelStamp(stamps, 5, 't5-dunhuang')?.bestPct ?? 0) >= 60;
   const activeSkin = useMemo(() => {
     const picked = TRAIN_SKINS.find((s) => s.id === activeSkinId) ?? TRAIN_SKINS[0];
-    return isTrainSkinUnlocked(picked, badgesEarned, dunhuangDone) ? picked : TRAIN_SKINS[0];
+    return isTrainSkinUnlocked(picked, badgesEarned, dunhuangDone, loadBonusUnlockedTrains())
+      ? picked
+      : TRAIN_SKINS[0];
   }, [activeSkinId, badgesEarned, dunhuangDone]);
 
   const handleSelectSkin = (id: TrainSkin['id']) => {
