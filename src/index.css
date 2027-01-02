@@ -19314,6 +19314,15 @@ html[data-theme='light'] .dhk-skin-chip.is-active {
   color: #78350f !important;
 }
 
+html[data-theme='light'] .dhk-skin-chip.is-locked {
+  opacity: 0.82 !important;
+}
+
+html[data-theme='light'] .dhk-skin-req {
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
 html[data-theme='light'] .dhk-write-result.is-good {
   background: #dcfce7 !important;
   border-color: #16a34a !important;
@@ -21351,6 +21360,8 @@ html[data-theme='light'] .hsk5-sample-box {
   border-radius: 999px;
   background: #dbeafe;
   color: #1e40af;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tri-icon-btn {

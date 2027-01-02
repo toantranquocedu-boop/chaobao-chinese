@@ -149,4 +149,6 @@ export const HAN_VIET_EXTRA: Record<string, HanVietCharInfo> = {
   责: { hanViet: 'TRÁCH', radical: '贝 (bối)', strokes: 8, noteVi: 'Trách nhiệm, gánh vác (责任, 负责).' },
   任: { hanViet: 'NHIỆM', radical: '亻 (nhân đứng)', strokes: 6, noteVi: 'Nhiệm vụ, tin tưởng (任务, 责任, 信任).' },
   耐: { hanViet: 'NẠI', radical: '而 (nhi)', strokes: 9, noteVi: 'Kiên nhẫn, chịu đựng (耐心, 忍耐).' },
+  校: { hanViet: 'HIỆU', radical: '木 (mộc)', strokes: 10, noteVi: 'Trường học, hiệu trưởng (学校, 校园, 校长).' },
+  科: { hanViet: 'KHOA', radical: '禾 (hòa)', strokes: 9, noteVi: 'Khoa học, môn học (科学, 科技, 学科).' },
 };
