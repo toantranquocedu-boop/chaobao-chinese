@@ -22523,14 +22523,15 @@ html[data-theme='light'] .hsk5-reading-header.hsk5-reading-header--art .hsk5-pin
 }
 
 /* ==================== HSK 5 Full-Bleed Scenic Unit Banners & Visual Polish ==================== */
-.duo-unit-banner--hsk5 {
+html[data-theme='light'] .duo-unit-banner.duo-unit-banner--hsk5,
+.duo-unit-banner.duo-unit-banner--hsk5 {
   position: relative;
   overflow: hidden;
   min-height: 92px;
   border-radius: 18px !important;
   background-color: var(--h5-banner-color, #0369a1) !important;
   background-image:
-    linear-gradient(94deg, var(--h5-banner-color, #0369a1) 0%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 90%, transparent) 42%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 36%, transparent) 72%, rgba(15, 23, 42, 0.14) 100%),
+    linear-gradient(94deg, var(--h5-banner-color, #0369a1) 0%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 90%, transparent) 42%, color-mix(in srgb, var(--h5-banner-color, #0369a1) 34%, transparent) 72%, rgba(15, 23, 42, 0.14) 100%),
     var(--h5-banner-img) !important;
   background-size: 100% 100%, cover !important;
   background-position: center, right center !important;
@@ -22693,13 +22694,19 @@ html[data-theme='light'] .hsk5-exam-card {
 }
 
 html[data-theme='light'] .hsk5-exam-card .hsk5-exam-meta {
-  gap: 8px;
-  padding-right: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding-right: 4px;
 }
 
 html[data-theme='light'] .hsk5-exam-card .hsk5-exam-xp {
   flex-shrink: 0;
   white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 html[data-theme='light'] .hsk5-exam-card.is-full-exam {
