@@ -157,7 +157,7 @@ const RAW_C: Record<string, CompactHV> = {
   盾: ['THUẪN', '目 (mục)', 9, 'Tấm khiên (矛盾).'],
   逻: ['LA', '辶 (sước)', 11, 'Lô-gíc, tuần tra (逻辑).'],
   辑: ['TẬP', '车 (xa)', 13, 'Lô-gíc, biên tập (逻辑).'],
-  征: ['CHINH / TRƯNG', '彳 (sách)', 8, 'Đặc trưng (特征).'],
+  征: ['TRƯNG', '彳 (sách)', 8, 'Đặc trưng (特征).'],
   济: ['TẾ', '氵 (thủy)', 9, 'Kinh tế, giúp (经济).'],
   社: ['XÃ', '礻 (thị)', 7, 'Xã hội (社会).'],
   企: ['XÍ', '人 (nhân)', 6, 'Doanh nghiệp (企业).'],
