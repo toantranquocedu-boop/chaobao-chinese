@@ -912,7 +912,7 @@ export function ChaoChat({
               <p className="chao-studio-sub">
                 {hasGeminiKey
                   ? 'Sẵn sàng đối thoại tiếng Trung, sửa ngữ pháp HSK 2–3 và chấm phát âm trực tiếp.'
-                  : 'Chế độ AI nội bộ miễn phí · Đầy đủ 5 chế độ học, tra từ và sửa câu mẫu.'}
+                  : 'Chế độ AI nội bộ miễn phí · Đầy đủ 7 chế độ học, tra từ và sửa câu mẫu.'}
               </p>
             </div>
           </div>

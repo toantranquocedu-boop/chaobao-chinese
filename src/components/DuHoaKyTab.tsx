@@ -648,7 +648,7 @@ export function DuHoaKyTab({
             <div className="dhk-stage-banner-scrim" />
             <div className="dhk-stage-bar">
               <button type="button" className="dhk-secondary-btn" onClick={() => setActiveStation(null)}>
-                <ArrowLeft size={16} /> Bản đồ {routeAll.length} ga HSK {hskLevel}
+                <ArrowLeft size={16} /> Bản đồ {STATIONS_PER_LEVEL} ga HSK {hskLevel}
               </button>
               <div className="dhk-stage-meta">
                 {activeStation.isSecret ? 'Ga bí mật · ' : ''}Ga {activeStation.order}
@@ -696,7 +696,7 @@ export function DuHoaKyTab({
                 className={`dhk-view-tab ${viewMode === 'map' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('map')}
               >
-                <Compass size={15} /> Bản đồ ({STATIONS_PER_LEVEL})
+                <Compass size={15} /> {mapLevel === 'world' ? 'Bản đồ (4 chặng)' : `Bản đồ (${STATIONS_PER_LEVEL})`}
               </button>
               <button
                 type="button"
@@ -705,7 +705,7 @@ export function DuHoaKyTab({
                 className={`dhk-view-tab ${viewMode === 'passport' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('passport')}
               >
-                <Stamp size={15} /> Hộ chiếu ({levelStampedCount}/{STATIONS_PER_LEVEL})
+                <Stamp size={15} /> {mapLevel === 'world' ? `Hộ chiếu (${totalAcrossAllLevels}/${STATIONS_PER_LEVEL * TRAVEL_HSK_LEVELS.length})` : `Hộ chiếu (${levelStampedCount}/${STATIONS_PER_LEVEL})`}
               </button>
               <button
                 type="button"

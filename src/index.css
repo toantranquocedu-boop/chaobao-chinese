@@ -19323,6 +19323,289 @@ html[data-theme='light'] .dhk-skin-req {
   font-weight: 700 !important;
 }
 
+/* =====================================================================
+ * HIGH-RIGOR QA CONTRAST, WRAP & MOBILE LAYOUT FIXES (LIGHT THEME)
+ * ===================================================================== */
+
+/* 1. Ôn tập — Headings & active card title */
+html[data-theme='light'] .review-lux-title,
+html[data-theme='light'] .review-lux-hero h1,
+html[data-theme='light'] .review-panel h2,
+html[data-theme='light'] .review-panel h3,
+html[data-theme='light'] .srs-panel h2,
+html[data-theme='light'] .srs-panel h3,
+html[data-theme='light'] .srs-stage-title,
+html[data-theme='light'] .srs-card-head h2,
+html[data-theme='light'] .srs-dict-head h2,
+html[data-theme='light'] .review-section-title {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .review-lux-hero p {
+  color: #334155 !important;
+}
+
+/* 2. Quà & Shop → Boutique — Promo deals, boxes, tabs & sidebar */
+html[data-theme='light'] .daily-deals-title,
+html[data-theme='light'] .daily-deal-name,
+html[data-theme='light'] .daily-deal-prices strong,
+html[data-theme='light'] .boutique-title,
+html[data-theme='light'] .boutique-side-title,
+html[data-theme='light'] .boutique-box-name,
+html[data-theme='light'] .boutique-item-name,
+html[data-theme='light'] .boutique-tryon-name,
+html[data-theme='light'] .boutique-tryon-head strong,
+html[data-theme='light'] .boutique-tryon-title {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .boutique-meta-line,
+html[data-theme='light'] .daily-deal-prices s {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .boutique-cat-btn {
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme='light'] .boutique-cat-btn[aria-pressed='true'],
+html[data-theme='light'] .boutique-cat-btn.is-active {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .boutique-tier-btn {
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .boutique-tier-btn[aria-pressed='true'] {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #78350f !important;
+}
+
+html[data-theme='light'] .boutique-add-btn {
+  background: #0284c7 !important;
+  border: 1.5px solid #0369a1 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .boutique-add-btn.is-added {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #15803d !important;
+}
+
+html[data-theme='light'] .boutique-add-btn:disabled {
+  background: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme='light'] .album-mystery-btn,
+html[data-theme='light'] .boutique-open-btn:disabled {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+/* 3. HSK 5 Modal → Thi thử breakdown & pills */
+html[data-theme='light'] .hsk5-exam-breakdown {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .hsk5-exam-breakdown span {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.hsk5-lesson-tag,
+.hsk5-exam-xp {
+  white-space: nowrap !important;
+}
+
+html[data-theme='light'] .hsk5-modal-tabs {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* 4. AI Chao — Active level, speed & mode pills */
+html[data-theme='light'] .chao-ctrl-btn {
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .chao-ctrl-btn.is-active {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .chao-mode-btn.is-active,
+html[data-theme='light'] .chao-tab-btn.is-active {
+  background: #0f766e !important;
+  border-color: #115e59 !important;
+  color: #ffffff !important;
+}
+
+/* 5. Du lịch → Luyện viết Hán tự target word */
+html[data-theme='light'] .dhk-wm-word {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .dhk-rp-card span,
+html[data-theme='light'] .dhk-rp-tag,
+html[data-theme='light'] .dhk-rp-badge {
+  color: #78350f !important;
+  background: #fef3c7 !important;
+  border-color: #f59e0b !important;
+}
+
+/* 6. Du lịch → Lật thẻ Nhớ Cặp: balanced 4x4 grid on mobile */
+@media (max-width: 560px) {
+  .dhk-memory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .dhk-mem-card {
+    min-height: 70px !important;
+    padding: 6px 4px !important;
+  }
+  .dhk-mem-zh {
+    font-size: 1.05rem !important;
+  }
+  .dhk-mem-vi {
+    font-size: 0.72rem !important;
+  }
+}
+
+/* 7. Global Top Header Mobile — prevent squished avatar & wrapped pills */
+.winter-avatar-btn {
+  flex-shrink: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.winter-hud-val {
+  white-space: nowrap !important;
+}
+
+@media (max-width: 520px) {
+  .winter-topbar-inner {
+    gap: 6px !important;
+    padding: 0 8px !important;
+  }
+  .winter-hud-val {
+    font-size: 0.76rem !important;
+  }
+  .winter-hud-metric {
+    padding: 4px 8px !important;
+  }
+}
+
+/* 8. Tri thức → Từ điển Hán–Việt pill single-line */
+.tri-hv-pill {
+  white-space: nowrap !important;
+  display: inline-block;
+}
+
+/* 9. HSK 5 Chép chính tả disabled button contrast */
+html[data-theme='light'] .hsk5-primary-btn:disabled {
+  background: #cbd5e1 !important;
+  color: #334155 !important;
+  opacity: 1 !important;
+}
+
+/* 10. Exact targeted classes caught by deep QA sweep */
+html[data-theme='light'] .chao-mode-tab {
+  color: #0f172a !important;
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme='light'] .chao-mode-tab.is-active {
+  background: #0f766e !important;
+  border-color: #115e59 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .hsk5-tabs {
+  overflow-x: auto !important;
+  flex-wrap: nowrap !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+html[data-theme='light'] .hsk5-tabs button {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-theme='light'] .boutique-price-val {
+  color: #b45309 !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme='light'] .boutique-box-actions button {
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme='light'] .boutique-box-actions button:disabled {
+  background: #e2e8f0 !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme='light'] .boutique-box-actions button.boutique-open-now,
+html[data-theme='light'] .boutique-box-actions button.is-primary {
+  background: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .boutique-tryon-card,
+html[data-theme='light'] .boutique-tryon-card * {
+  /* Ensure headings & player name never fade white-on-white */
+}
+
+html[data-theme='light'] .boutique-tryon-head,
+html[data-theme='light'] .boutique-tryon-meta strong,
+html[data-theme='light'] .boutique-tryon-meta span {
+  color: #0f172a !important;
+}
+
+/* Also ensure HSK 2–5 World Map mobile layout never clips HSK 4 */
+@media (max-width: 560px) {
+  .dhk-hero-kicker {
+    font-size: 0.72rem !important;
+    line-height: 1.35 !important;
+    justify-content: center;
+  }
+  .dhk-world-map-card .dhk-svg-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 html[data-theme='light'] .dhk-write-result.is-good {
   background: #dcfce7 !important;
   border-color: #16a34a !important;
